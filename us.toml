@@ -71,6 +71,19 @@ func = "func_80104778_3D6C98_TitleScreenAndIntro"
 before_vram = 0x801051F8
 text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r8); MEM_W(0, dl) = 0x6400000E; MEM_W(4, dl) = 0; MEM_W(0, ctx->r8) = (int32_t)(dl + 8); }"
 
+# The picture the title waits for its logo on (0x3F) is the sharp one: as the game lets it go for the logo's (0x3E),
+# patches/title.c keeps what it showed under the logo's patch, for the patch to show until the logo uncovers.
+# func_80050B20_51720 loads a picture, its number in a0; func_80050E1C_51A1C lets it go.
+[[patches.hook]]
+func = "func_80050B20_51720"
+before_vram = 0x80050B20
+text = "{ void title_picture_loading(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int16_t)ctx->r4; title_picture_loading(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80050E1C_51A1C"
+before_vram = 0x80050E1C
+text = "{ void title_picture_leaving(uint8_t*, recomp_context*); recomp_context saved = *ctx; title_picture_leaving(rdram, ctx); *ctx = saved; }"
+
 # The logo's entrance's wipe has set the patch's alpha: its scenery's made clear again (patches/title.c).
 [[patches.hook]]
 func = "func_8010D684_3DFBA4_TitleScreenAndIntro"
