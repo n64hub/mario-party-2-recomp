@@ -24,35 +24,11 @@ stubs = [
     "func_8009D24C_9DE4C",
 ]
 
-# Title Screen Background (src/game/config.cpp says what the title draws): Seamless swaps in the picture the title
-# shows once its logo is up, 0x3E, with the two patches that hide its logo and copyright line, as the logo's entrance
-# does (func_8010D7C8_3DFCE8_TitleScreenAndIntro, from func_80105AB8_3D7FD8_TitleScreenAndIntro's 0x8010D24C), where the
-# opening's zoom into the stage's picture has ended and the game takes the stage away (0x8010D1F0's four objects), so
-# nothing moves when the logo appears. Earlier, the zoom draws the picture smaller than the screen, under 2D patches
-# that stay where the whole screen's picture has them.
-[[patches.hook]]
-func = "func_80105AB8_3D7FD8_TitleScreenAndIntro"
-before_vram = 0x8010D224
-text = "{ int mp_title_seamless(void); void mp_title_patches_early(int); if (mp_title_seamless()) { recomp_context saved = *ctx; func_80050E1C_51A1C(rdram, ctx); ctx->r4 = 0x3E; func_80050E00_51A00(rdram, ctx); func_800531AC_53DAC(rdram, ctx); func_8010D778_3DFC98_TitleScreenAndIntro(rdram, ctx); func_801053D8_3D78F8_TitleScreenAndIntro(rdram, ctx); ctx->r4 = (gpr)(int32_t)0x80111E38; func_80104524_3D6A44_TitleScreenAndIntro(rdram, ctx); ctx->r4 = (gpr)(int32_t)0x80111E38; ctx->r5 = 0x1008; func_80104614_3D6B34_TitleScreenAndIntro(rdram, ctx); ctx->r4 = (gpr)(int32_t)0x80111E38; ctx->r5 = 0xFF; func_801045CC_3D6AEC_TitleScreenAndIntro(rdram, ctx); *ctx = saved; mp_title_patches_early(1); } }"
-
-# So the entrance doesn't make them again: func_8010D778 loads the logo's patch (into the buffer at 0x801110E0) and
-# makes the copyright line's sprite, func_801053D8 starts the logo patch's drawing.
-[[patches.hook]]
-func = "func_8010D778_3DFC98_TitleScreenAndIntro"
-before_vram = 0x8010D778
-text = "{ int mp_title_patches_made_early(void); if (mp_title_patches_made_early() && (MEM_W(0, (gpr)(int32_t)0x801110E0) != 0)) { return; } }"
-
-[[patches.hook]]
-func = "func_801053D8_3D78F8_TitleScreenAndIntro"
-before_vram = 0x801053D8
-text = "{ int mp_title_patches_made_early(void); void mp_title_patches_early(int); if (mp_title_patches_made_early() && (MEM_W(0, (gpr)(int32_t)0x801110E0) != 0)) { mp_title_patches_early(0); return; } }"
-
-# The title's end frees the logo's patch: a title left before its logo starts the next one as the game does, and the
-# next patch is cut anew (patches/title.c).
+# The title's end frees the logo's patch: the next one is cut anew (patches/title.c).
 [[patches.hook]]
 func = "func_80105234_3D7754_TitleScreenAndIntro"
 before_vram = 0x80105234
-text = "{ void mp_title_patches_early(int); void title_patch_forget(uint8_t*, recomp_context*); mp_title_patches_early(0); recomp_context saved = *ctx; title_patch_forget(rdram, ctx); *ctx = saved; }"
+text = "{ void title_patch_forget(uint8_t*, recomp_context*); recomp_context saved = *ctx; title_patch_forget(rdram, ctx); *ctx = saved; }"
 
 # The logo's patch (the logo's area of the title's picture without the logo, which the logo's entrance uncovers pixel by
 # pixel) is the game's own 1:1 texture rectangles, where the picture has those pixels (28, 29). The picture behind is
@@ -72,8 +48,9 @@ func = "func_80104778_3D6C98_TitleScreenAndIntro"
 before_vram = 0x801051F8
 text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r8); MEM_W(0, dl) = 0x6400000E; MEM_W(4, dl) = 0; MEM_W(8, dl) = (int32_t)0xE3001201; MEM_W(12, dl) = 0x2000; MEM_W(0, ctx->r8) = (int32_t)(dl + 16); }"
 
-# The picture the title waits for its logo on (0x3F) is the sharp one: as the game lets it go for the logo's (0x3E),
-# patches/title.c keeps what it showed under the logo's patch, for the patch to show until the logo uncovers.
+# As the game lets the picture the title waits for its logo on (0x3F) go for the logo's (0x3E), patches/title.c keeps
+# what it showed under the logo's patch, for the patch to show until the logo uncovers: the patch's own painting of it
+# differs.
 # func_80050B20_51720 loads a picture, its number in a0; func_80050E1C_51A1C lets it go.
 [[patches.hook]]
 func = "func_80050B20_51720"

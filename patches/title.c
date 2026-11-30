@@ -1,6 +1,9 @@
-// The title screen's logo patch cut down to the logo. The title's picture with its logo (0x3E, src/game/config.cpp says
-// how the title shows it) comes in with a patch over the logo's area, (28, 29) to (290, 111) of the game's 320x240: a
-// 32-bit picture of that area without the logo (file 0xE001B, func_80105280_3D77A0_TitleScreenAndIntro's, at
+// The title screen's logo patch cut down to the logo. The title screen is one of the game's 2D background pictures
+// (func_80050E00 loads one by its number) with the logo and the copyright line painted in: picture 0x3E. Its opening, a
+// stage whose curtain rises on a picture the view then zooms into, and the wait for the logo after it, show another,
+// 0x3F, the scene without them. The logo's entrance swaps in 0x3E with two patches over it: a sprite of the copyright
+// line's area without it, which it fades out, and a patch over the logo's area, (28, 29) to (290, 111) of the game's
+// 320x240: a 32-bit picture of that area without the logo (file 0xE001B, func_80105280_3D77A0_TitleScreenAndIntro's, at
 // D_801110E0), drawn by func_80104778_3D6C98_TitleScreenAndIntro, whose pixels' alpha the logo's entrance takes from a
 // 64x64 wipe as it grows (func_8010D684_3DFBA4_TitleScreenAndIntro, at D_80112144), uncovering the logo. The patch's
 // scenery is softer than the picture's own, painted over, so as the patch was drawn at a high resolution, the scenery

@@ -87,13 +87,11 @@ console, a player without a pad is the computer's, and who else the computer pla
 ## Options
 
 The menu (Esc) holds the settings, and its General tab ends with two for the boards, the same in each of the Mario
-Party recomps, and one for the title screen. Each is Original by default, which plays as the console does:
+Party recomps. Each is Original by default, which plays as the console does:
 
 - **Board Movement**, Fast: the players walk from space to space in half the time, as Mario Party 3's own Fast walking
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
-- **Title Screen Background**, Seamless: once the opening's zoom ends, the title shows the picture it has after its
-  logo appears, where the console shows a slightly different painting of the scene until then.
 
 ## Mods
 
