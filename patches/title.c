@@ -14,6 +14,10 @@
 // Inside that region the pixels that don't differ take the picture's own colours, so its edge doesn't show, and those
 // that do, the scenery the logo will cover, the picture the title waited on (0x3F) as it showed them, kept as the game
 // let it go: the patch's painting of them is softer, so the ship's flag by the logo blurred as the patch came.
+//
+// The title's pictures and the patch are drawn unfiltered (nearest), as the patch was before it was drawn at a high
+// resolution: the game filters its pictures bilinearly, which at the console's 320x240 hardly shows, but stretched to a
+// window's size it smooths the whole scene, and at the patch's edge it blends in what lies past it (a dotted line).
 
 #include "patches.h"
 
@@ -39,6 +43,8 @@ s32 board_back_pixel(f32 x, f32 y, u16* pixel);
 
 // The picture the title waits for its logo on, without it.
 #define WAIT_PICTURE 0x3F
+// And the one with it.
+#define TITLE_PICTURE 0x3E
 
 static u8 cut[PATCH_HEIGHT][PATCH_WIDTH];
 // The patch the cut is for, NULL until it is made.
@@ -53,6 +59,11 @@ static s32 picture = -1;
 // From us.toml's hook as func_80050B20_51720 loads a picture.
 void title_picture_loading(s32 number) {
     picture = number;
+}
+
+// patches/background.c's: 1 while the picture is the title's, with its logo (0x3E) or without (the wait's).
+s32 title_picture_crisp(void) {
+    return (picture == TITLE_PICTURE) || (picture == WAIT_PICTURE);
 }
 
 // From us.toml's hook as func_80050E1C_51A1C lets the picture go: the wait's, under the patch, kept if it is that one.

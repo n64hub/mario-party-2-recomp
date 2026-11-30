@@ -60,16 +60,17 @@ text = "{ void mp_title_patches_early(int); void title_patch_forget(uint8_t*, re
 # at the console's, so at a high resolution the patch shows each of its pixels as a square, a fraction of a pixel off
 # the picture, and the scenery round the logo shifts and softens as the logo uncovers it. Its rectangles are drawn at
 # the window's resolution too: gEXForceUpscale2D on after its set-up ($t0 holds the display list's pointer), and off at
-# its end, before the 2D drawn after it. And the patch is cut down to the logo first (patches/title.c says why).
+# its end, before the 2D drawn after it. Unfiltered (G_TF_POINT) from there, and bilinear again at its end, as the
+# title's picture is (patches/title.c says why). And the patch is cut down to the logo first.
 [[patches.hook]]
 func = "func_80104778_3D6C98_TitleScreenAndIntro"
 before_vram = 0x8010484C
-text = "{ void title_patch_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; title_patch_cut(rdram, ctx); *ctx = saved; gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r8); MEM_W(0, dl) = (int32_t)0xE0525464; MEM_W(4, dl) = 0x10000064; MEM_W(8, dl) = 0x6400000E; MEM_W(12, dl) = 1; MEM_W(0, ctx->r8) = (int32_t)(dl + 16); }"
+text = "{ void title_patch_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; title_patch_cut(rdram, ctx); *ctx = saved; gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r8); MEM_W(0, dl) = (int32_t)0xE0525464; MEM_W(4, dl) = 0x10000064; MEM_W(8, dl) = 0x6400000E; MEM_W(12, dl) = 1; MEM_W(16, dl) = (int32_t)0xE3001201; MEM_W(20, dl) = 0; MEM_W(0, ctx->r8) = (int32_t)(dl + 24); }"
 
 [[patches.hook]]
 func = "func_80104778_3D6C98_TitleScreenAndIntro"
 before_vram = 0x801051F8
-text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r8); MEM_W(0, dl) = 0x6400000E; MEM_W(4, dl) = 0; MEM_W(0, ctx->r8) = (int32_t)(dl + 8); }"
+text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r8); MEM_W(0, dl) = 0x6400000E; MEM_W(4, dl) = 0; MEM_W(8, dl) = (int32_t)0xE3001201; MEM_W(12, dl) = 0x2000; MEM_W(0, ctx->r8) = (int32_t)(dl + 16); }"
 
 # The picture the title waits for its logo on (0x3F) is the sharp one: as the game lets it go for the logo's (0x3E),
 # patches/title.c keeps what it showed under the logo's patch, for the patch to show until the logo uncovers.

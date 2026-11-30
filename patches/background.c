@@ -420,10 +420,13 @@ s32 board_back_pixel(f32 x, f32 y, u16* pixel) {
     return 1;
 }
 
+s32 title_picture_crisp(void);
+
 RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s16 saved;
     s32 i, j;
     Gfx** gfx;
+    s32 crisp;
 
     if ((arg2 != 0) || !(D_800DF9C0_E05C0 & 4)) {
         return;
@@ -440,6 +443,11 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     // @recomp In a list of the tiles' own, black behind them, to the window's edges.
     gfx = board_back_begin(game_gfx);
     gSPDisplayList((*gfx)++, D_800CC228_CCE28);
+    // @recomp The title's pictures unfiltered (patches/title.c says why); the list leaves the filter as it found it.
+    crisp = title_picture_crisp();
+    if (crisp) {
+        gfx_words(gfx, 0xE3001201, 0x00000000);
+    }
     gfx_words(gfx, 0xFB000000, 0xFFFFFF00 | D_800CC20C_CCE0C);
     if (D_800CC20C_CCE0C < 0xFF) {
         if (D_800DF9C0_E05C0 & 8) {
@@ -467,6 +475,9 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
                                 tile_data(j + 1, i), tile_data(j, i + 1), tile_data(j + 1, i + 1));
             }
         }
+    }
+    if (crisp) {
+        gfx_words(gfx, 0xE3001201, 0x00002000);
     }
     board_back_end(gfx);
     func_80051510_52110();
