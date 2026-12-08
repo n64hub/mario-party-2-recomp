@@ -330,14 +330,40 @@ static f32 viewport_part(f32 quarters, s32 map_pixels, s32 screen_pixels) {
     return (map_pixels <= screen_pixels) ? 0.0f : (pixels - (f32)(s32)pixels);
 }
 
+// A map that is only scenery behind what the scene draws over it, zoomed about the screen's middle until its width
+// reaches the window's sides, its top and bottom cut off by as much, while what is over it keeps its 4:3 size and place
+// (patches/widescreen.c says which scene, as each loads): a board's results after a minigame, the board dimmed behind
+// the table.
+static s32 zoomed_to_sides;
+
+void background_zoomed_to_sides(s32 zoomed) {
+    zoomed_to_sides = zoomed;
+}
+
+// How many times the game's zoom (D_800CC210_CCE10) the map is drawn: the window's width over 4:3's while
+// zoomed_to_sides, 1 in a window no wider or otherwise.
+static f32 sides_zoom(void) {
+    f32 zoom = zoomed_to_sides ? (mp_aspect_ratio() * 0.75f) : 1.0f;
+    return (zoom > 1.0f) ? zoom : 1.0f;
+}
+
+// The zoom the map is drawn at.
+static f32 view_zoom(void) {
+    return D_800CC210_CCE10 * sides_zoom();
+}
+
+// The picture's left and top edges on the map, moved in by as much as sides_zoom keeps the screen's middle where it was.
 static f32 left_edge(void) {
     s32 width = (D_800CC208_CCE08 != NULL) ? (D_800CC208_CCE08->unk8 * TILE_WIDTH) : 0;
-    return (f32)((D_800DF9C6_E05C6 + D_800DF9C2_E05C2) - 160) - viewport_part(D_800E18A8_E24A8[0], width, 320);
+    f32 in = (160.0f / D_800CC210_CCE10) * (1.0f - 1.0f / sides_zoom());
+    return (f32)((D_800DF9C6_E05C6 + D_800DF9C2_E05C2) - 160) - viewport_part(D_800E18A8_E24A8[0], width, 320) +
+           ((D_800DF9C0_E05C0 & 0x10) ? -in : in);
 }
 
 static f32 top_edge(void) {
     s32 height = (D_800CC208_CCE08 != NULL) ? (D_800CC208_CCE08->unkC * TILE_HEIGHT) : 0;
-    return (f32)((D_800DF9C8_E05C8 + D_800DF9C4_E05C4) - 120) - viewport_part(D_800E18A8_E24A8[1], height, 240);
+    f32 in = (120.0f / D_800CC210_CCE10) * (1.0f - 1.0f / sides_zoom());
+    return (f32)((D_800DF9C8_E05C8 + D_800DF9C4_E05C4) - 120) - viewport_part(D_800E18A8_E24A8[1], height, 240) + in;
 }
 
 static s32 floor_div(f32 value, s32 by) {
@@ -354,7 +380,7 @@ static s32 inside(s32 from, s32 to, f32 low, f32 high) {
 }
 
 RECOMP_PATCH void func_80051A74_52674(void) {
-    f32 zoom = D_800CC210_CCE10;
+    f32 zoom = view_zoom();
     f32 left = left_edge();
     f32 top = top_edge();
     // The map under the 4:3 picture: a screen x is the map's (x - left) * zoom, or mirrored, (320 - (x - left)) * zoom.
@@ -410,7 +436,7 @@ static u8* tile_data(s32 j, s32 i) {
 // in *pixel, or 0 where its tile isn't in the grid or not decompressed yet (its slot still holds its compressed bytes).
 // patches/title.c's.
 s32 board_back_pixel(f32 x, f32 y, u16* pixel) {
-    f32 zoom = D_800CC210_CCE10;
+    f32 zoom = view_zoom();
     f32 map_x = (D_800DF9C0_E05C0 & 0x10) ? (left_edge() + 320.0f - x / zoom) : (left_edge() + x / zoom);
     f32 map_y = top_edge() + y / zoom;
     s32 px = (s32)map_x - ((f32)(s32)map_x > map_x);
@@ -464,8 +490,9 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
         gfx_words(gfx, 0xE200001C, 0x00552248);
     }
 
-    // @recomp The tiles at their places on the map, moved by the scroll, zoomed and mirrored as the game draws them.
-    board_back_view(gfx, left_edge(), top_edge(), D_800CC210_CCE10, (D_800DF9C0_E05C0 & 0x10) != 0,
+    // @recomp The tiles at their places on the map, moved by the scroll, zoomed and mirrored as the game draws them (and
+    // zoomed to the window's sides, sides_zoom).
+    board_back_view(gfx, left_edge(), top_edge(), view_zoom(), (D_800DF9C0_E05C0 & 0x10) != 0,
                     D_800CC208_CCE08->unk8 * TILE_WIDTH);
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {

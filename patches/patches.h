@@ -32,4 +32,7 @@
 // The game's natives (src/game/recomp_api.cpp; process.c declares the scheduler's).
 void recomp_load_overlays(u32 rom, void* ram, u32 size);
 
+// Whether the overlay that loads zooms its board map out to a wide window's sides (background.c; widescreen.c says which).
+void background_zoomed_to_sides(s32 zoomed);
+
 #endif

@@ -362,7 +362,8 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   and its 3D is drawn 2% wider to reach them (scene_wider).
 // - 0x70, a board's results after each minigame: the board dimmed behind the table is a map of the screen's size
 //   (func_801042D8_410738_Results), which the engine judges 4:3 by its edges each frame; it is 4:3 by its overlay too,
-//   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame.
+//   so nothing the HUD aligns to the window's edges is drawn outside it in any frame. Its sides are filled: the map,
+//   only scenery, is zoomed out to them (overlays_zoomed_to_sides, below).
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
 static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
@@ -395,8 +396,23 @@ static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
+// The 4:3 scenes whose 2D picture behind them, only scenery, is zoomed about the screen's middle until it reaches the
+// window's sides, its top and bottom cut off by as much, while what is drawn over it keeps its 4:3 size and place and
+// the camera's view stays inside 4:3 (board_back.h's board_back_zoom_held), by their overlay:
+// - 0x70, a board's results: the board behind the table is a 320x240 map (patches/background.c's
+//   background_zoomed_to_sides), and a black sprite of the screen's size over it dims it, whose edges the engine's
+//   src/hud.cpp carries out to the window's sides (recomp_hud_picture_sides 1), so the sides are dimmed as the middle is.
+static const u8 overlays_zoomed_to_sides[] = { 0x70 };
+
+// What a 4:3 picture has at the window's sides (lib/mario-party-engine's src/hud.cpp): black, or a sprite as wide as the
+// screen carried out to them.
+#define SIDES_BLACK 0
+#define SIDES_CARRIED 1
+void recomp_hud_picture_sides(s32 sides);
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
+    s32 zoomed = FALSE;
     u32 i;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -415,6 +431,14 @@ void widescreen_overlay(s32 overlay) {
     scene_halves = (overlay == 0x16) || (overlay == 0x1F);
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(overlay == FRONT_PICTURES_OVERLAY);
+    for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
+        if (overlays_zoomed_to_sides[i] == overlay) {
+            zoomed = TRUE;
+        }
+    }
+    background_zoomed_to_sides(zoomed);
+    board_back_zoom_held(zoomed);
+    recomp_hud_picture_sides(zoomed ? SIDES_CARRIED : SIDES_BLACK);
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
