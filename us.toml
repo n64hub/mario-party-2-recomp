@@ -547,6 +547,14 @@ func = "func_8002EDA8_2F9A8"
 before_vram = 0x8002F16C
 text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FDC98), cell); i++) { uint32_t layer = MEM_BU(0, cell[0]); if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x80102758 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800CA080 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_80031FD8_32BD8(rdram, ctx); *ctx = saved; } }"
 
+# The cells a course's draw tests reach a wide window's sides (patches/widescreen.c, widescreen_course_cells): in
+# func_8002E544_2F144, once it has stored the last of its triangle's corners (at sp + 0x20), before it tests the first
+# cell. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_8002E544_2F144"
+before_vram = 0x8002E88C
+text = "{ void widescreen_course_cells(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x10; widescreen_course_cells(rdram, ctx); *ctx = saved; }"
+
 [[patches.hook]]
 func = "func_800286FC_292FC"
 before_vram = 0x80028BA0

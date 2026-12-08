@@ -89,7 +89,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   and `patches/background.c` a board's background, through lib/mario-party-engine's `camera_view.c` and `board_back.c`
   (their headers say how), keeps the sprites DispCheck would cull outside 4:3, and shows a board's models (a Koopa
   Bank's coins) that func_80043A60_44660 hides 50 units past 4:3's sides out to 50 past the window's
-  (`widescreen_board_shown`, hooked between the projection and the test). `us.toml`'s hooks in the sprite manager draw
+  (`widescreen_board_shown`, hooked between the projection and the test), and widens the triangle a course's draw
+  (func_8002E544_2F144) picks its cells by, so a wall cell at the window's side stays in the game's frame
+  (`widescreen_course_cells`). `us.toml`'s hooks in the sprite manager draw
   the board's HUD, the players' panels, at the window's left and right edges, and a picture as wide as the screen
   (Abandon Ship's sky) stretched over the window wherever the game puts it (kept to 4:3 in a scene the game draws at
   4:3), through lib/mario-party-engine's `src/hud.cpp`, and its hooks in the wipe module draw a wipe's colour (an

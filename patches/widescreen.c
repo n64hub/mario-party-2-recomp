@@ -854,3 +854,29 @@ void widescreen_board_shown(f32* screen) {
         screen[0] = (screen[0] + past < 160.0f) ? screen[0] + past : 160.0f;
     }
 }
+
+// A course drawn in cells (func_8002E544_2F144: Bobsled Run, Bumper Balls) queues a cell only where one of its corners
+// lies in a triangle on the ground, made at sp + 0x10 as three s16 (x, 0, z): its apex by the camera, and its two far
+// corners a length from it along the camera's look turned each way by half the draw's angle, 4:3's view across. A
+// wider picture sees further to each side, and a wall cell at the window's edge was left out while it still showed: in
+// a 16:9 window Bobsled Run's lower view showed an ice wall at its right edge, and the game's next frame dark sky
+// there, where the frames between still drew the wall. us.toml's hook calls this once the triangle is made, before the
+// cells are tested: its far corners moved apart, from the point between them, by as much as the window is wider than
+// 4:3, so the angle reaches the window's sides as the camera's view does and keeps the game's margin past it. At 4:3,
+// or in a scene drawn at 4:3, it is the game's.
+void widescreen_course_cells(s16* corners) {
+    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 middle, far;
+    s32 axis, i;
+
+    if (board_back_4x3() || (times <= 1.01f)) {
+        return;
+    }
+    for (axis = 0; axis < 3; axis += 2) {
+        middle = (corners[3 + axis] + corners[6 + axis]) / 2.0f;
+        for (i = 3; i < 9; i += 3) {
+            far = middle + (corners[i + axis] - middle) * times;
+            corners[i + axis] = (far > 32767.0f) ? 32767 : (far < -32768.0f) ? -32768 : (s16)far;
+        }
+    }
+}
