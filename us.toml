@@ -435,6 +435,32 @@ func = "func_801078BC_1C343C_DungeonDash"
 before_vram = 0x801078BC
 text = "{ void widescreen_dash_haze(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_dash_haze(rdram, ctx); *ctx = saved; }"
 
+# Face Lift's backdrop out to the window's sides with its quarters (patches/widescreen.c, widescreen_face_lift_start and
+# widescreen_face_lift_backdrop): where func_801059EC_1D2D4C_FaceLift has written its scissor of the screen and its
+# rectangles start, and at its end, after its last. The game's registers are kept around each call (t7 holds where
+# its picture's rows are, for the loop after the first).
+[[patches.hook]]
+func = "func_801059EC_1D2D4C_FaceLift"
+before_vram = 0x80105B4C
+text = "{ void widescreen_face_lift_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_face_lift_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_801059EC_1D2D4C_FaceLift"
+before_vram = 0x80105DA4
+text = "{ void widescreen_face_lift_backdrop(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_face_lift_backdrop(rdram, ctx); *ctx = saved; }"
+
+# Face Lift's hands over their players' quarters (lib/mario-party-engine/src/hud.cpp, mp_hud_split_group): each quarter
+# is drawn as a piece of a split screen (patches/widescreen.c's scene_split), out from the window's middle as it is
+# wider than 4:3, and each hand's sprite group is moved with its quarter. func_801033B8_1D0718_FaceLift runs a player's
+# hand each frame, the player in a0 (quarters in their order: top left, top right, bottom left, bottom right) and the
+# hand's state in a1, whose first s16 is its basic sprite's index (0x24 bytes each in the table at 0x800F93FC, its
+# group's index the s16 at 4; the groups at 0x800FA1B0). The game's own grab still reads where it put the hand on the
+# console's screen, which is where its quarter's face is too.
+[[patches.hook]]
+func = "func_801033B8_1D0718_FaceLift"
+before_vram = 0x801033B8
+text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int32_t p = (int16_t)ctx->r4; int16_t id = (int16_t)MEM_H(0, ctx->r5); if ((p >= 0) && (p < 4) && (id >= 0)) { int16_t g = (int16_t)MEM_H(4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC) + id * 0x24); if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (p & 1) ? 240 : 80); } }"
+
 # Tile Driver's dim as it starts, a dark plane as wide as 4:3's view, as wide as the window (patches/widescreen.c,
 # widescreen_tile_driver_dim): as func_8010339C_275ACC_TileDriver has made the model and placed it, its object in s0.
 # The game's registers are kept around the call.

@@ -111,10 +111,11 @@ static s32 widened(Camera* camera) {
 // winner's view, grown over the others as it ends, to 26 or 24 to 296. 0 in any other scene.
 #define SHELL_SHOCKED_MARGIN 24
 static s32 scene_margin = 0;
-// Whether the scene splits the screen into two views side by side, each a team's, its cameras' scissors x 0 to 160
-// and 160 to 320 (widescreen_overlay): Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F). What the game draws
-// over the line between them, Filet Relay's meter column and Dungeon Dash's chain, stays in the middle.
-static s32 scene_halves = FALSE;
+// Whether the scene splits the screen at its middle into views side by side (widescreen_overlay): two, each a team's,
+// its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or four
+// quarters of 160x120, each a player's, Face Lift's (0x21). What the game draws over the line between them, Filet
+// Relay's meter column, Dungeon Dash's chain and Face Lift's pipes, stays in the middle.
+static s32 scene_split = FALSE;
 // Whether the scene splits the screen into two views one over the other, each a team's (widescreen_overlay): Torpedo
 // Targets' (overlay 0x3A), its cameras' scissors x 8 to 312, y 8 to 119 and 121 to 232, each on a viewport of the whole
 // screen's size moved up or down by 60 pixels, and Bobsled Run's (0x19), x 8 to 312, y 8 to 112 and 128 to 232, its
@@ -158,18 +159,18 @@ static s32 stacked_view(Camera* camera, s32* left, s32* top, s32* right, s32* bo
 // quarters is the game's, and the winner's view grows to the window's sides through every step, its left edge 2 pixels
 // inside where the game draws it at 26. A camera of the whole screen (widened) is widened before this is asked. A
 // picture no wider than 4:3 (Original, or the window's own shape) keeps the game's margin, as a TV showed it.
-// A half of a scene split side by side (scene_halves) is the same with no margin: its edges the game's, its outer one
-// at the screen's side and so at the window's, its inner one at the screen's middle and so at the window's centre,
-// each half as wide as half the window, its 3D centred in it and seeing further to each side.
+// A half or a quarter of a scene split at its middle (scene_split) is the same with no margin: its edges the game's,
+// its outer one at the screen's side and so at the window's, its inner one at the screen's middle and so at the
+// window's centre, each as wide as half the window, its 3D centred in it and seeing further to each side.
 f32 mp_aspect_ratio(void);
 static s32 margin_view(Camera* camera, s32* left, s32* right) {
     f32 stretch, edges[2];
     s32 i;
 
-    if (((scene_margin == 0) && !scene_halves) || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+    if (((scene_margin == 0) && !scene_split) || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
         return FALSE;
     }
-    if (scene_halves) {
+    if (scene_split) {
         *left = fixed(camera->scissor[0]);
         *right = fixed(camera->scissor[2]);
         if (((*left | *right) & 3) || !camera_view_split(*left >> 2, *right >> 2)) {
@@ -206,11 +207,33 @@ void widescreen_dash_haze(u8* object) {
     s16 sprite = ((s16*)0x8010B2B2)[side];
     s32 out = 0;
 
-    if (scene_halves && !board_back_4x3() && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f)) {
+    if (scene_split && !board_back_4x3() && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f)) {
         out = (s32)(SCREEN_HEIGHT / 2 * mp_aspect_ratio() - SCREEN_WIDTH / 2 + 0.999f);
     }
     SprPosSet(sprite, 0, (side == 0) ? -out : SCREEN_WIDTH / 2, 0);
     SprScaleSet(sprite, 0, (SCREEN_WIDTH / 2 + out) / HAZE_FRAME, SCREEN_HEIGHT / HAZE_FRAME);
+}
+
+// Face Lift's backdrop (overlay 0x21): func_801059EC_1D2D4C_FaceLift draws a 160x120 picture of bricks four times, a
+// copy behind each quarter (scene_split) with a light in its middle behind that player's face, as rectangles straight
+// into the frame's display list (its next command at 0x800FDBCC), after its own modes and a scissor of the screen. It
+// ended at 4:3's edges, beside the quarters drawn out to the window's sides. us.toml's hooks mark where its rectangles
+// start (widescreen_face_lift_start, once the scissor is set) and, at its end, have the engine draw each half of them
+// moved out with its quarters, so each light stays behind its face, and repeated to the window's side
+// (camera_view_split_picture, lib/mario-party-engine/patches/camera_view.h). The halves meet at the window's centre,
+// under the pipe the game draws down the middle.
+#define FACE_LIFT_GFX (*(Gfx**)0x800FDBCC)
+static Gfx* face_lift_start;
+
+void widescreen_face_lift_start(void) {
+    face_lift_start = FACE_LIFT_GFX;
+}
+
+void widescreen_face_lift_backdrop(void) {
+    if (face_lift_start != NULL) {
+        camera_view_split_picture(&FACE_LIFT_GFX, face_lift_start);
+    }
+    face_lift_start = NULL;
 }
 
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
@@ -347,7 +370,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard are a 2D picture of
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
-// - 0x21, Face Lift: four faces on a 2D picture of the screen's size, and the pieces they are made of past it.
 // - 0x23, Crazy Cutters: its picture is 80 tiles of 32x32, each a copy of the frame, which stay at 4:3, and its stage
 //   past 4:3, the logs and spiked bars, was drawn over the black.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
@@ -369,7 +391,7 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
 static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
-                                   0x20, 0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+                                   0x20, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -424,7 +446,7 @@ void widescreen_overlay(s32 overlay) {
     board_back_scene_widest(widest);
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
-    scene_halves = (overlay == 0x16) || (overlay == 0x1F);
+    scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21);
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(overlay == FRONT_PICTURES_OVERLAY);
 }
