@@ -34,7 +34,8 @@
 // to 8:3, wider than 21:9), and on the right as far again (to 640) for one the engine's src/hud.cpp has moved right
 // by as far as the window reaches past 4:3 (us.toml's SprDisp hook, for PutSprite, which cuts a texture rectangle off
 // at x 0); a sprite past 4:3's sides is drawn only where the window is wider than 4:3. A board's
-// ground is no sprite but its background's tiles (background.c).
+// ground is no sprite but its background's tiles (background.c). Crazy Cutters' paper is sprites, 32x32 tiles of one
+// that repeats laid across 4:3, and more of them are laid past its sides (widescreen_cutters_paper).
 
 #include "patches.h"
 #include "rt64_extended_gbi.h"
@@ -213,6 +214,78 @@ void widescreen_dash_haze(u8* object) {
     SprScaleSet(sprite, 0, (SCREEN_WIDTH / 2 + out) / HAZE_FRAME, SCREEN_HEIGHT / HAZE_FRAME);
 }
 
+// Crazy Cutters' paper (overlay 0x23): the backdrop is 8 rows of 10 tiles, 32x32 each, all of one sprite, a plain
+// paper texture that repeats (func_80102D30_1E2180_CrazyCutters makes them, their ids at 0x801095C8), and it ended at
+// 4:3's edges, the stage's logs and spiked bars past them over black. From us.toml's hook after the game's loop, the
+// same sprite is laid as CUTTERS_SIDE more columns at each side, on the same 32-pixel grid, which reach x -160 and 480
+// (an 8:3 window, as far as DispCheck draws a sprite; short_scenes stops the scene there). Each frame, from us.toml's
+// hook at the end of the function that moves the tiles (func_801030B4_1E2504_CrazyCutters), they move as the game
+// moves its own: down by the shake at 0x801099F6 on every other frame (the word at 0x801099F8 odd) while the cutting's
+// state at 0x801099F4 is 1 or 2, back in place otherwise. At 4:3 they are off the screen.
+#define CUTTERS_TILE 32
+#define CUTTERS_ROWS 8
+#define CUTTERS_COLUMNS 10
+#define CUTTERS_SIDE 5
+#define CUTTERS_EXTRA (2 * CUTTERS_SIDE * CUTTERS_ROWS)
+#define CUTTERS_STATE (*(s32*)0x801099F4)
+#define CUTTERS_SHAKE (*(s16*)0x801099F6)
+#define CUTTERS_FRAME (*(s32*)0x801099F8)
+// The game's basic sprites (esp): espEntry, func_8001AAAC_1B6AC(data, 0, 1), makes one of the sprite data read, drawn
+// once it is on (espDispOn); func_8001A708_1B308 sets its attributes and func_8001A91C_1B51C its scale, as the game's
+// loop does.
+extern s16 func_8001AAAC_1B6AC(s16 data, s16 a, s16 b);
+extern void func_8001A708_1B308(s16 id, s32 attr);
+extern void func_8001A91C_1B51C(s16 id, f32 x, f32 y);
+extern void espDispOn(s16 id);
+extern void espPosSet(s16 id, s16 x, s16 y);
+
+static s16 cutters_tiles[CUTTERS_EXTRA];
+// Whether the scene playing has made them (widescreen_overlay clears it).
+static s32 cutters_made = FALSE;
+
+static s16 cutters_x(s32 i) {
+    s32 column = i / CUTTERS_ROWS;
+
+    column = (column < CUTTERS_SIDE) ? column - CUTTERS_SIDE : CUTTERS_COLUMNS + column - CUTTERS_SIDE;
+    return column * CUTTERS_TILE + CUTTERS_TILE / 2;
+}
+
+static s16 cutters_y(s32 i) {
+    return (i % CUTTERS_ROWS) * CUTTERS_TILE + CUTTERS_TILE / 2;
+}
+
+void widescreen_cutters_paper(s16 data) {
+    s32 i;
+
+    for (i = 0; i < CUTTERS_EXTRA; i++) {
+        s16 id = func_8001AAAC_1B6AC(data, 0, 1);
+
+        cutters_tiles[i] = id;
+        if (id < 0) {
+            continue;
+        }
+        func_8001A708_1B308(id, 0x4008);
+        espPosSet(id, cutters_x(i), cutters_y(i));
+        espDispOn(id);
+        func_8001A91C_1B51C(id, 1.0f, 1.0f);
+    }
+    cutters_made = TRUE;
+}
+
+void widescreen_cutters_shake(void) {
+    s32 i;
+    s16 shake = (((u32)(CUTTERS_STATE - 1) < 2) && (CUTTERS_FRAME & 1)) ? CUTTERS_SHAKE : 0;
+
+    if (!cutters_made) {
+        return;
+    }
+    for (i = 0; i < CUTTERS_EXTRA; i++) {
+        if (cutters_tiles[i] >= 0) {
+            espPosSet(cutters_tiles[i], cutters_x(i), cutters_y(i) + shake);
+        }
+    }
+}
+
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
@@ -348,8 +421,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
 // - 0x21, Face Lift: four faces on a 2D picture of the screen's size, and the pieces they are made of past it.
-// - 0x23, Crazy Cutters: its picture is 80 tiles of 32x32, each a copy of the frame, which stay at 4:3, and its stage
-//   past 4:3, the logs and spiked bars, was drawn over the black.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
 // - 0x2C, Tipsy Tourney: four quarters on a starry picture of the screen's size, and past it the boards' wooden frames
 //   over white. At 4:3, the frames ended 8 pixels inside 4:3's sides, where the game cuts the quarters at their outer
@@ -369,13 +440,15 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
 static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
-                                   0x20, 0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+                                   0x20, 0x21, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
+// - 0x23, Crazy Cutters: its paper backdrop, laid out to 8:3 (widescreen_cutters_paper), as far as DispCheck draws a
+//   sprite, 2.66.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
 //   grass's colour, widescreen_mecha_marathon_clear).
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
@@ -395,7 +468,7 @@ typedef struct {
 #define FRONT_PICTURES_OVERLAY 0x15
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x02, 2.1f }, { 0x23, 2.66f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
@@ -410,6 +483,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
 
     current_overlay = overlay;
+    cutters_made = FALSE;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {

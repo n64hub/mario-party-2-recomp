@@ -435,6 +435,21 @@ func = "func_801078BC_1C343C_DungeonDash"
 before_vram = 0x801078BC
 text = "{ void widescreen_dash_haze(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_dash_haze(rdram, ctx); *ctx = saved; }"
 
+# Crazy Cutters' paper laid past 4:3 (patches/widescreen.c, widescreen_cutters_paper): after the loop in
+# func_80102D30_1E2180_CrazyCutters that lays the game's 80 tiles, the sprite data they are made of in the top half of s5.
+# The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80102D30_1E2180_CrazyCutters"
+before_vram = 0x80102F04
+text = "{ void widescreen_cutters_paper(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int16_t)(ctx->r21 >> 16); widescreen_cutters_paper(rdram, ctx); *ctx = saved; }"
+
+# Crazy Cutters' paper past 4:3 shaking with the game's (patches/widescreen.c, widescreen_cutters_shake): at the return of
+# the function that moves the tiles every frame. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_801030B4_1E2504_CrazyCutters"
+before_vram = 0x8010330C
+text = "{ void widescreen_cutters_shake(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_cutters_shake(rdram, ctx); *ctx = saved; }"
+
 # Tile Driver's dim as it starts, a dark plane as wide as 4:3's view, as wide as the window (patches/widescreen.c,
 # widescreen_tile_driver_dim): as func_8010339C_275ACC_TileDriver has made the model and placed it, its object in s0.
 # The game's registers are kept around the call.
