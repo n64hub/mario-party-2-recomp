@@ -543,10 +543,12 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   2D picture of the screen's size, and the lamps' flickering glow three 3D quads in front of them. Stretched over a
 //   wide window, the glow stayed where the lamps are at 4:3, toward the arch, the lamps out past it.
 // - 0x05, Give Me a Brake (Western Land's item minigame): its desert, the cacti and fence with it, is a picture of the
-//   screen's size, and the frame's white clear showed past it.
+//   screen's size, and the frame's white clear showed past it. Its sides don't go on from each other, and the cacti and
+//   fence stand on it at their places: carried past 4:3, it would take art the game doesn't have.
 // - 0x06, the item minigame of block stacks in a ring, knocked down with a mallet (the decomp's MalletGoRound; Hammer
 //   Slammer by its players' name): the ruins around the ring end at 4:3's edges, and Baby Bowser, who leaps off their
-//   top left corner as an item is won, stood on in the black past it.
+//   top left corner as an item is won, stood on in the black past it. Nothing in them repeats to carry them on with: it
+//   would take art the game doesn't have.
 // - 0x09, Bumper Balloon Cars: its arena, the sand and the fence and stands around it, is a 2D picture of the screen's
 //   size, and the cars that drive on the sand are 3D, kept to it as it is at 4:3. Stretched over a wide window, the
 //   sand went on far past where the cars turn back.
@@ -555,7 +557,8 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   nearly three times the table's width and the empty stumps stood out at the window's sides.
 // - 0x17, Archerival: the counter, the bushes and the brick wall the targets stand behind are a 2D picture of the
 //   screen's size. Stretched over a wide window, only the wall's middle was drawn, blank grey boxes beside it, and the
-//   targets bunched over the middle.
+//   targets bunched over the middle. Its sides don't go on from each other, and the targets are placed on its wall:
+//   carried past 4:3, it would take art the game doesn't have.
 // - 0x1B, Balloon Burst: each team's platform and its gauges are in a 2D picture of the screen's size, and the
 //   players stand on it in 3D. Stretched over a wide window, the platforms moved out from under the players.
 // - 0x18, Toad Bandstand: a stage of the screen's size, and past 4:3 the leaves around Toad, seen close as he conducts.
