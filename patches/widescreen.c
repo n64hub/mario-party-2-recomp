@@ -224,10 +224,12 @@ void widescreen_dash_haze(u8* object) {
 // into the frame's display list (its next command at 0x800FDBCC), after its own modes and a scissor of the screen. It
 // ended at 4:3's edges, beside the quarters drawn out to the window's sides. us.toml's hooks mark where its rectangles
 // start (widescreen_face_lift_start, once the scissor is set) and, at its end, have the engine draw each half of them
-// moved out with its quarters, so each light stays behind its face, and repeated to the window's side
-// (camera_view_split_picture, lib/mario-party-engine/patches/camera_view.h). The halves meet at the window's centre,
-// under the pipe the game draws down the middle.
+// moved out with its quarters, so each light stays behind its face, and the rest of the window filled with the wall's
+// unlit bricks (camera_view_split_picture, lib/mario-party-engine/patches/camera_view.h): they repeat every 40 pixels,
+// and the 72 around the line between two of the pictures have no light on them. The halves meet at the window's
+// centre, under the pipe the game draws down the middle.
 #define FACE_LIFT_GFX (*(Gfx**)0x800FDBCC)
+#define FACE_LIFT_BRICKS 40
 static Gfx* face_lift_start;
 
 void widescreen_face_lift_start(void) {
@@ -236,7 +238,7 @@ void widescreen_face_lift_start(void) {
 
 void widescreen_face_lift_backdrop(void) {
     if (face_lift_start != NULL) {
-        camera_view_split_picture(&FACE_LIFT_GFX, face_lift_start);
+        camera_view_split_picture(&FACE_LIFT_GFX, face_lift_start, FACE_LIFT_BRICKS);
     }
     face_lift_start = NULL;
 }
@@ -468,11 +470,13 @@ void widescreen_overlay(s32 overlay) {
 // opening's theater (widescreen_theater_stage), whose curtains end in a plain colour and hide what is widened.
 
 // The model instances (0xC0 bytes each), their scale at 0x34, which the object manager copies an object's onto only for
-// its first model.
+// its first model, and the model's data at 0x64.
 typedef struct {
     u8 unk_00[0x34];
     Vec scale;
-    u8 unk_40[0xC0 - 0x40];
+    u8 unk_40[0x64 - 0x40];
+    u8* data;
+    u8 unk_68[0xC0 - 0x68];
 } ModelInstance;
 extern ModelInstance* D_800FC834_FD434;
 
@@ -527,7 +531,7 @@ typedef struct {
     u16 flag;
     s16 tc[2];
     u8 cn[4];
-} LawnVtx;
+} ModelVtx;
 
 typedef struct {
     u8 index;
@@ -587,40 +591,85 @@ static const LawnEdge lawn_edges[] = {
 #define LAWN_EDGES (sizeof(lawn_edges) / sizeof(lawn_edges[0]))
 
 // Whether vertex v is as the table has it, the game's (0) or moved out (1).
-static s32 lawn_vertex_is(LawnVtx* v, const s16* at) {
+static s32 lawn_vertex_is(ModelVtx* v, const s16* at) {
     return (v->ob[0] == at[0]) && (v->ob[2] == at[1]) && (v->tc[0] == at[2]) && (v->tc[1] == at[3]);
 }
 
 void widescreen_races_lawn(void) {
     omObjData** objects = *(omObjData***)0x8010AC10;
     u8* data;
-    LawnVtx* vertices;
+    ModelVtx* vertices;
     s32 wide = mp_aspect_ratio() > 4.0f / 3.0f + 0.01f;
     u32 i;
 
     if ((objects == NULL) || (objects[0] == NULL) || (objects[0]->model == NULL)) {
         return;
     }
-    data = *(u8**)((u8*)&D_800FC834_FD434[objects[0]->model[0]] + 0x64);
+    data = D_800FC834_FD434[objects[0]->model[0]].data;
     if ((data == NULL) || (*(u16*)(data + 0x14) != LAWN_VERTICES)) {
         return;
     }
-    vertices = *(LawnVtx**)(data + 0x40);
+    vertices = *(ModelVtx**)(data + 0x40);
     for (i = 0; i < LAWN_EDGES; i++) {
-        LawnVtx* v = &vertices[lawn_edges[i].index];
+        ModelVtx* v = &vertices[lawn_edges[i].index];
 
         if (!lawn_vertex_is(v, lawn_edges[i].game) && !lawn_vertex_is(v, lawn_edges[i].wide)) {
             return;
         }
     }
     for (i = 0; i < LAWN_EDGES; i++) {
-        LawnVtx* v = &vertices[lawn_edges[i].index];
+        ModelVtx* v = &vertices[lawn_edges[i].index];
         const s16* to = wide ? lawn_edges[i].wide : lawn_edges[i].game;
 
         v->ob[0] = to[0];
         v->ob[2] = to[1];
         v->tc[0] = to[2];
         v->tc[1] = to[3];
+    }
+}
+
+// Face Lift's pipes (overlay 0x21, file 0x310000), the cross between its quarters with the model's face in a frame at
+// its middle: six flat quads of 4 vertices each, two for the frame and one for each pipe. The pipes across reach 1600 to
+// each side, 168 pixels from the middle as the minigame is played, a little past 4:3's sides, and a wide window showed
+// them cut short between the quarters drawn out to its own (scene_split). Their outer ends are moved 5 times as far
+// from the frame, their texture coordinates on at the same rate: the texture is clamped, so each pipe goes on as its end
+// was, out of sight at 4:3, the collar by the frame as it is, to 720 pixels from the middle, past a window of 6:1. A
+// vertex's inner end is the one at its height on its side. The pipes are drawn by a camera of the whole screen.
+// us.toml's hook calls this once, as func_80104DA0_1D2100_FaceLift has loaded the model.
+#define FACE_LIFT_PIPES_VERTICES 24
+#define FACE_LIFT_PIPES_END 1600
+#define FACE_LIFT_PIPES_LONGER 5
+
+void widescreen_face_lift_pipes(s16 model) {
+    u8* data;
+    ModelVtx* vertices;
+    s32 i, j;
+
+    if (model < 0) {
+        return;
+    }
+    data = D_800FC834_FD434[model].data;
+    if ((data == NULL) || (*(u16*)(data + 0x14) != FACE_LIFT_PIPES_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < FACE_LIFT_PIPES_VERTICES; i++) {
+        ModelVtx* end = &vertices[i];
+
+        if ((end->ob[0] != FACE_LIFT_PIPES_END) && (end->ob[0] != -FACE_LIFT_PIPES_END)) {
+            continue;
+        }
+        // The quad's other end: the vertex of its four at the same height.
+        for (j = i & ~3; j < (i & ~3) + 4; j++) {
+            ModelVtx* inner = &vertices[j];
+
+            if ((j != i) && (inner->ob[1] == end->ob[1])) {
+                end->ob[0] = inner->ob[0] + (end->ob[0] - inner->ob[0]) * FACE_LIFT_PIPES_LONGER;
+                end->tc[0] = inner->tc[0] + (end->tc[0] - inner->tc[0]) * FACE_LIFT_PIPES_LONGER;
+                end->tc[1] = inner->tc[1] + (end->tc[1] - inner->tc[1]) * FACE_LIFT_PIPES_LONGER;
+                break;
+            }
+        }
     }
 }
 

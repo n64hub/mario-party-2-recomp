@@ -449,6 +449,13 @@ func = "func_801059EC_1D2D4C_FaceLift"
 before_vram = 0x80105DA4
 text = "{ void widescreen_face_lift_backdrop(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_face_lift_backdrop(rdram, ctx); *ctx = saved; }"
 
+# Face Lift's pipes across out past the window's sides (patches/widescreen.c, widescreen_face_lift_pipes), where
+# func_80104DA0_1D2100_FaceLift has just loaded their model, its index in v0.
+[[patches.hook]]
+func = "func_80104DA0_1D2100_FaceLift"
+before_vram = 0x80104E5C
+text = "{ void widescreen_face_lift_pipes(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int64_t)(int16_t)ctx->r2; widescreen_face_lift_pipes(rdram, ctx); *ctx = saved; }"
+
 # Face Lift's hands over their players' quarters (lib/mario-party-engine/src/hud.cpp, mp_hud_split_group): each quarter
 # is drawn as a piece of a split screen (patches/widescreen.c's scene_split), out from the window's middle as it is
 # wider than 4:3, and each hand's sprite group is moved with its quarter. func_801033B8_1D0718_FaceLift runs a player's
@@ -460,6 +467,13 @@ text = "{ void widescreen_face_lift_backdrop(uint8_t*, recomp_context*); recomp_
 func = "func_801033B8_1D0718_FaceLift"
 before_vram = 0x801033B8
 text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int32_t p = (int16_t)ctx->r4; int16_t id = (int16_t)MEM_H(0, ctx->r5); if ((p >= 0) && (p < 4) && (id >= 0)) { int16_t g = (int16_t)MEM_H(4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC) + id * 0x24); if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (p & 1) ? 240 : 80); } }"
+
+# And each player's score, the digits and "Pts" under their face at the end: a group func_80108900_1D5C60_FaceLift makes
+# (its index in v0, the player in s1) at the player's s16 pair at 0x80109A4C, so it is the quarter's that pair's x is in.
+[[patches.hook]]
+func = "func_80102800_1CFB60_FaceLift"
+before_vram = 0x80102AD0
+text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int16_t)MEM_H((int32_t)ctx->r17 * 4, (gpr)(int32_t)0x80109A4C) < 160) ? 80 : 240); }"
 
 # Crazy Cutters laid out as the window's own (patches/crazy_cutters.c): where its quarters go
 # (widescreen_cutters_layout), as func_80102800_1E1C50_CrazyCutters, its setup, starts.
