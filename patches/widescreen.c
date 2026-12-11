@@ -634,7 +634,7 @@ void widescreen_races_lawn(void) {
 }
 
 // Face Lift's pipes (overlay 0x21, file 0x310000), the cross between its quarters with the model's face in a frame at
-// its middle: six flat quads of 4 vertices each, two for the frame and one for each pipe, drawn by a camera of the whole
+// its middle: six flat quads, two for the frame (6 vertices) and one for each pipe (4 each), drawn by a camera of the whole
 // screen. The pipes across reach 899 to each side from 158 by the frame, 168 pixels from the middle as the minigame is
 // played, a little past 4:3's sides, and darken on the way there; a wide window showed them cut short between the
 // quarters drawn out to its own sides (scene_split). Their outer ends are moved out as far as the window is wider than
@@ -652,7 +652,7 @@ void widescreen_races_lawn(void) {
 #define FACE_LIFT_PIPES_LONGEST 5.0f
 
 // The pipes' outer vertices, each with the one at its height by the frame: left, then right.
-static const u8 face_lift_pipes_ends[][2] = { { 8, 11 }, { 9, 10 }, { 20, 19 }, { 21, 18 } };
+static const u8 face_lift_pipes_ends[][2] = { { 6, 9 }, { 7, 8 }, { 20, 19 }, { 21, 18 } };
 #define FACE_LIFT_PIPES_ENDS (sizeof(face_lift_pipes_ends) / sizeof(face_lift_pipes_ends[0]))
 
 void widescreen_face_lift_pipes(s16 model) {
