@@ -475,6 +475,14 @@ func = "func_80102800_1CFB60_FaceLift"
 before_vram = 0x80102AD0
 text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int16_t)MEM_H((int32_t)ctx->r17 * 4, (gpr)(int32_t)0x80109A4C) < 160) ? 80 : 240); }"
 
+# And each player's name over their face before START, the game's big letters (func_800691FC_69DFC's text of type 8, at x 80
+# or 240): func_8006A67C_6B27C has just made the text's one sprite group, its index in v0, for the text at s0, whose type
+# is its first byte and whose x the float at 0x60. Only while Face Lift's overlay is the one playing (0x800FA63C).
+[[patches.hook]]
+func = "func_8006A67C_6B27C"
+before_vram = 0x8006A71C
+text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if ((g >= 0) && ((int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C) == 0x21) && (MEM_BU(0, ctx->r16) == 8)) { union { uint32_t u; float f; } x; x.u = (uint32_t)MEM_W(0x60, ctx->r16); mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (x.f < 160.0f) ? 80 : 240); } }"
+
 # Crazy Cutters laid out as the window's own (patches/crazy_cutters.c): where its quarters go
 # (widescreen_cutters_layout), as func_80102800_1E1C50_CrazyCutters, its setup, starts.
 [[patches.hook]]
