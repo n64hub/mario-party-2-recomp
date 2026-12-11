@@ -435,20 +435,45 @@ func = "func_801078BC_1C343C_DungeonDash"
 before_vram = 0x801078BC
 text = "{ void widescreen_dash_haze(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_dash_haze(rdram, ctx); *ctx = saved; }"
 
-# Crazy Cutters' paper laid past 4:3 (patches/widescreen.c, widescreen_cutters_paper): after the loop in
-# func_80102D30_1E2180_CrazyCutters that lays the game's 80 tiles, the sprite data they are made of in the top half of s5.
-# The game's registers are kept around the call.
+# Crazy Cutters laid out as the window's own (patches/crazy_cutters.c): where its quarters go
+# (widescreen_cutters_layout), as func_80102800_1E1C50_CrazyCutters, its setup, starts.
+[[patches.hook]]
+func = "func_80102800_1E1C50_CrazyCutters"
+before_vram = 0x80102818
+text = "{ void widescreen_cutters_layout(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_cutters_layout(rdram, ctx); *ctx = saved; }"
+
+# Its tiles moved out and the plain stone beside the paper (widescreen_cutters_paper): after the loop in
+# func_80102D30_1E2180_CrazyCutters that lays the 80 tiles, before the paper. The wire's bar on to the window's sides
+# (widescreen_cutters_wire): after it makes the wire. The game's registers are kept around each call.
 [[patches.hook]]
 func = "func_80102D30_1E2180_CrazyCutters"
 before_vram = 0x80102F04
-text = "{ void widescreen_cutters_paper(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int16_t)(ctx->r21 >> 16); widescreen_cutters_paper(rdram, ctx); *ctx = saved; }"
+text = "{ void widescreen_cutters_paper(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_cutters_paper(rdram, ctx); *ctx = saved; }"
 
-# Crazy Cutters' paper past 4:3 shaking with the game's (patches/widescreen.c, widescreen_cutters_shake): at the return of
-# the function that moves the tiles every frame. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80102D30_1E2180_CrazyCutters"
+before_vram = 0x80103070
+text = "{ void widescreen_cutters_wire(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_cutters_wire(rdram, ctx); *ctx = saved; }"
+
+# The stone and the wire's pieces shaking with the game's sprites (widescreen_cutters_shake): at the return of the
+# function that moves them every frame. The game's registers are kept around the call.
 [[patches.hook]]
 func = "func_801030B4_1E2504_CrazyCutters"
 before_vram = 0x8010330C
 text = "{ void widescreen_cutters_shake(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_cutters_shake(rdram, ctx); *ctx = saved; }"
+
+# Where a player cuts, off its quarter's corner as moved (widescreen_cutters_cut): once the corner is taken off the
+# projected point, in s0 with the quarter in s1 in func_8010585C_1E4CAC_CrazyCutters, at sp + 0x30 with the quarter in
+# s4 in func_8010454C_1E399C_CrazyCutters. The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_8010585C_1E4CAC_CrazyCutters"
+before_vram = 0x801058E8
+text = "{ void widescreen_cutters_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; ctx->r5 = ctx->r17; widescreen_cutters_cut(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010454C_1E399C_CrazyCutters"
+before_vram = 0x80104784
+text = "{ void widescreen_cutters_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x30; ctx->r5 = ctx->r20; widescreen_cutters_cut(rdram, ctx); *ctx = saved; }"
 
 # Tile Driver's dim as it starts, a dark plane as wide as 4:3's view, as wide as the window (patches/widescreen.c,
 # widescreen_tile_driver_dim): as func_8010339C_275ACC_TileDriver has made the model and placed it, its object in s0.
