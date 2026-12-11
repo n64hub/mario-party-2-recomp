@@ -580,7 +580,7 @@ static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
-// - 0x1E, Cake Factory: its conveyor belts' far ends, 1.97 on the left; its wall goes on past them (background.c).
+// - 0x1E, Cake Factory: its conveyor belts' far ends, 1.95; its wall goes on past them (widescreen_cake_wall).
 // - 0x23, Crazy Cutters: its paper and wire, sprites laid out to the window (crazy_cutters.c), as far as DispCheck
 //   draws a sprite, 2.66.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
@@ -977,6 +977,38 @@ static void tipsy_line_place(void) {
         func_8002979C_2A39C(model, game->rot.x, game->rot.y, game->rot.z);
         func_800297E8_2A3E8(model, game->scale.x, game->scale.y, game->scale.z);
         func_800298A4_2A4A4(model, MODEL_HIDDEN, wide ? 0 : MODEL_HIDDEN);
+    }
+}
+
+// Cake Factory's wall (overlay 0x1E): four sprites side by side across 4:3, each the same 80x240 picture (0x2E0005,
+// its loaded data at 0x80107FA8) at x 40, 120, 200 and 280 (func_8010518C_1BB77C_CakeFactory, the setup's loop), so
+// the wall stopped at 4:3's edges while the belts in front of it went on to 1.95 (short_scenes). Here one more copy
+// of the picture is made at each side, at x -40 and 360, made as the game makes its own: that reaches 80 past 4:3,
+// more than the 74 the scene shows at 1.95. us.toml's hook calls this after the loop, as the scene sets up.
+extern s16 func_8001AAAC_1B6AC(s16 data, s16 bank, s16 mode);
+extern void func_8001A708_1B308(s16 id, s32 attr);
+extern void func_8001A91C_1B51C(s16 id, f32 x, f32 y);
+extern void espDispOn(s16 id);
+extern void espPosSet(s16 id, s16 x, s16 y);
+
+#define CAKE_WALL_DATA (*(s16*)0x80107FA8)
+#define CAKE_WALL_W 80
+#define CAKE_WALL_Y 120
+
+void widescreen_cake_wall(void) {
+    static const s16 xs[] = { -CAKE_WALL_W / 2, 320 + CAKE_WALL_W / 2 };
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        s16 id = func_8001AAAC_1B6AC(CAKE_WALL_DATA, 0, 1);
+
+        if (id < 0) {
+            return;
+        }
+        func_8001A708_1B308(id, 0x4008);
+        espPosSet(id, xs[i], CAKE_WALL_Y);
+        espDispOn(id);
+        func_8001A91C_1B51C(id, 1.0f, 1.0f);
     }
 }
 

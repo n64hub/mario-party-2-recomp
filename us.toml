@@ -394,6 +394,13 @@ func = "func_801032FC_22482C_TipsyTourney"
 before_vram = 0x801034D4
 text = "{ void widescreen_tipsy_line(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r17; widescreen_tipsy_line(rdram, ctx); *ctx = saved; }"
 
+# Cake Factory's wall past 4:3 (patches/widescreen.c, widescreen_cake_wall): after the setup's loop that makes the
+# wall's four sprites. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_8010518C_1BB77C_CakeFactory"
+before_vram = 0x80105258
+text = "{ void widescreen_cake_wall(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_cake_wall(rdram, ctx); *ctx = saved; }"
+
 # Cake Factory's items seen on the belts before they come in and after they go off (patches/widescreen.c,
 # widescreen_cake_items): the end of a belt's frame function, with its object in s6. The game's registers are kept
 # around the call.
