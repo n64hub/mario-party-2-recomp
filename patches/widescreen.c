@@ -231,12 +231,16 @@ void widescreen_dash_haze(u8* object) {
 #define FACE_LIFT_GFX (*(Gfx**)0x800FDBCC)
 #define FACE_LIFT_BRICKS 40
 static Gfx* face_lift_start;
+// The pipes' model (widescreen_face_lift_pipes, below), -1 before the minigame has loaded it.
+static s16 face_lift_pipes_model = -1;
+static void face_lift_pipes_place(void);
 
 void widescreen_face_lift_start(void) {
     face_lift_start = FACE_LIFT_GFX;
 }
 
 void widescreen_face_lift_backdrop(void) {
+    face_lift_pipes_place();
     if (face_lift_start != NULL) {
         camera_view_split_picture(&FACE_LIFT_GFX, face_lift_start, FACE_LIFT_BRICKS);
     }
@@ -445,6 +449,7 @@ void widescreen_overlay(s32 overlay) {
 
     current_overlay = overlay;
     widescreen_cutters_reset();
+    face_lift_pipes_model = -1;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {
@@ -629,47 +634,66 @@ void widescreen_races_lawn(void) {
 }
 
 // Face Lift's pipes (overlay 0x21, file 0x310000), the cross between its quarters with the model's face in a frame at
-// its middle: six flat quads of 4 vertices each, two for the frame and one for each pipe. The pipes across reach 1600 to
-// each side, 168 pixels from the middle as the minigame is played, a little past 4:3's sides, and a wide window showed
-// them cut short between the quarters drawn out to its own (scene_split). Their outer ends are moved 5 times as far
-// from the frame, their texture coordinates on at the same rate: the texture is clamped, so each pipe goes on as its end
-// was, out of sight at 4:3, the collar by the frame as it is, to 720 pixels from the middle, past a window of 6:1. A
-// vertex's inner end is the one at its height on its side. The pipes are drawn by a camera of the whole screen.
-// us.toml's hook calls this once, as func_80104DA0_1D2100_FaceLift has loaded the model.
+// its middle: six flat quads of 4 vertices each, two for the frame and one for each pipe, drawn by a camera of the whole
+// screen. The pipes across reach 899 to each side from 158 by the frame, 168 pixels from the middle as the minigame is
+// played, a little past 4:3's sides, and darken on the way there; a wide window showed them cut short between the
+// quarters drawn out to its own sides (scene_split). Their outer ends are moved out as far as the window is wider than
+// 4:3, so that they are past its sides and as dark there as at 4:3's, their texture coordinates on at the game's rate,
+// so that the collars by the frame and the pipe's shading keep their size. At 4:3 they are the game's. At most 5 times
+// as long, for a window of 5.7:1: a texture coordinate is an s16.
+// The model's 24 vertices are found as Day at the Races' lawn's are, and moved only where they are as the game loads
+// them or as this leaves them. us.toml's hook gives the model's index as func_80104DA0_1D2100_FaceLift has loaded it,
+// and they are placed each frame (widescreen_face_lift_backdrop), for the window's shape then.
 #define FACE_LIFT_PIPES_VERTICES 24
-#define FACE_LIFT_PIPES_END 1600
-#define FACE_LIFT_PIPES_LONGER 5
+#define FACE_LIFT_PIPES_INNER 158
+#define FACE_LIFT_PIPES_END 899
+#define FACE_LIFT_PIPES_HALF_HEIGHT 39
+#define FACE_LIFT_PIPES_TEXTURE 0x1480
+#define FACE_LIFT_PIPES_LONGEST 5.0f
+
+// The pipes' outer vertices, each with the one at its height by the frame: left, then right.
+static const u8 face_lift_pipes_ends[][2] = { { 8, 11 }, { 9, 10 }, { 20, 19 }, { 21, 18 } };
+#define FACE_LIFT_PIPES_ENDS (sizeof(face_lift_pipes_ends) / sizeof(face_lift_pipes_ends[0]))
 
 void widescreen_face_lift_pipes(s16 model) {
+    face_lift_pipes_model = model;
+}
+
+static void face_lift_pipes_place(void) {
+    f32 longer;
     u8* data;
     ModelVtx* vertices;
-    s32 i, j;
+    u32 i;
 
-    if (model < 0) {
+    if (face_lift_pipes_model < 0) {
         return;
     }
-    data = D_800FC834_FD434[model].data;
+    data = D_800FC834_FD434[face_lift_pipes_model].data;
     if ((data == NULL) || (*(u16*)(data + 0x14) != FACE_LIFT_PIPES_VERTICES)) {
         return;
     }
     vertices = *(ModelVtx**)(data + 0x40);
-    for (i = 0; i < FACE_LIFT_PIPES_VERTICES; i++) {
-        ModelVtx* end = &vertices[i];
+    for (i = 0; i < FACE_LIFT_PIPES_ENDS; i++) {
+        ModelVtx* end = &vertices[face_lift_pipes_ends[i][0]];
+        ModelVtx* inner = &vertices[face_lift_pipes_ends[i][1]];
+        s32 side = (i < 2) ? -1 : 1;
 
-        if ((end->ob[0] != FACE_LIFT_PIPES_END) && (end->ob[0] != -FACE_LIFT_PIPES_END)) {
-            continue;
+        if ((inner->ob[0] != side * FACE_LIFT_PIPES_INNER) || (end->ob[0] * side < FACE_LIFT_PIPES_END) ||
+            (inner->ob[1] != end->ob[1]) ||
+            ((end->ob[1] != FACE_LIFT_PIPES_HALF_HEIGHT) && (end->ob[1] != -FACE_LIFT_PIPES_HALF_HEIGHT))) {
+            return;
         }
-        // The quad's other end: the vertex of its four at the same height.
-        for (j = i & ~3; j < (i & ~3) + 4; j++) {
-            ModelVtx* inner = &vertices[j];
+    }
+    // How many times the game's length reaches as far past the window's side as the game's does past 4:3's.
+    longer = (FACE_LIFT_PIPES_END * (mp_aspect_ratio() / (4.0f / 3.0f)) - FACE_LIFT_PIPES_INNER) /
+             (FACE_LIFT_PIPES_END - FACE_LIFT_PIPES_INNER);
+    longer = (longer < 1.0f) ? 1.0f : (longer > FACE_LIFT_PIPES_LONGEST) ? FACE_LIFT_PIPES_LONGEST : longer;
+    for (i = 0; i < FACE_LIFT_PIPES_ENDS; i++) {
+        ModelVtx* end = &vertices[face_lift_pipes_ends[i][0]];
+        s32 out = FACE_LIFT_PIPES_INNER + (s32)((FACE_LIFT_PIPES_END - FACE_LIFT_PIPES_INNER) * longer + 0.5f);
 
-            if ((j != i) && (inner->ob[1] == end->ob[1])) {
-                end->ob[0] = inner->ob[0] + (end->ob[0] - inner->ob[0]) * FACE_LIFT_PIPES_LONGER;
-                end->tc[0] = inner->tc[0] + (end->tc[0] - inner->tc[0]) * FACE_LIFT_PIPES_LONGER;
-                end->tc[1] = inner->tc[1] + (end->tc[1] - inner->tc[1]) * FACE_LIFT_PIPES_LONGER;
-                break;
-            }
-        }
+        end->ob[0] = (i < 2) ? -out : out;
+        end->tc[1] = (s32)(FACE_LIFT_PIPES_TEXTURE * longer + 0.5f);
     }
 }
 
