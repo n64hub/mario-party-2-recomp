@@ -356,6 +356,52 @@ func = "func_801036B4_114B34_LavaTileIsle"
 before_vram = 0x801036B4
 text = "{ void widescreen_lava_tile_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_lava_tile_lava(rdram, ctx); *ctx = saved; }"
 
+# Hexagon Heat's lava widened to a wide window's edges (patches/widescreen.c, widescreen_hexagon_lava): the function that
+# scrolls its textures, with the stage's object in a0, each frame. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80104384_22FCF4_HexagonHeat"
+before_vram = 0x80104384
+text = "{ void widescreen_hexagon_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_hexagon_lava(rdram, ctx); *ctx = saved; }"
+
+# Move to the Music's night sky carried on past 4:3's sides (patches/widescreen.c, widescreen_picture_start and
+# widescreen_music_sky): where func_8010A730_15DBC0_MoveToTheMusic has written its modes and its rectangles start, and
+# after its last. The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_8010A730_15DBC0_MoveToTheMusic"
+before_vram = 0x8010A8AC
+text = "{ void widescreen_picture_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_picture_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010A730_15DBC0_MoveToTheMusic"
+before_vram = 0x8010B7D4
+text = "{ void widescreen_music_sky(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_music_sky(rdram, ctx); *ctx = saved; }"
+
+# Tipsy Tourney's stars carried on past 4:3's sides (patches/widescreen.c, widescreen_tipsy_stars), marked and drawn the
+# same way in func_801047F0_225D20_TipsyTourney, and its line of stars across (widescreen_tipsy_line), as
+# func_801032FC_22482C_TipsyTourney ends, with the line's object in s1. The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_801047F0_225D20_TipsyTourney"
+before_vram = 0x80104938
+text = "{ void widescreen_picture_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_picture_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_801047F0_225D20_TipsyTourney"
+before_vram = 0x80104ABC
+text = "{ void widescreen_tipsy_stars(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_tipsy_stars(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_801032FC_22482C_TipsyTourney"
+before_vram = 0x801034D4
+text = "{ void widescreen_tipsy_line(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r17; widescreen_tipsy_line(rdram, ctx); *ctx = saved; }"
+
+# Cake Factory's items seen on the belts before they come in and after they go off (patches/widescreen.c,
+# widescreen_cake_items): the end of a belt's frame function, with its object in s6. The game's registers are kept
+# around the call.
+[[patches.hook]]
+func = "func_801036E8_1B9CD8_CakeFactory"
+before_vram = 0x80104340
+text = "{ void widescreen_cake_items(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r22; widescreen_cake_items(rdram, ctx); *ctx = saved; }"
+
 # Day at the Races' lawn carried on past a wide window's edges (patches/widescreen.c, widescreen_races_lawn): the frame
 # function of the stage's fourth object, each frame of the race. The game's registers are kept around the call.
 [[patches.hook]]

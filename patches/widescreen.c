@@ -118,9 +118,15 @@ static s32 widened(Camera* camera) {
 static s32 scene_margin = 0;
 // Whether the scene splits the screen at its middle into views side by side (widescreen_overlay): two, each a team's,
 // its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or four
-// quarters of 160x120, each a player's, Face Lift's (0x21). What the game draws over the line between them, Filet
-// Relay's meter column, Dungeon Dash's chain and Face Lift's pipes, stays in the middle.
+// quarters of 160x120, each a player's, Face Lift's (0x21) and Tipsy Tourney's (0x2C). What the game draws over the
+// line between them, Filet Relay's meter column, Dungeon Dash's chain, Face Lift's pipes and Tipsy Tourney's line of
+// stars, stays in the middle.
 static s32 scene_split = FALSE;
+// Whether those views' outer edges are cut OVERSCAN in from the screen's, each on a viewport centred in the quarter of
+// the screen (widescreen_overlay): Tipsy Tourney's four quarters (overlay 0x2C), x 8 to 160 and 160 to 312, y 8 to 120
+// and 120 to 232. A wide window has those edges at its own sides, top and bottom, the starry picture behind them out to
+// there too; at 4:3 the sides are the screen's, and the top and bottom the game's.
+static s32 scene_split_cut = FALSE;
 // Whether the scene splits the screen into two views one over the other, each a team's (widescreen_overlay): Torpedo
 // Targets' (overlay 0x3A), its cameras' scissors x 8 to 312, y 8 to 119 and 121 to 232, each on a viewport of the whole
 // screen's size moved up or down by 60 pixels, and Bobsled Run's (0x19), x 8 to 312, y 8 to 112 and 128 to 232, its
@@ -178,6 +184,12 @@ static s32 margin_view(Camera* camera, s32* left, s32* right) {
     if (scene_split) {
         *left = fixed(camera->scissor[0]);
         *right = fixed(camera->scissor[2]);
+        if (scene_split_cut && (*left == OVERSCAN * 4)) {
+            *left = 0;
+        }
+        if (scene_split_cut && (*right == (SCREEN_WIDTH - OVERSCAN) * 4)) {
+            *right = SCREEN_WIDTH * 4;
+        }
         if (((*left | *right) & 3) || !camera_view_split(*left >> 2, *right >> 2)) {
             return FALSE;
         }
@@ -247,6 +259,165 @@ void widescreen_face_lift_backdrop(void) {
     face_lift_start = NULL;
 }
 
+// A minigame's backdrop of the screen's size carried on past 4:3's sides, where its art goes on from one side to the
+// other: drawn again beside itself, under a scissor of what the window shows there, after the game's own, which stays
+// as it is. The two here draw theirs as rectangles straight into the frame's display list, as Face Lift does: us.toml's
+// hooks mark where its rectangles start (widescreen_picture_start) and, after the last, copy them to lists of their own
+// and call those once a piece.
+#define PICTURE_GFX (*(Gfx**)0x800FDBCC)
+#define PICTURE_COMMANDS 640
+// The middle of a piece is at most this many pieces out on each side: past a window of 6:1.
+#define PICTURE_PIECES 5
+#define GFX_TEXRECT 0xE4
+#define GFX_RDPHALF_1 0xE1
+#define GFX_RDPHALF_2 0xF1
+static Gfx* picture_start;
+static Gfx picture_lists[FRAMES][2][PICTURE_COMMANDS + 1];
+
+void widescreen_picture_start(void) {
+    picture_start = PICTURE_GFX;
+}
+
+// The picture's commands in lists of their own for this frame, the game's and, where mirrored isn't NULL, those with
+// each rectangle turned about the screen's middle, its texture run backwards: FALSE where there is nothing to carry
+// on, in a window no wider than 4:3 or at 4:3's width.
+static s32 picture_copied(Gfx** plain, Gfx** mirrored) {
+    Gfx* start = picture_start;
+    s32 count = PICTURE_GFX - start;
+    s32 frame = D_800FFFD6_100BD6 & (FRAMES - 1);
+    s32 i;
+
+    picture_start = NULL;
+    if ((start == NULL) || (count <= 0) || (count > PICTURE_COMMANDS) || board_back_4x3() ||
+        (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+        return FALSE;
+    }
+    *plain = picture_lists[frame][0];
+    for (i = 0; i < count; i++) {
+        (*plain)[i] = start[i];
+    }
+    gSPEndDisplayList(&(*plain)[count]);
+    if (mirrored == NULL) {
+        return TRUE;
+    }
+    *mirrored = picture_lists[frame][1];
+    for (i = 0; i < count; i++) {
+        Gfx* to = &(*mirrored)[i];
+        u32 corner, place, coords, steps;
+        s32 left, right, s, step;
+
+        *to = start[i];
+        if (((start[i].words.w0 >> 24) != GFX_TEXRECT) || (i + 2 >= count) ||
+            ((start[i + 1].words.w0 >> 24) != GFX_RDPHALF_1) || ((start[i + 2].words.w0 >> 24) != GFX_RDPHALF_2)) {
+            continue;
+        }
+        corner = start[i].words.w0;
+        place = start[i].words.w1;
+        coords = start[i + 1].words.w1;
+        steps = start[i + 2].words.w1;
+        // Its sides in quarter pixels, cut at the screen's right, and its texture's s there and its step, negative.
+        left = (place >> 12) & 0xFFF;
+        right = (corner >> 12) & 0xFFF;
+        right = (right > SCREEN_WIDTH * 4) ? SCREEN_WIDTH * 4 : right;
+        left = (left > right) ? right : left;
+        step = (s16)(steps >> 16);
+        s = (s16)(coords >> 16) + ((step * (right - left)) >> 7);
+        to[0].words.w0 = (corner & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4 - left) << 12);
+        to[0].words.w1 = (place & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4 - right) << 12);
+        to[1].words.w0 = start[i + 1].words.w0;
+        to[1].words.w1 = ((u32)s << 16) | (coords & 0xFFFF);
+        to[2].words.w0 = start[i + 2].words.w0;
+        to[2].words.w1 = ((u32)-step << 16) | (steps & 0xFFFF);
+        i += 2;
+    }
+    gSPEndDisplayList(&(*mirrored)[count]);
+    return TRUE;
+}
+
+// A list of the picture's with its middle at middle, seen from from to to, all in pixels from the window's centre.
+static void picture_piece(Gfx* list, s32 middle, s32 from, s32 to) {
+    Gfx** gfx = &PICTURE_GFX;
+    s32 offset = (middle - SCREEN_WIDTH / 2) * 4;
+
+    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, from, 0, to, SCREEN_HEIGHT);
+    gEXSetRectAlign((*gfx)++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, offset, 0, offset, 0);
+    gSPDisplayList((*gfx)++, list);
+}
+
+static void picture_pieces_begin(void) {
+    Gfx** gfx = &PICTURE_GFX;
+
+    gEXEnable((*gfx)++);
+    gEXPushScissor((*gfx)++);
+}
+
+static void picture_pieces_end(void) {
+    Gfx** gfx = &PICTURE_GFX;
+
+    gEXSetRectAlign((*gfx)++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gEXPopScissor((*gfx)++);
+}
+
+// How many pieces of a width it takes past 4:3's side to reach the window's.
+static s32 picture_pieces(s32 width) {
+    s32 past = (s32)(SCREEN_HEIGHT / 2 * mp_aspect_ratio() + 0.999f) - SCREEN_WIDTH / 2;
+    s32 pieces = (past + width - 1) / width;
+
+    return (pieces > PICTURE_PIECES) ? PICTURE_PIECES : pieces;
+}
+
+// Tipsy Tourney's stars (overlay 0x2C, func_801047F0_225D20_TipsyTourney), a 160x160 picture the game itself repeats
+// over the screen, two across: their right edge meets their left, so the screen of them is drawn again beside itself.
+static void tipsy_line_place(void);
+
+void widescreen_tipsy_stars(void) {
+    Gfx* plain;
+    s32 i, pieces;
+
+    tipsy_line_place();
+    if (!picture_copied(&plain, NULL)) {
+        return;
+    }
+    pieces = picture_pieces(SCREEN_WIDTH);
+    picture_pieces_begin();
+    for (i = 1; i <= pieces; i++) {
+        picture_piece(plain, -i * SCREEN_WIDTH, -i * SCREEN_WIDTH - SCREEN_WIDTH / 2,
+                      -i * SCREEN_WIDTH + SCREEN_WIDTH / 2);
+        picture_piece(plain, i * SCREEN_WIDTH, i * SCREEN_WIDTH - SCREEN_WIDTH / 2,
+                      i * SCREEN_WIDTH + SCREEN_WIDTH / 2);
+    }
+    picture_pieces_end();
+}
+
+// Move to the Music's night sky (overlay 0x11, func_8010A730_15DBC0_MoveToTheMusic), a picture of the screen's size,
+// the moon at its middle and towers and stars beside it. Its sides don't meet each other, so past 4:3 it is turned back
+// at each side, as in a mirror, and again every SKY_BAND pixels out: only the outer parts of the picture, short of the
+// moon, so a window of any width shows one moon.
+#define SKY_BAND 120
+
+void widescreen_music_sky(void) {
+    Gfx* plain;
+    Gfx* mirrored;
+    s32 i, pieces;
+
+    if (!picture_copied(&plain, &mirrored)) {
+        return;
+    }
+    pieces = picture_pieces(SKY_BAND);
+    picture_pieces_begin();
+    for (i = 0; i < pieces; i++) {
+        // On the right: the first from 160 to 280, the picture's own right part turned about 160; the next the part
+        // itself, from 160 - SKY_BAND, moved out to where the first ends; and so on.
+        Gfx* list = (i & 1) ? plain : mirrored;
+        s32 middle = (i & 1) ? (i + 1) * SKY_BAND : SCREEN_WIDTH + i * SKY_BAND;
+        s32 from = SCREEN_WIDTH / 2 + i * SKY_BAND;
+
+        picture_piece(list, -middle, -from - SKY_BAND, -from);
+        picture_piece(list, middle, from, from + SKY_BAND);
+    }
+    picture_pieces_end();
+}
+
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
@@ -265,12 +436,14 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     // scene's margin (margin_view) on the engine's split screen's viewport from the window's centre, its middle first
     // moved as far as the middle of the piece the engine widens is from the game's, so that its 3D stays centred in it:
     // Shell Shocked's top-left quarter, x 24 to 159 about its viewport's middle at 92, as the piece from 0 to 159,
-    // about 80. A view of two one over the other (stacked_view) is widened as the whole screen's: its viewport is the
+    // about 80. One of a scene split at its middle has its viewport's middle in the piece's already. A view of two one over the other (stacked_view) is widened as the whole screen's: its viewport is the
     // whole screen's size already.
     view = widened(camera) || stacked_view(camera, &stacked[0], &stacked[1], &stacked[2], &stacked[3]);
     if (!view && margin_view(camera, &left, &right)) {
-        viewport->vp.vtrans[0] +=
-            (s16)(2 * (left + right) - (fixed(camera->scissor[0]) + fixed(camera->scissor[2])) / 2);
+        if (!scene_split) {
+            viewport->vp.vtrans[0] +=
+                (s16)(2 * (left + right) - (fixed(camera->scissor[0]) + fixed(camera->scissor[2])) / 2);
+        }
         view = CAMERA_VIEW_SPLIT;
     }
     camera_view_projection(gfx, index, viewport, camera->persp_norm, &matrices->projection, view);
@@ -309,12 +482,20 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
     // it, cut as the engine cuts a piece of a split screen: in a pass of its own, its edges origins; one from 0 to 320
     // (the winner's view grown to the margin) as the whole screen.
     if (margin_view(camera, &margin_left, &margin_right)) {
+        // A quarter cut OVERSCAN in from the screen's top or bottom (scene_split_cut), to it.
+        if (scene_split_cut && (top == OVERSCAN * 4)) {
+            top = 0;
+        }
+        if (scene_split_cut && (bottom == (SCREEN_HEIGHT - OVERSCAN) * 4)) {
+            bottom = SCREEN_HEIGHT * 4;
+        }
         camera_view_split_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
         return;
     }
 
-    // @recomp A view of a scene drawn at 4:3, at each side cut exactly OVERSCAN in from the screen's, to the screen's.
-    if (board_back_4x3()) {
+    // @recomp A view of a scene drawn at 4:3, at each side cut exactly OVERSCAN in from the screen's, to the screen's,
+    // and so a quarter of scene_split_cut's in a window no wider than 4:3.
+    if (board_back_4x3() || scene_split_cut) {
         if (left == OVERSCAN * 4) {
             left = 0;
         }
@@ -366,8 +547,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x0A, Rakin' 'Em In: the ground around the 3D table, the dark pit it stands in and four empty stumps, is a 2D
 //   picture of the screen's size, the stumps behind the players' at 4:3. Stretched over a wide window, the pit was
 //   nearly three times the table's width and the empty stumps stood out at the window's sides.
-// - 0x11, Move to the Music: the night sky, the moon and the towers are a 2D picture of the screen's size, and the 3D
-//   steps ran on past it over the black.
 // - 0x17, Archerival: the counter, the bushes and the brick wall the targets stand behind are a 2D picture of the
 //   screen's size. Stretched over a wide window, only the wall's middle was drawn, blank grey boxes beside it, and the
 //   targets bunched over the middle.
@@ -377,16 +556,10 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x1D, Speed Hockey: the rink, its walls and the sockets of each team's score lights along the top wall are a 2D
 //   picture of the screen's size, and a team's lit lights are sprites drawn on it apart. Stretched over a wide window,
 //   the lit lights stayed at 4:3's places, over the inner sockets' edges, and the outer sockets stood empty.
-// - 0x1E, Cake Factory: its wall is a 2D picture of the screen's size, and its conveyor belts ran on past it.
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard are a 2D picture of
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
-// - 0x2C, Tipsy Tourney: four quarters on a starry picture of the screen's size, and past it the boards' wooden frames
-//   over white. At 4:3, the frames ended 8 pixels inside 4:3's sides, where the game cuts the quarters at their outer
-//   sides (x 8 and 312), and are drawn to them.
-// - 0x2E, Hexagon Heat: the lava's far edge is narrower than 4:3, and past 4:3 the lava's near part went on beside
-//   black corners as wide as the window.
 // - 0x38, Quicksand Cache: the rock ring around the sand is built about as wide as 4:3, its corners short of it.
 // - 0x39, Bowser's Big Blast: the room's side walls end at 4:3's edges.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off are a 2D picture of the screen's size, and the sea
@@ -399,14 +572,15 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   Zoom to Fill the map is zoomed to the window's sides (background.c's zoom_to_fill), and the overlay is wide.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
-                                   0x20, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1B, 0x1D,
+                                   0x20, 0x24, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
+// - 0x1E, Cake Factory: its conveyor belts' far ends, 1.97 on the left; its wall goes on past them (background.c).
 // - 0x23, Crazy Cutters: its paper and wire, sprites laid out to the window (crazy_cutters.c), as far as DispCheck
 //   draws a sprite, 2.66.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
@@ -433,7 +607,8 @@ static s32 front_pictures(s32 overlay) {
 }
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x23, 2.66f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x02, 2.1f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
+    { 0x29, 1.8f }, { 0x2F, 1.8f },  { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
@@ -443,6 +618,9 @@ s32 widescreen_current_overlay(void) {
     return current_overlay;
 }
 
+static void tipsy_line_reset(void);
+static void cake_leaving_reset(void);
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     u32 i;
@@ -450,6 +628,9 @@ void widescreen_overlay(s32 overlay) {
     current_overlay = overlay;
     widescreen_cutters_reset();
     face_lift_pipes_model = -1;
+    picture_start = NULL;
+    tipsy_line_reset();
+    cake_leaving_reset();
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {
@@ -464,7 +645,8 @@ void widescreen_overlay(s32 overlay) {
     board_back_scene_widest(widest);
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
-    scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21);
+    scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
+    scene_split_cut = (overlay == 0x2C);
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(front_pictures(overlay));
 }
@@ -474,10 +656,12 @@ void widescreen_overlay(s32 overlay) {
 // which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, but for the
 // opening's theater (widescreen_theater_stage), whose curtains end in a plain colour and hide what is widened.
 
-// The model instances (0xC0 bytes each), their scale at 0x34, which the object manager copies an object's onto only for
+// The model instances (0xC0 bytes each), their place at 0x1C, their turn at 0x28 and their scale at 0x34, which the object manager copies an object's onto only for
 // its first model, and the model's data at 0x64.
 typedef struct {
-    u8 unk_00[0x34];
+    u8 unk_00[0x1C];
+    Vec trans;
+    Vec rot;
     Vec scale;
     u8 unk_40[0x64 - 0x40];
     u8* data;
@@ -516,6 +700,15 @@ void widescreen_totem_canyon(omObjData* stage) {
 // and the rocks keep their size and places.
 void widescreen_lava_tile_lava(omObjData* stage) {
     stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.3f);
+}
+
+// Hexagon Heat's lava (overlay 0x2E, file 0x3E0000), the stage's first model, the hexagons in it objects of their own:
+// its far edge is as wide as 1.35 at its narrowest, and past it a window showed black corners beside the lava's near
+// part. us.toml's hook calls this each frame as func_80104384_22FCF4_HexagonHeat starts, which both of the stage's
+// frame functions (the opening's and the play's) call with the stage's object to scroll the lava's textures, and
+// nothing writes the stage's scale. As Lava Tile Isle's, it takes the object's scale.
+void widescreen_hexagon_lava(omObjData* stage) {
+    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.35f);
 }
 
 // Day at the Races' lawn (overlay 0x0B, file 0x1B0000), the first of the 30 objects its stage is made of
@@ -695,6 +888,199 @@ static void face_lift_pipes_place(void) {
         end->ob[0] = (i < 2) ? -out : out;
         end->tc[1] = (s32)(FACE_LIFT_PIPES_TEXTURE * longer + 0.5f);
     }
+}
+
+// The game's: a model file loaded as an instance, its place, turn and scale, its flags (cleared, then set; 4 hides it)
+// and the cameras that draw it.
+s16 func_80018A30_19630(s32 file, s32 flags);
+void func_80029714_2A314(s16 model, f32 x, f32 y, f32 z);
+void func_8002979C_2A39C(s16 model, f32 x, f32 y, f32 z);
+void func_800297E8_2A3E8(s16 model, f32 x, f32 y, f32 z);
+void func_800298A4_2A4A4(s16 model, s32 clear, s32 set);
+void func_80029EDC_2AADC(s16 model, s32 cameras);
+#define MODEL_HIDDEN 4
+
+// Tipsy Tourney's line of stars between its quarters (overlay 0x2C, file 0x3C0003), drawn by a camera of the whole
+// screen: 18 flat quads of 4 vertices each, 9 across, 355 wide from x -1599 to 1599, then 9 down. A wide window showed
+// the line across end just past 4:3's sides, between quarters drawn out to its own (scene_split). It is carried on with
+// the model loaded once more for each side, only its quads across drawn (the others drawn to a point), moved on by 8 of
+// them, so that the ninth, the game's last again, is left out too: its two pictures take turns, so the line goes on in
+// step, to 411 pixels from the middle, past a window of 3.4:1. us.toml's hook loads them as
+// func_801032FC_22482C_TipsyTourney has loaded the game's, with its object, and each frame they are where it is
+// (widescreen_tipsy_stars), hidden in a window no wider than 4:3.
+#define TIPSY_LINE_FILE 0x3C0003
+#define TIPSY_LINE_FLAGS 0x499
+#define TIPSY_LINE_CAMERAS 0x10
+#define TIPSY_LINE_VERTICES 72
+#define TIPSY_LINE_ACROSS 36
+#define TIPSY_LINE_LAST 32
+#define TIPSY_LINE_END 1599
+#define TIPSY_LINE_STEP 2843
+static s16 tipsy_line_game = -1;
+static s16 tipsy_line_sides[2] = { -1, -1 };
+
+static void tipsy_line_reset(void) {
+    tipsy_line_game = tipsy_line_sides[0] = tipsy_line_sides[1] = -1;
+}
+
+// One side's model made of the game's: FALSE, and hidden, where its vertices aren't as the game loads them.
+static s32 tipsy_line_side(s16 model, s32 side) {
+    u8* data = D_800FC834_FD434[model].data;
+    ModelVtx* vertices;
+    s32 left_out = (side < 0) ? TIPSY_LINE_LAST : 0;
+    s32 i;
+
+    func_800298A4_2A4A4(model, MODEL_HIDDEN, MODEL_HIDDEN);
+    if ((data == NULL) || (*(u16*)(data + 0x14) != TIPSY_LINE_VERTICES)) {
+        return FALSE;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    if ((vertices[2].ob[0] != -TIPSY_LINE_END) || (vertices[TIPSY_LINE_LAST + 2].ob[0] != TIPSY_LINE_END) ||
+        (vertices[0].ob[0] != TIPSY_LINE_END - TIPSY_LINE_STEP)) {
+        return FALSE;
+    }
+    for (i = 0; i < TIPSY_LINE_VERTICES; i++) {
+        if ((i >= TIPSY_LINE_ACROSS) || ((i >= left_out) && (i < left_out + 4))) {
+            vertices[i].ob[0] = vertices[i].ob[1] = vertices[i].ob[2] = 0;
+        } else {
+            vertices[i].ob[0] += side * TIPSY_LINE_STEP;
+        }
+    }
+    return TRUE;
+}
+
+void widescreen_tipsy_line(omObjData* line) {
+    s32 i;
+
+    tipsy_line_game = line->model[0];
+    for (i = 0; i < 2; i++) {
+        s16 model = func_80018A30_19630(TIPSY_LINE_FILE, TIPSY_LINE_FLAGS);
+
+        func_80029EDC_2AADC(model, TIPSY_LINE_CAMERAS);
+        tipsy_line_sides[i] = tipsy_line_side(model, (i == 0) ? -1 : 1) ? model : -1;
+    }
+}
+
+static void tipsy_line_place(void) {
+    s32 wide = !board_back_4x3() && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f);
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        s16 model = tipsy_line_sides[i];
+        ModelInstance* game;
+
+        if ((model < 0) || (tipsy_line_game < 0)) {
+            continue;
+        }
+        game = &D_800FC834_FD434[tipsy_line_game];
+        func_80029714_2A314(model, game->trans.x, game->trans.y, game->trans.z);
+        func_8002979C_2A39C(model, game->rot.x, game->rot.y, game->rot.z);
+        func_800297E8_2A3E8(model, game->scale.x, game->scale.y, game->scale.z);
+        func_800298A4_2A4A4(model, MODEL_HIDDEN, wide ? 0 : MODEL_HIDDEN);
+    }
+}
+
+// Cake Factory's items on their conveyor belts (overlay 0x1E): each comes onto its belt at x 540 or -540, where the
+// game puts it, and goes off it at the other, past 4:3's sides at the belts' depths but inside a wide window, which
+// showed them come out of nothing on the belt and vanish on it. The belts reach further (short_scenes), so here an item
+// is also drawn on the way in and on the way out, up to 160 past those places, off the window's sides: each belt's
+// object (func_801036E8_1B9CD8_CakeFactory, its frame function) loads 11 copies of its item and uses 9, the six that
+// can be on the belt and the three of a team's cake, so the two left over, which it leaves at x 1000, are the next one
+// in and the last one out. Nothing of the game's own is moved or timed differently: an item can be taken only once the
+// game has put it on the belt, as before. us.toml's hook calls this at the end of the frame function, each frame.
+#define CAKE_BELTS 4
+#define CAKE_ITEMS 6
+#define CAKE_END 540.0f
+#define CAKE_PAST 700.0f
+#define CAKE_AWAY 1000.0f
+#define CAKE_Y 50.0f
+#define CAKE_SPACING 180.0f
+#define CAKE_NEXT_MODEL 7
+#define CAKE_LAST_MODEL 11
+
+typedef struct {
+    /* 0x00 */ u8 unk_00[4];
+    /* 0x04 */ f32 speed; // this frame's, signed
+    /* 0x08 */ f32 way;   // 1 or -1
+    /* 0x0C */ f32 x[11]; // the items', CAKE_AWAY where there is none, from 1
+    /* 0x38 */ f32 y[11];
+    /* 0x64 */ f32 z[11];
+    /* 0x90 */ f32 moved; // since the last place for an item came in, up to CAKE_SPACING
+    /* 0x94 */ u8 unk_94[0xA2 - 0x94];
+    /* 0xA2 */ u8 gap;    // how many places are left empty before the next item
+    /* 0xA3 */ u8 gone;   // and how many have been
+    /* 0xA4 */ u8 belt;
+    /* 0xA5 */ u8 unk_A5;
+    /* 0xA6 */ u8 kind;   // 1 or 2, or no items
+} CakeBelt;
+
+_Static_assert(__builtin_offsetof(CakeBelt, moved) == 0x90, "CakeBelt's moved");
+_Static_assert(__builtin_offsetof(CakeBelt, kind) == 0xA6, "CakeBelt's kind");
+
+// Where each belt's items come in: x, y, z of six floats.
+#define CAKE_IN(belt) ((f32*)(0x80107B4C + 24 * (belt)))
+// Items come in from 2 on.
+#define CAKE_STATE (*(s32*)0x80107DBC)
+
+// The last item off each belt: its x (CAKE_AWAY for none) and z.
+static f32 cake_leaving[CAKE_BELTS][2];
+
+static void cake_leaving_reset(void) {
+    s32 i;
+
+    for (i = 0; i < CAKE_BELTS; i++) {
+        cake_leaving[i][0] = CAKE_AWAY;
+        cake_leaving[i][1] = CAKE_AWAY;
+    }
+}
+
+void widescreen_cake_items(omObjData* object) {
+    CakeBelt* belt = (CakeBelt*)object->unk_50;
+    f32* leaving;
+    f32* in;
+    f32 x, last, step, left;
+    s32 i;
+
+    if ((belt == NULL) || (belt->belt >= CAKE_BELTS) || (object->mdlcnt <= CAKE_LAST_MODEL)) {
+        return;
+    }
+    leaving = cake_leaving[belt->belt];
+    in = CAKE_IN(belt->belt);
+    x = CAKE_AWAY;
+    last = CAKE_AWAY;
+    if (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
+        // The next one in, as far back from where it comes in as the belt has yet to move before it does.
+        // It comes in the frame after the belt has moved CAKE_SPACING, in whole steps of the frames' until then.
+        step = belt->speed * belt->way;
+        if ((CAKE_STATE >= 2) && ((belt->kind == 1) || (belt->kind == 2)) && (belt->gone == belt->gap) &&
+            (step > 0.01f)) {
+            x = in[0];
+            for (left = belt->moved; left < CAKE_SPACING; left += step) {
+                x -= belt->speed;
+            }
+            if ((x > CAKE_PAST) || (x < -CAKE_PAST)) {
+                x = CAKE_AWAY;
+            }
+        }
+        // The last one out, on with the belt.
+        if (leaving[0] != CAKE_AWAY) {
+            leaving[0] += belt->speed;
+            if ((leaving[0] > CAKE_PAST) || (leaving[0] < -CAKE_PAST)) {
+                leaving[0] = CAKE_AWAY;
+            }
+        }
+        last = leaving[0];
+        // One past the belt's end, which the game takes away in the next frame: this frame it draws it itself.
+        for (i = 1; i <= CAKE_ITEMS; i++) {
+            if ((belt->x[i] * belt->way > CAKE_END) && (belt->x[i] * belt->way < CAKE_PAST) && (belt->x[i] != CAKE_AWAY)) {
+                leaving[0] = belt->x[i];
+                leaving[1] = belt->z[i];
+                last = CAKE_AWAY;
+            }
+        }
+    }
+    func_80029714_2A314(object->model[CAKE_NEXT_MODEL], x, CAKE_Y, (x == CAKE_AWAY) ? CAKE_AWAY : in[1]);
+    func_80029714_2A314(object->model[CAKE_LAST_MODEL], last, CAKE_Y, (last == CAKE_AWAY) ? CAKE_AWAY : leaving[1]);
 }
 
 // Mecha-Marathon's grass (overlay 0x25), seen from above at a slant past the track: the stage's three tiles of ground

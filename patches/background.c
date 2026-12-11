@@ -369,6 +369,15 @@ static void zoom_to_fill(s32 width, f32* left, f32* top, f32* scale) {
     *scale *= times;
 }
 
+// Cake Factory's wall (overlay 0x1E), a map of the screen's size whose windows and bunting repeat every 80 pixels: past
+// 4:3 its columns go on round, the first beside the last, under the conveyor belts' 3D (widescreen.c's short_scenes says
+// how far they reach). The engine is given the map three times as wide, with the game's in the middle of it.
+#define REPEATED_OVERLAY 0x1E
+static s32 map_repeated(void) {
+    return (widescreen_current_overlay() == REPEATED_OVERLAY) && (D_800CC208_CCE08->unk8 * TILE_WIDTH == 320) &&
+           (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f);
+}
+
 static s32 floor_div(f32 value, s32 by) {
     s32 whole = (s32)value;
     if ((f32)whole > value) {
@@ -392,6 +401,7 @@ RECOMP_PATCH void func_80051A74_52674(void) {
     f32 low_y = top;
     f32 high_y = top + 240.0f / zoom;
     f32 area[4];
+    s32 repeated = map_repeated();
     s32 pass, i, j;
 
     // From the map under the wide picture at this frame's view and the last one's: COLUMNS x ROWS from there cover
@@ -411,6 +421,10 @@ RECOMP_PATCH void func_80051A74_52674(void) {
                             inside(row * TILE_HEIGHT, (row + 1) * TILE_HEIGHT, low_y, high_y);
                 if (games != (pass == 0)) {
                     continue;
+                }
+                // @recomp Past the map's sides, its columns round again (map_repeated).
+                if (repeated) {
+                    column = (column + D_800CC208_CCE08->unk8 * COLUMNS) % D_800CC208_CCE08->unk8;
                 }
                 if ((column < 0) || (row < 0) || (column >= D_800CC208_CCE08->unk8) ||
                     (row >= D_800CC208_CCE08->unkC)) {
@@ -461,6 +475,7 @@ s32 board_back_pixel(f32 x, f32 y, u16* pixel) {
 RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s16 saved;
     s32 i, j;
+    s32 before = 0;
     Gfx** gfx;
 
     if ((arg2 != 0) || !(D_800DF9C0_E05C0 & 4)) {
@@ -502,14 +517,19 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
         s32 width = D_800CC208_CCE08->unk8 * TILE_WIDTH;
 
         zoom_to_fill(width, &left, &top, &scale);
-        board_back_view(gfx, left, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0, width);
+        // A repeated map's one before and one after it (map_repeated).
+        if (map_repeated()) {
+            before = width;
+            width *= 3;
+        }
+        board_back_view(gfx, left + before, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0, width);
     }
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
             if (grid[j][i] != NULL) {
                 // @recomp func_80051BCC_527CC's 64x32 and 64x16 parts, each loaded alone and filtered, met in a
                 // seam at a high resolution: loaded with their neighbours' edge texels (board_back.c says why).
-                board_back_tile(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, grid[j][i]->data,
+                board_back_tile(gfx, before + (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, grid[j][i]->data,
                                 tile_data(j + 1, i), tile_data(j, i + 1), tile_data(j + 1, i + 1));
             }
         }
