@@ -27,9 +27,11 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   are `lib/mario-party-engine`'s. `docs/web.md`: the web page, its shader list (`src/rt64_shaders.txt`, recorded by
   `tools/shader_plan.json`) and the survey (`patches/survey.c`, `src/game/survey.cpp`, `tools/survey.js`) that takes a
   plan to any board or minigame.
-- `docs/minigames.md`: every minigame, how it fills a wide window (checked against `patches/widescreen.c` by
-  `tools/ci/check_repo.py`), how far it has been played and a search for its issues. The work that first plays a
-  minigame moves its Played up.
+- `docs/minigames.md`: every minigame, how it fills a wide window, how far it has been played and a search for its
+  issues. Keep it true: a change to what a minigame draws at the window's sides (`patches/widescreen.c`, its camera, its
+  backdrop, a hook in `us.toml`) is played in a 32:9 window from the plan `tools/wide_plan.mjs` prints, and its row
+  corrected from those frames in the same commit. `tools/ci/check_repo.py` holds the rows to `patches/widescreen.c`'s
+  lists, but can't see a picture that ends early. The work that first plays a minigame moves its Played up.
 - Comments beside the code, for how and why: each file's header. Read the header of the file you change and update
   it in the same commit.
 
@@ -100,9 +102,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   picture. The board's camera stops where the wider picture reaches the map's edge (`patches/background.c`, with the
   engine's `src/aspect_ratio.cpp`). A map no wider than 320 (Rules Land's START, 5x5 tiles) keeps black at its sides,
   the game having nothing beside it to draw, and its 3D and the HUD keep inside 4:3 with it (`board_back.c`). So does
-  a scene `patches/widescreen.c` lists as drawn at 4:3 (Crazy Cutters and twenty-two more minigames), black drawn over
-  the window's sides at each frame's end (`us.toml`, the engine's `src/wipe.cpp`). A minigame whose 3D ends short of a
-  wide window's edges (Bumper Balls' lava, Sneak 'n' Snore's walls) is drawn no wider than where it ends,
+  a scene `patches/widescreen.c` lists as drawn at 4:3 (Crazy Cutters among them), black drawn over the window's
+  sides at each frame's end (`us.toml`, the engine's `src/wipe.cpp`). A minigame whose 3D ends short of a wide window's
+  edges (Bumper Balls' lava, Sneak 'n' Snore's walls) is drawn no wider than where it ends,
   `patches/widescreen.c`'s second list, with black bars only past that. One whose ground is a model that ends short of
 them (Day at the Races' lawn) has the model's edge vertices moved out, their texture repeated on, its art kept as drawn,
 or, where the ground is one flat colour at that edge (Mecha-Marathon's far grass), the frame cleared to that colour.
