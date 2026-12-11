@@ -31,12 +31,17 @@
 // Some of what the game draws in 2D, its sprites (SprDisp), it draws only where DispCheck finds them on the screen: a
 // corner of the sprite's quad (SprDispCheck's, in screen pixels) inside 320x240, or an edge across it. DispCheck here
 // keeps a sprite whose quad's bounds reach a screen half as wide again at each side (x from -160 to 480: a picture up
-// to 8:3, wider than 21:9), and on the right as far again (to 640) for one the engine's src/hud.cpp has moved right
-// by as far as the window reaches past 4:3 (us.toml's SprDisp hook, for PutSprite, which cuts a texture rectangle off
-// at x 0); a sprite past 4:3's sides is drawn only where the window is wider than 4:3. A board's
-// ground is no sprite but its background's tiles (background.c).
+// to 8:3, wider than 21:9), and on the right as far again as the engine's src/hud.cpp moves one right at the most (to
+// 800): by as far as the window reaches past 4:3 and its REACH_SPARE (64) more, up to its REACH_MOST (320) (us.toml's
+// SprDisp hook, for PutSprite, which cuts a texture rectangle off at x 0). To 640 only, at 8:3 a sprite moved 224
+// whose left edge was past x 416 was dropped (Crazy Cutters' right post of its wire, at 442); a sprite past 4:3's
+// sides is drawn only where the window is wider than 4:3. A board's
+// ground is no sprite but its background's tiles (background.c). Crazy Cutters' paper and wire are sprites, laid out
+// to the window past 4:3's sides (crazy_cutters.c).
 
 #include "patches.h"
+
+void widescreen_cutters_reset(void);
 #include "rt64_extended_gbi.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
@@ -47,7 +52,7 @@
 #define OVERSCAN 8
 #define SCREEN_HEIGHT 240
 #define WIDE_LEFT -160.0f
-#define WIDE_RIGHT 640.0f
+#define WIDE_RIGHT 800.0f
 // The depth buffer, where the game points the RDP's depth image every time it sets it (func_800295D4_2A1D4).
 #define DEPTH_IMAGE 0x003D0800
 // The frames in flight, each with its own viewport and matrices in a camera.
@@ -348,8 +353,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
 // - 0x21, Face Lift: four faces on a 2D picture of the screen's size, and the pieces they are made of past it.
-// - 0x23, Crazy Cutters: its picture is 80 tiles of 32x32, each a copy of the frame, which stay at 4:3, and its stage
-//   past 4:3, the logs and spiked bars, was drawn over the black.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
 // - 0x2C, Tipsy Tourney: four quarters on a starry picture of the screen's size, and past it the boards' wooden frames
 //   over white. At 4:3, the frames ended 8 pixels inside 4:3's sides, where the game cuts the quarters at their outer
@@ -369,13 +372,15 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
 static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
-                                   0x20, 0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+                                   0x20, 0x21, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
+// - 0x23, Crazy Cutters: its paper and wire, sprites laid out to the window (crazy_cutters.c), as far as DispCheck
+//   draws a sprite, 2.66.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
 //   grass's colour, widescreen_mecha_marathon_clear).
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
@@ -388,14 +393,19 @@ typedef struct {
     f32 widest;
 } ShortScene;
 
-// The minigame that draws pictures as wide as the screen in front of its widened 3D (recomp_hud_front_pictures): 0x15,
-// Lights Out, its room's front railing and dark lower corners, a sprite, and in its dark the black around the players'
-// lights (func_8010335C_170CEC_LightsOut, hooked in us.toml). Stretched across a 16:9 window the railing was wider than
-// the room's 3D, a grey copy of it at 4:3's width showing through below it, and the dark stopped at 4:3's edges.
-#define FRONT_PICTURES_OVERLAY 0x15
+// The minigames that draw pictures as wide as the screen in front of their widened 3D (recomp_hud_front_pictures):
+// - 0x15, Lights Out, its room's front railing and dark lower corners, a sprite, and in its dark the black around the
+//   players' lights (func_8010335C_170CEC_LightsOut, hooked in us.toml). Stretched across a 16:9 window the railing was
+//   wider than the room's 3D, a grey copy of it at 4:3's width showing through below it, and the dark stopped at 4:3's
+//   edges.
+// - 0x23, Crazy Cutters, its barbed wire, a picture of the screen's size; stretched, its barbs and posts were wider
+//   than they are; at its own width its bar goes on in pieces to the window's sides (crazy_cutters.c).
+static s32 front_pictures(s32 overlay) {
+    return (overlay == 0x15) || (overlay == 0x23);
+}
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x02, 2.1f }, { 0x23, 2.66f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
@@ -410,6 +420,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
 
     current_overlay = overlay;
+    widescreen_cutters_reset();
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {
@@ -426,7 +437,7 @@ void widescreen_overlay(s32 overlay) {
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_halves = (overlay == 0x16) || (overlay == 0x1F);
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
-    recomp_hud_front_pictures(overlay == FRONT_PICTURES_OVERLAY);
+    recomp_hud_front_pictures(front_pictures(overlay));
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's

@@ -57,7 +57,7 @@ issues.
 | Magnet Carta (0x20) | 4:3: coin-room picture, scoreboards | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Magnet+Carta%22) |
 | Face Lift (0x21) | 4:3: faces picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Face+Lift%22) |
 | Shell Shocked (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shell+Shocked%22) |
-| Crazy Cutters (0x23) | 4:3: tiled picture | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crazy+Cutters%22) |
+| Crazy Cutters (0x23) | narrower: 2.66 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crazy+Cutters%22) |
 | Toad in the Box (0x24) | 4:3: stage picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Toad+in+the+Box%22) |
 | Mecha-Marathon (0x25) | narrower: 2.05 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mecha-Marathon%22) |
 | Roll Call (0x26) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Call%22) |
