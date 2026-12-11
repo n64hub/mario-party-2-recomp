@@ -339,6 +339,14 @@ void widescreen_cutters_wire(void) {
     pixels = frame->pixels;
     cutters_copy_piece(pixels + PIECE_TOP * 320 + PIECE_LEFT_POST, 320, pixels, PIECE_SEGMENT);
     cutters_copy_piece(pixels + PIECE_TOP * 320 + PIECE_RIGHT_POST, 320, pixels, PIECE_SEGMENT);
+    // And a column further at each end, the same as the piece's beside it there: the wire, a picture in front at 4:3's
+    // width, and the pieces, sprites, round their edges apart by a window pixel at some widths (a gap on 16:9's left).
+    for (i = 0; i < PIECE; i++) {
+        u8* row = pixels + (PIECE_TOP + i) * 320;
+
+        row[PIECE_LEFT_POST - 1] = row[PIECE_LEFT_POST + PIECE - 1];
+        row[PIECE_RIGHT_POST + PIECE] = row[PIECE_RIGHT_POST];
+    }
     // Pieces on 32-pixel steps out from the posts' places, a post at each end about as far in from the window's side
     // as at 4:3 from the screen's, made last to stand over the bar.
     cells = (cutters_side + PIECE / 2) / PIECE;
