@@ -315,13 +315,15 @@ static s32 picture_copied(Gfx** plain, Gfx** mirrored) {
         place = start[i].words.w1;
         coords = start[i + 1].words.w1;
         steps = start[i + 2].words.w1;
-        // Its sides in quarter pixels, cut at the screen's right, and its texture's s there and its step, negative.
+        // Its sides in quarter pixels, cut at the screen's right, and its texture's s there and its step, negative. The
+        // s at its right side is past its last texel, which a window larger than the console's samples there: a line of
+        // the texel past the picture's edge, at the turn. A 32nd of a texel back is still in it.
         left = (place >> 12) & 0xFFF;
         right = (corner >> 12) & 0xFFF;
         right = (right > SCREEN_WIDTH * 4) ? SCREEN_WIDTH * 4 : right;
         left = (left > right) ? right : left;
         step = (s16)(steps >> 16);
-        s = (s16)(coords >> 16) + ((step * (right - left)) >> 7);
+        s = (s16)(coords >> 16) + ((step * (right - left)) >> 7) - 1;
         to[0].words.w0 = (corner & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4 - left) << 12);
         to[0].words.w1 = (place & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4 - right) << 12);
         to[1].words.w0 = start[i + 1].words.w0;
@@ -334,13 +336,17 @@ static s32 picture_copied(Gfx** plain, Gfx** mirrored) {
     return TRUE;
 }
 
-// A list of the picture's with its middle at middle, seen from from to to, all in pixels from the window's centre.
+// A list of the picture's with its middle at middle, seen from from to to, all in pixels from the window's centre. Its
+// scissor and rectangles have no origin, placed from 4:3's left edge, past it where negative: RT64 puts those aligned to
+// an origin on the grid of the console's pixels from the window's left edge, which 4:3's edge is off at 16:9, so a piece
+// beside it was a pixel off it, with a line of the window's black between them.
 static void picture_piece(Gfx* list, s32 middle, s32 from, s32 to) {
     Gfx** gfx = &PICTURE_GFX;
-    s32 offset = (middle - SCREEN_WIDTH / 2) * 4;
+    s32 offset = middle * 4;
 
-    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, from, 0, to, SCREEN_HEIGHT);
-    gEXSetRectAlign((*gfx)++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, offset, 0, offset, 0);
+    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, from + SCREEN_WIDTH / 2, 0,
+                  to + SCREEN_WIDTH / 2, SCREEN_HEIGHT);
+    gEXSetRectAlign((*gfx)++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, offset, 0, offset, 0);
     gSPDisplayList((*gfx)++, list);
 }
 
@@ -392,8 +398,8 @@ void widescreen_tipsy_stars(void) {
 // Move to the Music's night sky (overlay 0x11, func_8010A730_15DBC0_MoveToTheMusic), a picture of the screen's size,
 // the moon at its middle and towers and stars beside it. Its sides don't meet each other, so past 4:3 it is turned back
 // at each side, as in a mirror, and again every SKY_BAND pixels out: only the outer parts of the picture, short of the
-// moon, so a window of any width shows one moon.
-#define SKY_BAND 120
+// moon (x 108 to 212), so a window of any width shows one moon.
+#define SKY_BAND 100
 
 void widescreen_music_sky(void) {
     Gfx* plain;
@@ -406,7 +412,7 @@ void widescreen_music_sky(void) {
     pieces = picture_pieces(SKY_BAND);
     picture_pieces_begin();
     for (i = 0; i < pieces; i++) {
-        // On the right: the first from 160 to 280, the picture's own right part turned about 160; the next the part
+        // On the right: the first from 160 to 260, the picture's own right part turned about 160; the next the part
         // itself, from 160 - SKY_BAND, moved out to where the first ends; and so on.
         Gfx* list = (i & 1) ? plain : mirrored;
         s32 middle = (i & 1) ? (i + 1) * SKY_BAND : SCREEN_WIDTH + i * SKY_BAND;
