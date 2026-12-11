@@ -221,7 +221,8 @@ void widescreen_dash_haze(u8* object) {
 // (an 8:3 window, as far as DispCheck draws a sprite; short_scenes stops the scene there). Each frame, from us.toml's
 // hook at the end of the function that moves the tiles (func_801030B4_1E2504_CrazyCutters), they move as the game
 // moves its own: down by the shake at 0x801099F6 on every other frame (the word at 0x801099F8 odd) while the cutting's
-// state at 0x801099F4 is 1 or 2, back in place otherwise. At 4:3 they are off the screen.
+// state at 0x801099F4 is 1 or 2, back in place on the others; in any other state the game leaves its own where they
+// are, and so these stay too. At 4:3 they are off the screen.
 #define CUTTERS_TILE 32
 #define CUTTERS_ROWS 8
 #define CUTTERS_COLUMNS 10
@@ -274,9 +275,9 @@ void widescreen_cutters_paper(s16 data) {
 
 void widescreen_cutters_shake(void) {
     s32 i;
-    s16 shake = (((u32)(CUTTERS_STATE - 1) < 2) && (CUTTERS_FRAME & 1)) ? CUTTERS_SHAKE : 0;
+    s16 shake = (CUTTERS_FRAME & 1) ? CUTTERS_SHAKE : 0;
 
-    if (!cutters_made) {
+    if (!cutters_made || ((u32)(CUTTERS_STATE - 1) >= 2)) {
         return;
     }
     for (i = 0; i < CUTTERS_EXTRA; i++) {
