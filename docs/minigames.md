@@ -67,7 +67,7 @@ issues.
 | Bumper Balls (0x2A) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
 | Bombs Away (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
 | Tipsy Tourney (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
-| Honeycomb Havoc (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Honeycomb+Havoc%22) |
+| Honeycomb Havoc (0x2D) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Honeycomb+Havoc%22) |
 | Hexagon Heat (0x2E) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hexagon+Heat%22) |
 | Skateboard Scamper (0x2F) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Skateboard+Scamper%22) |
 | Slot Car Derby (0x30) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |

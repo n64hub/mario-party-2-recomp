@@ -671,6 +671,7 @@ s32 widescreen_current_overlay(void) {
 static void tipsy_line_reset(void);
 static void tile_rope_reset(void);
 static void cake_leaving_reset(void);
+void widescreen_honeycomb_line(void);
 
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
@@ -683,6 +684,9 @@ void widescreen_overlay(s32 overlay) {
     tipsy_line_reset();
     tile_rope_reset();
     cake_leaving_reset();
+    if (overlay == 0x2D) {
+        widescreen_honeycomb_line();
+    }
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {
@@ -1352,15 +1356,52 @@ void widescreen_blooper(void) {
 // its left edge. us.toml's hook gives this the limit as the game compares it, and it moves it out by as much more as
 // the window shows at that depth, so the player runs on at the same speed, as far past the window's edge as past
 // 4:3's, before stopping. The round goes on a few frames later (9 at 16:9).
+//
+// The line goes round the same way. A player whose turn is over walks off to the left at 15.6 a frame (each player's
+// frame function, func_80102FB4_229A84_HoneycombHavoc), and once its x is under -750, an immediate in the code
+// (0x80103F40), it is put at x 750 and the line moves up (func_80104180_22AC50_HoneycombHavoc): each player walks left
+// at that speed until it is at its slot's x, 0, 150, 300 or 450, the one put at 750 to the back. Where the players
+// first come from as the game starts (func_80102CDC_2297AC_HoneycombHavoc), and again after a catch
+// (func_801043A0_22AE70_HoneycombHavoc), is a slot's own place at 750, 900, 1050 or 1200, a table in the overlay's
+// data (0x80107388), and the one at 750 is put there too. Both ends are past 4:3's sides (663 and the players' width),
+// and in the first frame it is at 750 the game draws a player tipped over, its basket and body pulled out to its side:
+// a 16:9 window showed it there, inside its right edge, for that frame, then the player standing as it walked in, and
+// the one leaving gone inside its left edge. Here both move out by as much more as the window shows at that depth:
+// us.toml's hook gives widescreen_honeycomb_left the limit as the game compares it, and widescreen_honeycomb_line
+// writes the table, as the overlay loads (for the start) and from each player's frame function (another hook) before
+// it reads it, so a window resized in play has its own.
+// Each player walks the same speed, as far past the window's side as past 4:3's, so each turn ends a few frames later
+// (14 at 16:9) and a player comes back to the line as many later.
 #define HONEYCOMB_CAUGHT_DEPTH 1200.0f
+#define HONEYCOMB_PLACES ((f32*)0x80107388)
+#define HONEYCOMB_SLOTS 4
+#define HONEYCOMB_FIRST_PLACE 750.0f
+#define HONEYCOMB_PLACE_STEP 150.0f
 
-f32 widescreen_honeycomb_caught(f32 x) {
+static f32 honeycomb_out(void) {
     f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
 
     if (wider < 0.0f) {
         wider = 0.0f;
     }
-    return x - HONEYCOMB_CAUGHT_DEPTH * TAN_22_5 * wider;
+    return HONEYCOMB_CAUGHT_DEPTH * TAN_22_5 * wider;
+}
+
+f32 widescreen_honeycomb_caught(f32 x) {
+    return x - honeycomb_out();
+}
+
+f32 widescreen_honeycomb_left(f32 x) {
+    return x - honeycomb_out();
+}
+
+void widescreen_honeycomb_line(void) {
+    f32 out = honeycomb_out();
+    s32 i;
+
+    for (i = 0; i < HONEYCOMB_SLOTS; i++) {
+        HONEYCOMB_PLACES[i] = HONEYCOMB_FIRST_PLACE + HONEYCOMB_PLACE_STEP * i + out;
+    }
 }
 
 // The opening's theater, where Toad tells the story (func_80105AB8_3D7FD8_TitleScreenAndIntro), widened to a wide

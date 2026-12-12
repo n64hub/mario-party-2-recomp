@@ -503,6 +503,20 @@ func = "func_80105CB8_22C788_HoneycombHavoc"
 before_vram = 0x80105FF4
 text = "{ void widescreen_honeycomb_caught(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_honeycomb_caught(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
 
+# Honeycomb Havoc's line going round past a wide window's sides (patches/widescreen.c, widescreen_honeycomb_line and
+# widescreen_honeycomb_left): the players' places off to the right written as each player's frame function starts, and
+# the x a player leaving the line goes round at, -750 in f0 as func_80102FB4_229A84_HoneycombHavoc compares it with the
+# player's x, moved out. The game's other registers are kept.
+[[patches.hook]]
+func = "func_80102FB4_229A84_HoneycombHavoc"
+before_vram = 0x80102FB4
+text = "{ void widescreen_honeycomb_line(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_honeycomb_line(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102FB4_229A84_HoneycombHavoc"
+before_vram = 0x80103F50
+text = "{ void widescreen_honeycomb_left(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_honeycomb_left(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
+
 # The opening's theater widened to a wide window's edges (patches/widescreen.c, widescreen_theater_stage): its set as
 # func_80105AB8_3D7FD8_TitleScreenAndIntro has made it, the model in v0, and each picture as
 # func_80104448_3D6968_TitleScreenAndIntro has made and placed it, the picture in s0, its x and y in the top halves of
