@@ -103,7 +103,8 @@ void marioparty2::init_config() {
         bg_zoom_2d_option,
         "2D Backgrounds",
         "How a 2D picture of the screen's size, behind a menu, a board's opening or a results screen, is shown in "
-        "widescreen. A minigame's or a board's own picture, the logos and the title are left as they are."
+        "widescreen, and Looney Lumberjacks' river bank with the players on it. A minigame's or a board's own picture, "
+        "the logos and the title are otherwise left as they are."
         "<br/>"
         "<b>Original (4:3):</b> keeps the whole picture, with black bars at the sides. "
         "<b>Zoom to Fill:</b> zooms in to fill the window's width, cutting off some of the top and bottom.",

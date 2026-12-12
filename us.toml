@@ -552,6 +552,14 @@ func = "func_80105E50_249760_ShyGuySays"
 before_vram = 0x80105FB8
 text = "{ void widescreen_shy_guy_clouds(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int16_t)ctx->r19; widescreen_shy_guy_clouds(rdram, ctx); *ctx = saved; }"
 
+# Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill
+# (patches/widescreen.c, widescreen_lumberjacks_bank): at the start of the function that runs the bank's object every
+# frame, the object in a0. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80104B5C_269B0C_LooneyLumberjacks"
+before_vram = 0x80104B5C
+text = "{ void widescreen_lumberjacks_bank(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_lumberjacks_bank(rdram, ctx); *ctx = saved; }"
+
 # Dungeon Dash's haze, a sprite over each half of the screen, out to the window's side with the half (patches/widescreen.c,
 # widescreen_dash_haze): at the start of the function that runs a half's haze object every frame, the object in a0. The
 # game's registers are kept around the call.
