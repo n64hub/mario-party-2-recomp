@@ -93,6 +93,46 @@ extern Camera* D_800C9B80_CA780;
 #define DEEP_SEA_WIDER 1.02f
 static f32 scene_wider = 1.0f;
 
+// Looney Lumberjacks (overlay 0x35): its river bank, a sprite of the screen's size (file 0x450009,
+// func_80104A40_2699F0_LooneyLumberjacks) the players' 3D and their logs stand on, has a tree at its left edge and
+// the cabin at its right, and nothing past them; stretched, it slid out from under the players, and its sides don't
+// go on from each other. At 2D Backgrounds' Zoom to Fill the bank and the 3D are zoomed together about the screen's
+// centre until they reach the window's sides (widescreen_lumberjacks_bank and the camera's viewport), the top and
+// bottom cut, up to 2:1, where the players' feet still show at the bottom; past it the window is black beside it. At
+// Original it is drawn at 4:3, as overlays_4x3's are.
+#define LUMBERJACKS_WIDEST 2.0f
+static s32 scene_zoomed = FALSE;
+
+f32 mp_aspect_ratio(void);
+void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
+// The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
+extern u8* D_800FA1B0_FADB0[];
+
+// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to LUMBERJACKS_WIDEST.
+static f32 scene_zoom(void) {
+    f32 widest = mp_aspect_ratio();
+
+    if (!scene_zoomed) {
+        return 1.0f;
+    }
+    if (widest > LUMBERJACKS_WIDEST) {
+        widest = LUMBERJACKS_WIDEST;
+    }
+    return (widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f;
+}
+
+// The bank, from us.toml's hook at the start of the function that runs its object each frame
+// (func_80104B5C_269B0C_LooneyLumberjacks), its sprite group at 0x4C of the object: its sprite zoomed as the 3D is
+// (lib/mario-party-engine's recomp_hud_sprite_zoom), on top of the scale the game zooms it out from as the minigame
+// opens, which the camera follows.
+void widescreen_lumberjacks_bank(u8* object) {
+    u8* group = D_800FA1B0_FADB0[object[0x4C]];
+
+    if (scene_zoomed && (group != NULL)) {
+        recomp_hud_sprite_zoom(((void**)(group + 0xC))[0], scene_zoom());
+    }
+}
+
 void mp_model_camera(s32 camera, Mtx* view, Mtx* projection);
 // Whether the minigame draws pictures as wide as the screen in front of its 3D (lib/mario-party-engine's src/hud.cpp):
 // held to 4:3 with their edges carried to the window's, not stretched across it.
@@ -457,13 +497,16 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
     Vp* viewport = &camera->viewports[D_800FFFD6_100BD6];
     s32 left, right, view, stacked[4];
+    f32 zoom = scene_zoom();
 
-    // @recomp The scene's 3D as much wider as it is drawn (scene_wider).
-    viewport->vp.vscale[0] = (s16)(camera->viewport_scale[0] * scene_wider);
-    viewport->vp.vscale[1] = (s16)camera->viewport_scale[1];
+    // @recomp The scene's 3D as much wider as it is drawn (scene_wider), and zoomed as it is (scene_zoom) about the
+    // screen's middle, as the bank is: its viewport's middle too, which Looney Lumberjacks' winners' close-up moves
+    // onto them (x 277, y 65 for two at the left), so the window shows what the game shows at 4:3 and no more.
+    viewport->vp.vscale[0] = (s16)(camera->viewport_scale[0] * scene_wider * zoom);
+    viewport->vp.vscale[1] = (s16)(camera->viewport_scale[1] * zoom);
     viewport->vp.vscale[2] = (s16)camera->viewport_scale[2];
-    viewport->vp.vtrans[0] = (s16)camera->viewport_trans[0];
-    viewport->vp.vtrans[1] = (s16)camera->viewport_trans[1];
+    viewport->vp.vtrans[0] = (s16)(SCREEN_WIDTH * 2 + (camera->viewport_trans[0] - SCREEN_WIDTH * 2) * zoom);
+    viewport->vp.vtrans[1] = (s16)(SCREEN_HEIGHT * 2 + (camera->viewport_trans[1] - SCREEN_HEIGHT * 2) * zoom);
     viewport->vp.vtrans[2] = (s16)camera->viewport_trans[2];
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. A view inside a
@@ -601,9 +644,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
-// - 0x35, Looney Lumberjacks: the river bank, its cabin and tree, is a sprite of the screen's size (file 0x450009,
-//   func_80104A40_2699F0_LooneyLumberjacks), and the players and their logs are 3D standing on it. Stretched, the bank
-//   would move out from under the players; its sides don't go on from each other.
 // - 0x38, Quicksand Cache: the rock ring around the sand is built about as wide as 4:3, its corners short of it.
 // - 0x39, Bowser's Big Blast: the room's side walls end at 4:3's edges.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off are a 2D picture of the screen's size, and the sea
@@ -617,7 +657,7 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
 static const u8 overlays_4x3[] = { 0x03, 0x04, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1B, 0x1D,
-                                   0x20, 0x24, 0x35, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+                                   0x20, 0x24, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -693,6 +733,11 @@ void widescreen_overlay(s32 overlay) {
             widest = 4.0f / 3.0f;
         }
     }
+    scene_zoomed = (overlay == 0x35) && recomp_bg_zoom_2d();
+    if (overlay == 0x35) {
+        widest = scene_zoomed ? LUMBERJACKS_WIDEST : 4.0f / 3.0f;
+    }
+    recomp_hud_sprite_zoom(NULL, 0.0f);
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;

@@ -20,3 +20,4 @@ mp_aspect_ratio = 0x8F000038;
 mp_model_camera = 0x8F00003C;
 recomp_hud_front_pictures = 0x8F000040;
 recomp_bg_zoom_2d = 0x8F000044;
+recomp_hud_sprite_zoom = 0x8F000048;

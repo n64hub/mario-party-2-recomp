@@ -74,7 +74,7 @@ issues.
 | Shy Guy Says (0x31) | narrower: 2.0 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
 | Sneak 'n' Snore (0x32) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sneak+%27n%27+Snore%22) |
 | Driver's Ed (0x33) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Driver%27s+Ed%22) |
-| Looney Lumberjacks (0x35) | 4:3: river bank picture the players stand on | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
+| Looney Lumberjacks (0x35) | fills to 2.0: river bank picture, zoomed to the sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
 | Dizzy Dancing (0x36) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |
 | Tile Driver (0x37) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tile+Driver%22) |
 | Quicksand Cache (0x38) | 4:3: rock ring about 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Quicksand+Cache%22) |
