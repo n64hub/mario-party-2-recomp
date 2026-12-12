@@ -27,6 +27,9 @@
 // whose side is cut exactly OVERSCAN in from the screen's, where the game cuts its cameras' outer sides (x 8, 312), is
 // drawn to the screen's side instead, as camera_view.c draws a camera cut OVERSCAN in all round in a 4:3 scene: what a
 // TV hid there, a wide window shows beside 4:3's edge, and the 3D ended 8 pixels short of it, dark strips beside it.
+// Dungeon Dash's right half starts its pass with no triangle of no area under the whole screen's scissor
+// (camera_view.c's split_whole; camera_view_split_right_bare, set in widescreen_overlay): with one, RT64 textured the
+// half's Thwomps with what the frame drew before them, hollow blocks in stone, fire and pink specks.
 //
 // Some of what the game draws in 2D, its sprites (SprDisp), it draws only where DispCheck finds them on the screen: a
 // corner of the sprite's quad (SprDispCheck's, in screen pixels) inside 320x240, or an edge across it. DispCheck here
@@ -120,7 +123,9 @@ static s32 scene_margin = 0;
 // its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or four
 // quarters of 160x120, each a player's, Face Lift's (0x21) and Tipsy Tourney's (0x2C). What the game draws over the
 // line between them, Filet Relay's meter column, Dungeon Dash's chain, Face Lift's pipes and Tipsy Tourney's line of
-// stars, stays in the middle.
+// stars, stays in the middle. Dungeon Dash's right view draws no triangle of no area in its pass (the engine's
+// camera_view_split_right_bare): with one, its Thwomps were hollow blocks with a round hole through each, textured in
+// turn with stone, fire and dark specks of pink, only the left view's whole.
 static s32 scene_split = FALSE;
 // Whether those views' outer edges are cut OVERSCAN in from the screen's, each on a viewport centred in the quarter of
 // the screen (widescreen_overlay): Tipsy Tourney's four quarters (overlay 0x2C), x 8 to 160 and 160 to 312, y 8 to 120
@@ -691,6 +696,7 @@ void widescreen_overlay(s32 overlay) {
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
+    camera_view_split_right_bare(overlay == 0x1F);
     scene_split_cut = (overlay == 0x2C);
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(front_pictures(overlay));
