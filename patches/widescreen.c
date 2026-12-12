@@ -1453,6 +1453,70 @@ void widescreen_tile_driver_dim(omObjData* dim) {
     dim->scale.x = times * TILE_DIM_PAST;
 }
 
+// Tile Driver's rope (file 0x470001, made by func_8010323C_27596C_TileDriver), a cross between the four boards with a
+// square of rope around the picture to make: flat quads, the divider across them two quads a side, from the square at
+// 46 to 144 and on to 242, its texture's s 2048 a quad (a knot in each). It ends at 242, just past 4:3's sides (147 of
+// 1280 pixels in a 16:9 window, 4:3's side at 160), so a wide window showed it stopped there, grass on past it to the
+// window's sides. Each side's outer end (two vertices) is moved out as far as the window is wider than 4:3, so it ends
+// as far past the window's side as the game's does past 4:3's, its texture coordinates on at the game's rate, the rope
+// and its knots unstretched. At 4:3, or in a scene drawn at 4:3, it is the game's. At most 5 times 4:3's width, for a
+// window of 6.7:1: a texture coordinate is an s16. The model's vertices are found as Day at the Races' lawn's are and
+// moved only where they are as the game loads them or as this leaves them; us.toml's hook calls this each frame from
+// the rope object's own frame function (func_801031B4_2758E4_TileDriver), for the window's shape then.
+#define TILE_ROPE_VERTICES 56
+#define TILE_ROPE_KNOT 144
+#define TILE_ROPE_END 242
+#define TILE_ROPE_HALF_THICK 11
+#define TILE_ROPE_QUAD 2048
+#define TILE_ROPE_WIDEST 5.0f
+
+// Each side's outer vertices, each with the one at its height at the knot: right, then left.
+static const u8 tile_rope_ends[][2] = { { 9, 8 }, { 10, 11 }, { 38, 37 }, { 39, 40 } };
+#define TILE_ROPE_ENDS (sizeof(tile_rope_ends) / sizeof(tile_rope_ends[0]))
+
+void widescreen_tile_driver_rope(omObjData* rope) {
+    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    u8* data;
+    ModelVtx* vertices;
+    s32 out;
+    u32 i;
+
+    if ((rope->model == NULL) || (rope->model[0] < 0)) {
+        return;
+    }
+    data = D_800FC834_FD434[rope->model[0]].data;
+    if ((data == NULL) || (*(u16*)(data + 0x14) != TILE_ROPE_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < TILE_ROPE_ENDS; i++) {
+        ModelVtx* end = &vertices[tile_rope_ends[i][0]];
+        ModelVtx* knot = &vertices[tile_rope_ends[i][1]];
+        s32 side = (i < 2) ? 1 : -1;
+
+        if ((knot->ob[0] != side * TILE_ROPE_KNOT) || (end->ob[0] * side < TILE_ROPE_END) ||
+            (knot->ob[1] != end->ob[1]) ||
+            ((end->ob[1] != TILE_ROPE_HALF_THICK) && (end->ob[1] != -TILE_ROPE_HALF_THICK)) ||
+            (knot->tc[0] != TILE_ROPE_QUAD)) {
+            return;
+        }
+    }
+    if (board_back_4x3() || (times < 1.0f)) {
+        times = 1.0f;
+    }
+    times = (times > TILE_ROPE_WIDEST) ? TILE_ROPE_WIDEST : times;
+    out = (s32)(TILE_ROPE_END * times + 0.5f);
+    for (i = 0; i < TILE_ROPE_ENDS; i++) {
+        ModelVtx* end = &vertices[tile_rope_ends[i][0]];
+        s32 side = (i < 2) ? 1 : -1;
+        // The texture runs on from the knot at 2048 a quad, up the right arm and down the left one.
+        s32 s = TILE_ROPE_QUAD * (out - TILE_ROPE_KNOT) / (TILE_ROPE_END - TILE_ROPE_KNOT);
+
+        end->ob[0] = side * out;
+        end->tc[0] = TILE_ROPE_QUAD + side * s;
+    }
+}
+
 // A board's models with a place of their own on it (the coins piled by a Koopa Bank, each one a model) are hidden once
 // they're off the screen: func_80043A60_44660 projects each one's place onto the 320 by 240 screen, the board's pan and
 // all (func_800537F8_543F8), and hides it past X 370 or -50, Y 290 or -20, 4:3's edges and 50 units more, so that one
