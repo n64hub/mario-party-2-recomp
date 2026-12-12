@@ -111,12 +111,25 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800849D4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; if (rects) { void mp_hud_sprite_glide(uint8_t*, gpr, float, float, float, float); union { uint32_t u; float f; } place[4]; place[0].u = (uint32_t)MEM_W(0x4, s); place[1].u = (uint32_t)MEM_W(0x8, s); place[2].u = (uint32_t)MEM_W(0x18, s); place[3].u = (uint32_t)MEM_W(0x1C, s); mp_hud_sprite_glide(rdram, s, place[0].f, place[1].f, place[2].f, place[3].f); int32_t overlay = (int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C); if ((overlay == 0x58) || (overlay == 0x5D)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
 
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800858E8
 text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); }"
+
+# A sprite the game glides by less than a pixel a frame, drawn between whole pixels (lib/mario-party-engine/src/hud.cpp
+# says how, mp_hud_sprite_glide, from SprDisp's hook above with its x and y, floats at 0x4 and 0x8, and its scales at
+# 0x18 and 0x1C; and mp_hud_sprite_fraction here): PutSprite has a rectangle sprite's left edge on the screen in f6 and
+# its first strip's top in f24 here, just before it takes whole pixels of them (trunc.w.s) for its texture rectangles.
+# Mini-Game Land's setup screens (overlay 0x58, its number at 0x800FA63C) and its Mini-Game Park (0x5D) draw rows of
+# look-alike sprites that move together (cloud panels, portraits, a tree's apples as the view turns and zooms to it),
+# each paired only with itself (mp_hud_sprite_unpair_moved): RT64 paired an apple with a look-alike that stood nearer
+# its new place and slid it some 20 pixels in the frames between where the game moved it 3.
+[[patches.hook]]
+func = "PutSprite"
+before_vram = 0x80086290
+text = "{ void mp_hud_sprite_fraction(uint8_t*, float, float); mp_hud_sprite_fraction(rdram, ctx->f6.fl, ctx->f24.fl); }"
 
 # Sky Pilots' strip of clouds between its two views, over the window (lib/mario-party-engine/src/hud.cpp says how,
 # mp_hud_bar_float): func_80107EAC_1B153C_SkyPilots makes it, ten basic sprites (0x24 bytes each, their table's address

@@ -131,6 +131,12 @@ set(RT64_DRAW_PAST_SIDES ON)
 # tree to the next they move farther a game frame than their own size, so without it each held still in the frames
 # between and stepped once a game frame against the tree turning under it (rt64 fccca93).
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A sprite the game glides by less than a pixel a frame is drawn between whole pixels (lib/mario-party-engine/src/hud.cpp
+# says how, mp_hud_sprite_glide): RT64_SUBPIXEL_TEXRECTS draws a texture rect at its quarter-pixel corners, its texture
+# from its top. Without it, Mini-Game Land's cloud panels, character select and the tree room's apples, thought bubble
+# and hand stood still a game frame or more and then jumped a whole pixel, four or five at a window's height, while the
+# 3D around them moved on smoothly.
+set(RT64_SUBPIXEL_TEXRECTS ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
