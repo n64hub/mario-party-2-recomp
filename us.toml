@@ -183,6 +183,25 @@ func = "func_8010335C_170CEC_LightsOut"
 before_vram = 0x80103600
 text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end(rdram, ctx->r14); }"
 
+# Toad Bandstand's jungle drawn smoothly in the frames between the game's as its opening shot pulls back
+# (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start and mp_hud_uncut_end). func_80109388_18D018_ToadBandstand
+# draws the jungle behind the stage as a grid of texture rectangles in its own code (with
+# func_8010B710_18F3A0_ToadBandstand, which it calls), through the display list's pointer at 0x800FDBCC, and returns
+# at 0x8010B6DC. As the camera pulls back from Toad the grid shrinks each game frame, and its top row, which the game
+# cuts at the screen's top edge, had other texels at its cut edge each time: RT64 paired the rows below with the frame
+# before's and drew them between the two sizes, and drew the top row only where the game put it, so the jungle's top
+# moved at the game's frame rate and broke from the rest. Uncut, each rectangle pairs with itself and the grid moves
+# as one.
+[[patches.hook]]
+func = "func_80109388_18D018_ToadBandstand"
+before_vram = 0x80109388
+text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80109388); }"
+
+[[patches.hook]]
+func = "func_80109388_18D018_ToadBandstand"
+before_vram = 0x8010B6DC
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x80109388); }"
+
 [[patches.hook]]
 func = "func_80104D8C_10E39C_GrabBag"
 before_vram = 0x80104D8C
