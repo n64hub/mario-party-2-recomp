@@ -143,11 +143,12 @@ text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, i
 # src/hud.cpp, mp_hud_bar_floats): func_80104084_192C24_BobsledRun makes it, basic sprites at y 0x78 of two pictures,
 # nineteen tiles 16 wide from x 8 to 304 (their centres) with its finish line at 288, each tile's index in turn in the
 # s16 at 0x8010C9F0 and the finish line's at 0x8010C9F2, then its flag (y 0x68) and its racers' icons (y 0x70 and 0x74)
-# over it. The hook is at the function's end. The flag and the icons are on the screen's rows 0x68 up to 0x80.
+# over it, and the racers' heads (centred about y 0x63) over their sleds. The hook is at the function's end. The flag, the
+# icons and the heads are on the screen's rows 0x60 up to 0x80, the rows Sky Pilots' strip has too.
 [[patches.hook]]
 func = "func_80104084_192C24_BobsledRun"
 before_vram = 0x80104478
-text = "{ void mp_hud_bar_floats(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_floats(rdram, (gpr)(int32_t)0x8010C9F0, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x68, 0x80); }"
+text = "{ void mp_hud_bar_floats(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_floats(rdram, (gpr)(int32_t)0x8010C9F0, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
 
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
