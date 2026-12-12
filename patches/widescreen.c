@@ -27,6 +27,9 @@
 // whose side is cut exactly OVERSCAN in from the screen's, where the game cuts its cameras' outer sides (x 8, 312), is
 // drawn to the screen's side instead, as camera_view.c draws a camera cut OVERSCAN in all round in a 4:3 scene: what a
 // TV hid there, a wide window shows beside 4:3's edge, and the 3D ended 8 pixels short of it, dark strips beside it.
+// Dungeon Dash's right half starts its pass with no triangle of no area under the whole screen's scissor
+// (camera_view.c's split_whole; camera_view_split_right_bare, set in widescreen_overlay): with one, RT64 textured the
+// half's Thwomps with what the frame drew before them, hollow blocks in stone, fire and pink specks.
 //
 // Some of what the game draws in 2D, its sprites (SprDisp), it draws only where DispCheck finds them on the screen: a
 // corner of the sprite's quad (SprDispCheck's, in screen pixels) inside 320x240, or an edge across it. DispCheck here
@@ -120,7 +123,9 @@ static s32 scene_margin = 0;
 // its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or four
 // quarters of 160x120, each a player's, Face Lift's (0x21) and Tipsy Tourney's (0x2C). What the game draws over the
 // line between them, Filet Relay's meter column, Dungeon Dash's chain, Face Lift's pipes and Tipsy Tourney's line of
-// stars, stays in the middle.
+// stars, stays in the middle. Dungeon Dash's right view draws no triangle of no area in its pass (the engine's
+// camera_view_split_right_bare): with one, its Thwomps were hollow blocks with a round hole through each, textured in
+// turn with stone, fire and dark specks of pink, only the left view's whole.
 static s32 scene_split = FALSE;
 // Whether those views' outer edges are cut OVERSCAN in from the screen's, each on a viewport centred in the quarter of
 // the screen (widescreen_overlay): Tipsy Tourney's four quarters (overlay 0x2C), x 8 to 160 and 160 to 312, y 8 to 120
@@ -664,6 +669,7 @@ s32 widescreen_current_overlay(void) {
 }
 
 static void tipsy_line_reset(void);
+static void tile_rope_reset(void);
 static void cake_leaving_reset(void);
 
 void widescreen_overlay(s32 overlay) {
@@ -675,6 +681,7 @@ void widescreen_overlay(s32 overlay) {
     face_lift_pipes_model = -1;
     picture_start = NULL;
     tipsy_line_reset();
+    tile_rope_reset();
     cake_leaving_reset();
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -691,6 +698,7 @@ void widescreen_overlay(s32 overlay) {
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
+    camera_view_split_right_bare(overlay == 0x1F);
     scene_split_cut = (overlay == 0x2C);
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(front_pictures(overlay));
@@ -1453,6 +1461,119 @@ void widescreen_tile_driver_dim(omObjData* dim) {
         return;
     }
     dim->scale.x = times * TILE_DIM_PAST;
+}
+
+// Tile Driver's rope (file 0x470001, made by func_8010323C_27596C_TileDriver), a cross between the four boards with a
+// square of rope around the picture to make: flat quads, the divider across them two quads a side, from the square at
+// 46 to 144 and on to 242, its texture's s 2048 a quad (a knot in each). It ends at 242, just past 4:3's sides (147 of
+// 1280 pixels in a 16:9 window, 4:3's side at 160), so a wide window showed it stopped there, grass on past it to the
+// window's sides. Each side's outer end (two vertices) is moved out as far as the window is wider than 4:3, so it ends
+// as far past the window's side as the game's does past 4:3's, its texture coordinates on at the game's rate, the rope
+// and its knots unstretched. The ends' texture repeats in s up to the tile's size and is clamped past it, which drew
+// the longer quad's outer part one smear of its last column, so while it is longer that tile is set to repeat on
+// instead: each G_SETTILE of tile 0 in the model's display lists (between its data and its vertices) that clamps in s,
+// found once; the rope's other parts never reach their tile's edge, so they look the same either way. Nothing loads
+// more of the rope: Tile Driver's memory is full, the game stopped while setting up with one more copy of the model
+// loaded. At 4:3, or in a scene drawn at 4:3, it is the game's, clamped. At most 5 times 4:3's width, for a window of
+// 6.7:1: a texture coordinate is an s16. The model's vertices are found as Day at the Races' lawn's are and moved only
+// where they are as the game loads them or as this leaves them; us.toml's hook calls this each frame from the rope
+// object's own frame function (func_801031B4_2758E4_TileDriver), for the window's shape then.
+#define TILE_ROPE_VERTICES 56
+#define TILE_ROPE_KNOT 144
+#define TILE_ROPE_END 242
+#define TILE_ROPE_HALF_THICK 11
+#define TILE_ROPE_QUAD 2048
+#define TILE_ROPE_WIDEST 5.0f
+// A G_SETTILE's clamp in s.
+#define TILE_ROPE_CLAMP_S 0x00000200
+#define TILE_ROPE_SETTILES 128
+
+// Each side's outer vertices, each with the one at its height at the knot: right, then left.
+static const u8 tile_rope_ends[][2] = { { 9, 8 }, { 10, 11 }, { 38, 37 }, { 39, 40 } };
+#define TILE_ROPE_ENDS (sizeof(tile_rope_ends) / sizeof(tile_rope_ends[0]))
+
+// The model the tiles were looked for in, and where the tiles are.
+static u8* tile_rope_data = NULL;
+static u32* tile_rope_settiles[TILE_ROPE_SETTILES];
+static s32 tile_rope_settile_count = 0;
+
+static void tile_rope_reset(void) {
+    tile_rope_data = NULL;
+    tile_rope_settile_count = 0;
+}
+
+// The G_SETTILEs of tile 0 in the model's display lists, from its data to its vertices, that clamp in s at the tile's
+// size, each one followed by its G_SETTILESIZE as a loaded texture's is (the data holds the textures and other vertices
+// too): a mesh's tile is set before its vertices are loaded, at times in another list, so it is each one the game
+// clamps.
+static void tile_rope_find(u8* data, ModelVtx* vertices) {
+    u32* gfx;
+
+    tile_rope_data = data;
+    tile_rope_settile_count = 0;
+    if ((u8*)vertices <= data) {
+        return;
+    }
+    for (gfx = (u32*)(((u32)data + 7) & ~7); (gfx + 4 <= (u32*)vertices) &&
+                                              (tile_rope_settile_count < TILE_ROPE_SETTILES); gfx += 2) {
+        if (((gfx[0] >> 24) == G_SETTILE) && ((gfx[1] >> 24) == G_TX_RENDERTILE) && (gfx[1] & TILE_ROPE_CLAMP_S) &&
+            ((gfx[2] >> 24) == G_SETTILESIZE) && (((gfx[3] >> 24) & 7) == G_TX_RENDERTILE)) {
+            tile_rope_settiles[tile_rope_settile_count++] = gfx;
+        }
+    }
+}
+
+void widescreen_tile_driver_rope(omObjData* rope) {
+    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    u8* data;
+    ModelVtx* vertices;
+    s32 out;
+    s32 i;
+
+    if ((rope->model == NULL) || (rope->model[0] < 0)) {
+        return;
+    }
+    data = D_800FC834_FD434[rope->model[0]].data;
+    if ((data == NULL) || (*(u16*)(data + 0x14) != TILE_ROPE_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < (s32)TILE_ROPE_ENDS; i++) {
+        ModelVtx* end = &vertices[tile_rope_ends[i][0]];
+        ModelVtx* knot = &vertices[tile_rope_ends[i][1]];
+        s32 side = (i < 2) ? 1 : -1;
+
+        if ((knot->ob[0] != side * TILE_ROPE_KNOT) || (end->ob[0] * side < TILE_ROPE_END) ||
+            (knot->ob[1] != end->ob[1]) ||
+            ((end->ob[1] != TILE_ROPE_HALF_THICK) && (end->ob[1] != -TILE_ROPE_HALF_THICK)) ||
+            (knot->tc[0] != TILE_ROPE_QUAD)) {
+            return;
+        }
+    }
+    if (data != tile_rope_data) {
+        tile_rope_find(data, vertices);
+    }
+    if (board_back_4x3() || (times < 1.0f) || (tile_rope_settile_count == 0)) {
+        times = 1.0f;
+    }
+    times = (times > TILE_ROPE_WIDEST) ? TILE_ROPE_WIDEST : times;
+    out = (s32)(TILE_ROPE_END * times + 0.5f);
+    for (i = 0; i < (s32)TILE_ROPE_ENDS; i++) {
+        ModelVtx* end = &vertices[tile_rope_ends[i][0]];
+        s32 side = (i < 2) ? 1 : -1;
+        // The texture runs on from the knot at 2048 a quad, up the right arm and down the left one.
+        s32 s = TILE_ROPE_QUAD * (out - TILE_ROPE_KNOT) / (TILE_ROPE_END - TILE_ROPE_KNOT);
+
+        end->ob[0] = side * out;
+        end->tc[0] = TILE_ROPE_QUAD + side * s;
+    }
+    for (i = 0; i < tile_rope_settile_count; i++) {
+        if (out > TILE_ROPE_END) {
+            tile_rope_settiles[i][1] &= ~TILE_ROPE_CLAMP_S;
+        } else {
+            tile_rope_settiles[i][1] |= TILE_ROPE_CLAMP_S;
+        }
+    }
 }
 
 // A board's models with a place of their own on it (the coins piled by a Koopa Bank, each one a model) are hidden once
