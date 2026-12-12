@@ -328,15 +328,17 @@ static s32 picture_copied(Gfx** plain, Gfx** mirrored) {
         place = start[i].words.w1;
         coords = start[i + 1].words.w1;
         steps = start[i + 2].words.w1;
-        // Its sides in quarter pixels, cut at the screen's right, and its texture's s there and its step, negative. The
-        // s at its right side is past its last texel, which a window larger than the console's samples there: a line of
-        // the texel past the picture's edge, at the turn. A 32nd of a texel back is still in it.
+        // Its sides in quarter pixels, cut at the screen's right, and its texture's step, negative, from the s its last
+        // pixel column samples: the turned copy's first column shows that texel again, as in a mirror. Any s further
+        // out reaches past the picture's last texel, which the game's filter blends with the next one, its first (the
+        // tile wraps): the copy's first column was mostly the picture's left edge, a line at 4:3's right side. It
+        // showed where that side falls in the middle of a pixel, at the console's resolution in a wide window.
         left = (place >> 12) & 0xFFF;
         right = (corner >> 12) & 0xFFF;
         right = (right > SCREEN_WIDTH * 4) ? SCREEN_WIDTH * 4 : right;
         left = (left > right) ? right : left;
         step = (s16)(steps >> 16);
-        s = (s16)(coords >> 16) + ((step * (right - left)) >> 7) - 1;
+        s = (s16)(coords >> 16) + ((right - left > 4) ? ((step * (right - left - 4)) >> 7) : 0);
         to[0].words.w0 = (corner & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4 - left) << 12);
         to[0].words.w1 = (place & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4 - right) << 12);
         to[1].words.w0 = start[i + 1].words.w0;
