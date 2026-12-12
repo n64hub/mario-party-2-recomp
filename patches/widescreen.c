@@ -401,7 +401,8 @@ void widescreen_tipsy_stars(void) {
 // moon (x 108 to 212), so a window of any width shows one moon.
 #define SKY_BAND 100
 
-void widescreen_music_sky(void) {
+// The picture turned back at 4:3's sides, as in a mirror, and again every band pixels out, band no wider than it.
+static void picture_mirrored(s32 band) {
     Gfx* plain;
     Gfx* mirrored;
     s32 i, pieces;
@@ -409,19 +410,31 @@ void widescreen_music_sky(void) {
     if (!picture_copied(&plain, &mirrored)) {
         return;
     }
-    pieces = picture_pieces(SKY_BAND);
+    pieces = picture_pieces(band);
     picture_pieces_begin();
     for (i = 0; i < pieces; i++) {
-        // On the right: the first from 160 to 260, the picture's own right part turned about 160; the next the part
-        // itself, from 160 - SKY_BAND, moved out to where the first ends; and so on.
+        // On the right: the first from 160 to 160 + band, the picture's own right part turned about 160; the next the
+        // part itself, from 160 - band, moved out to where the first ends; and so on.
         Gfx* list = (i & 1) ? plain : mirrored;
-        s32 middle = (i & 1) ? (i + 1) * SKY_BAND : SCREEN_WIDTH + i * SKY_BAND;
-        s32 from = SCREEN_WIDTH / 2 + i * SKY_BAND;
+        s32 middle = (i & 1) ? (i + 1) * band : SCREEN_WIDTH + i * band;
+        s32 from = SCREEN_WIDTH / 2 + i * band;
 
-        picture_piece(list, -middle, -from - SKY_BAND, -from);
-        picture_piece(list, middle, from, from + SKY_BAND);
+        picture_piece(list, -middle, -from - band, -from);
+        picture_piece(list, middle, from, from + band);
     }
     picture_pieces_end();
+}
+
+void widescreen_music_sky(void) {
+    picture_mirrored(SKY_BAND);
+}
+
+// Rainbow Run's sky (overlay 0x0F, func_80102F3C_1448CC_RainbowRun), the clouds and the land far under them, a
+// picture of the screen's size the game scrolls down in strips (src/game/rainbow_run_sky.cpp), stopped at 4:3's sides
+// with black past them. Its sides don't meet each other and nothing in it stands out, so past 4:3 the whole picture is
+// turned back at each side, as in a mirror, and again at each of its sides further out.
+void widescreen_rainbow_sky(void) {
+    picture_mirrored(SCREEN_WIDTH);
 }
 
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {

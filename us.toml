@@ -379,6 +379,19 @@ text = "{ void widescreen_music_sky(uint8_t*, recomp_context*); recomp_context s
 # Tipsy Tourney's stars carried on past 4:3's sides (patches/widescreen.c, widescreen_tipsy_stars), marked and drawn the
 # same way in func_801047F0_225D20_TipsyTourney, and its line of stars across (widescreen_tipsy_line), as
 # func_801032FC_22482C_TipsyTourney ends, with the line's object in s1. The game's registers are kept around each call.
+# Rainbow Run's sky carried on past 4:3's sides (patches/widescreen.c, widescreen_rainbow_sky), marked and drawn the same
+# way in func_80102F3C_1448CC_RainbowRun: after its modes and scissor, where its strips start, and after its last, at
+# L_80103638, where the strip loop ends and where the game skips it. The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_80102F3C_1448CC_RainbowRun"
+before_vram = 0x80103154
+text = "{ void widescreen_picture_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_picture_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102F3C_1448CC_RainbowRun"
+before_vram = 0x80103638
+text = "{ void widescreen_rainbow_sky(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_rainbow_sky(rdram, ctx); *ctx = saved; }"
+
 [[patches.hook]]
 func = "func_801047F0_225D20_TipsyTourney"
 before_vram = 0x80104938
