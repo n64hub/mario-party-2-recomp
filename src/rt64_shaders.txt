@@ -61,9 +61,11 @@
 00404241 00008cff fcff97ff ff2cfe7f 0ccb540b
 00404241 00008cff fcff97ff ff2cfe7f 0ccb760b
 00404241 00008cff fcff97ff ff2cfe7f 04cb760b
-# Missed by plays of chrome main 3d4bb1b, firefox main bb27d20, firefox main f0b553a, firefox main 07d1307.
+# Missed by plays of chrome main 3d4bb1b, firefox main bb27d20, firefox main f0b553a, firefox main 07d1307, chrome and
+# firefox main cee987f.
 0f0a4000 00800cff fcffffff fffdf6fb 0800000a
 00504240 00880cff fcffffff fffcf279 0ccb540e
+0c087009 00808cff fcffffff fffcf279 04cb760b
 section RulesBoard
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b

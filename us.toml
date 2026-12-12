@@ -183,6 +183,36 @@ func = "func_8010335C_170CEC_LightsOut"
 before_vram = 0x80103600
 text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end(rdram, ctx->r14); }"
 
+# Toad Bandstand's jungle drawn smoothly in the frames between the game's as its opening shot pulls back
+# (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start and mp_hud_uncut_end). The jungle behind the stage is a grid
+# of texture rectangles the minigame draws in its own code through the display list's pointer at 0x800FDBCC:
+# func_8010B710_18F3A0_ToadBandstand in the close-up on Toad (returning at 0x8010C7FC), and
+# func_80109388_18D018_ToadBandstand from the pullback on (returning at 0x8010B6DC). As the camera pulls back the grid
+# shrinks each game frame, and the rectangles the game cuts at the screen's left or top edge had other texels at their
+# cut edge each time: RT64 paired the rest with the frame before's and drew them between the two sizes, and drew those
+# only where the game put them, so the jungle's top and left moved at the game's frame rate and broke from the rest.
+# Uncut, each rectangle pairs with itself and the grid moves as one, from the pullback's first step, where the one
+# function hands over to the other: each begins uncut at its picture's first texel.
+[[patches.hook]]
+func = "func_8010B710_18F3A0_ToadBandstand"
+before_vram = 0x8010B710
+text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); }"
+
+[[patches.hook]]
+func = "func_8010B710_18F3A0_ToadBandstand"
+before_vram = 0x8010C7FC
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); }"
+
+[[patches.hook]]
+func = "func_80109388_18D018_ToadBandstand"
+before_vram = 0x80109388
+text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80109388); }"
+
+[[patches.hook]]
+func = "func_80109388_18D018_ToadBandstand"
+before_vram = 0x8010B6DC
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x80109388); }"
+
 [[patches.hook]]
 func = "func_80104D8C_10E39C_GrabBag"
 before_vram = 0x80104D8C
