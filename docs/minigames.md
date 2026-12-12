@@ -23,10 +23,10 @@ issues.
 
 | Minigame | Widescreen | Played | Issues |
 |---|---|---|---|
-| Bowser Slots (0x01) | fills to 1.45: the walls | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
+| Bowser Slots (0x01) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
 | Roll Out the Barrels (0x02) | narrower: 2.1 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Out+the+Barrels%22) |
 | Coffin Congestion (0x03) | 4:3: the room is a screen-size picture | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Coffin+Congestion%22) |
-| Hammer Slammer (0x04) | fills to 1.33: 2D space | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
+| Hammer Slammer (0x04) | 4:3: space picture, planets don't repeat | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
 | Give Me a Brake! (0x05) | 4:3: desert picture, its sides don't repeat | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Give+Me+a+Brake%21%22) |
 | Mallet-Go-Round (0x06) | 4:3: ruins end at 4:3, nothing in them repeats | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mallet-Go-Round%22) |
 | Grab Bag (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
@@ -37,12 +37,12 @@ issues.
 | Hot Rope Jump (0x0C) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
 | Hot Bob-omb (0x0D) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
 | Bowl Over (0x0E) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowl+Over%22) |
-| Rainbow Run (0x0F) | fills to 1.33: 2D sky | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rainbow+Run%22) |
+| Rainbow Run (0x0F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rainbow+Run%22) |
 | Crane Game (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Move to the Music (0x11) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Move+to+the+Music%22) |
-| Bob-omb Barrage (0x12) | fills to 1.33: the field's far corners | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
+| Bob-omb Barrage (0x12) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
 | Look Away (0x13) | fills to 3.15: the sky under the rainbow's ends | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Look+Away%22) |
-| Shock, Drop or Roll (0x14) | fills to 1.65: the room's corners as the winner is shown, 2.35 before | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shock%2C+Drop+or+Roll%22) |
+| Shock, Drop or Roll (0x14) | narrower: 2.35 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shock%2C+Drop+or+Roll%22) |
 | Lights Out (0x15) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lights+Out%22) |
 | Filet Relay (0x16) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Filet+Relay%22) |
 | Archer-ival (0x17) | 4:3: wall picture, its sides don't repeat | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Archer-ival%22) |
@@ -65,21 +65,21 @@ issues.
 | Platform Peril (0x28) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Platform+Peril%22) |
 | Totem Pole Pound (0x29) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Totem+Pole+Pound%22) |
 | Bumper Balls (0x2A) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
-| Bombs Away (0x2B) | fills to 1.85: the sea's far corners | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
+| Bombs Away (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
 | Tipsy Tourney (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
 | Honeycomb Havoc (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Honeycomb+Havoc%22) |
 | Hexagon Heat (0x2E) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hexagon+Heat%22) |
 | Skateboard Scamper (0x2F) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Skateboard+Scamper%22) |
 | Slot Car Derby (0x30) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |
-| Shy Guy Says (0x31) | fills to 1.99: 2D clouds | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
+| Shy Guy Says (0x31) | narrower: 2.0 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
 | Sneak 'n' Snore (0x32) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sneak+%27n%27+Snore%22) |
-| Driver's Ed (0x33) | fills to 1.6: the course's corners in its opening pan | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Driver%27s+Ed%22) |
-| Looney Lumberjacks (0x35) | fills to 1.33: 2D river | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
+| Driver's Ed (0x33) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Driver%27s+Ed%22) |
+| Looney Lumberjacks (0x35) | 4:3: river bank picture the players stand on | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
 | Dizzy Dancing (0x36) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |
 | Tile Driver (0x37) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tile+Driver%22) |
 | Quicksand Cache (0x38) | 4:3: rock ring about 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Quicksand+Cache%22) |
 | Bowser's Big Blast (0x39) | 4:3: side walls end at 4:3 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser%27s+Big+Blast%22) |
-| Torpedo Targets (0x3A) | fills to 1.8: the cave wall's ends, when a submarine is near one | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
+| Torpedo Targets (0x3A) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
 | Destruction Duet (0x3B) | narrower: 1.5 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
 | Deep Sea Salvage (0x3C) | 4:3: sea picture (3D 2% wider) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Deep+Sea+Salvage%22) |
 | Western Land duel (0x3F) | not seen: only a board opens a duel | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Western+Land%22) |

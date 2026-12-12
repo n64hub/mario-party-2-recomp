@@ -311,6 +311,14 @@ static s32 picture_copied(Gfx** plain, Gfx** mirrored) {
             ((start[i + 1].words.w0 >> 24) != GFX_RDPHALF_1) || ((start[i + 2].words.w0 >> 24) != GFX_RDPHALF_2)) {
             continue;
         }
+        // A rectangle that stops a pixel short of the screen's right, as Rainbow Run's strips do (x 0 to 319), left a
+        // line of black at 4:3's right side, its column 319 and the turned copy's first beside it: carried to the
+        // side, in the game's own and the copies.
+        if (((start[i].words.w0 >> 12) & 0xFFF) == (SCREEN_WIDTH - 1) * 4) {
+            start[i].words.w0 = (start[i].words.w0 & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4) << 12);
+            (*plain)[i].words.w0 = start[i].words.w0;
+            to->words.w0 = start[i].words.w0;
+        }
         corner = start[i].words.w0;
         place = start[i].words.w1;
         coords = start[i + 1].words.w1;
@@ -401,7 +409,8 @@ void widescreen_tipsy_stars(void) {
 // moon (x 108 to 212), so a window of any width shows one moon.
 #define SKY_BAND 100
 
-void widescreen_music_sky(void) {
+// The picture turned back at 4:3's sides, as in a mirror, and again every band pixels out, band no wider than it.
+static void picture_mirrored(s32 band) {
     Gfx* plain;
     Gfx* mirrored;
     s32 i, pieces;
@@ -409,19 +418,31 @@ void widescreen_music_sky(void) {
     if (!picture_copied(&plain, &mirrored)) {
         return;
     }
-    pieces = picture_pieces(SKY_BAND);
+    pieces = picture_pieces(band);
     picture_pieces_begin();
     for (i = 0; i < pieces; i++) {
-        // On the right: the first from 160 to 260, the picture's own right part turned about 160; the next the part
-        // itself, from 160 - SKY_BAND, moved out to where the first ends; and so on.
+        // On the right: the first from 160 to 160 + band, the picture's own right part turned about 160; the next the
+        // part itself, from 160 - band, moved out to where the first ends; and so on.
         Gfx* list = (i & 1) ? plain : mirrored;
-        s32 middle = (i & 1) ? (i + 1) * SKY_BAND : SCREEN_WIDTH + i * SKY_BAND;
-        s32 from = SCREEN_WIDTH / 2 + i * SKY_BAND;
+        s32 middle = (i & 1) ? (i + 1) * band : SCREEN_WIDTH + i * band;
+        s32 from = SCREEN_WIDTH / 2 + i * band;
 
-        picture_piece(list, -middle, -from - SKY_BAND, -from);
-        picture_piece(list, middle, from, from + SKY_BAND);
+        picture_piece(list, -middle, -from - band, -from);
+        picture_piece(list, middle, from, from + band);
     }
     picture_pieces_end();
+}
+
+void widescreen_music_sky(void) {
+    picture_mirrored(SKY_BAND);
+}
+
+// Rainbow Run's sky (overlay 0x0F, func_80102F3C_1448CC_RainbowRun), the clouds and the land far under them, a
+// picture of the screen's size the game scrolls down in strips (src/game/rainbow_run_sky.cpp), stopped at 4:3's sides
+// with black past them. Its sides don't meet each other and nothing in it stands out, so past 4:3 the whole picture is
+// turned back at each side, as in a mirror, and again at each of its sides further out.
+void widescreen_rainbow_sky(void) {
+    picture_mirrored(SCREEN_WIDTH);
 }
 
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
@@ -542,6 +563,10 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x03, Coffin Congestion: the stone room, its round towers, the barred arch and the two lamps on its back wall, is a
 //   2D picture of the screen's size, and the lamps' flickering glow three 3D quads in front of them. Stretched over a
 //   wide window, the glow stayed where the lamps are at 4:3, toward the arch, the lamps out past it.
+// - 0x04, Hammer Slammer (the decomp's; the space tower the players hit to launch their rockets): its space, planets and
+//   a comet, is the engine's tile background (map 0x3D), one picture of the screen's size that shakes as the tower is
+//   hit, and the tower, rockets and seesaw are 3D in front of it. Nothing in it repeats to carry it on with, and a
+//   copy past 4:3 would show its planets twice.
 // - 0x05, Give Me a Brake (Western Land's item minigame): its desert, the cacti and fence with it, is a picture of the
 //   screen's size, and the frame's white clear showed past it. Its sides don't go on from each other, and the cacti and
 //   fence stand on it at their places: carried past 4:3, it would take art the game doesn't have.
@@ -569,6 +594,9 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
+// - 0x35, Looney Lumberjacks: the river bank, its cabin and tree, is a sprite of the screen's size (file 0x450009,
+//   func_80104A40_2699F0_LooneyLumberjacks), and the players and their logs are 3D standing on it. Stretched, the bank
+//   would move out from under the players; its sides don't go on from each other.
 // - 0x38, Quicksand Cache: the rock ring around the sand is built about as wide as 4:3, its corners short of it.
 // - 0x39, Bowser's Big Blast: the room's side walls end at 4:3's edges.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off are a 2D picture of the screen's size, and the sea
@@ -581,15 +609,18 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   Zoom to Fill the map is zoomed to the window's sides (background.c's zoom_to_fill), and the overlay is wide.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1B, 0x1D,
-                                   0x20, 0x24, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+static const u8 overlays_4x3[] = { 0x03, 0x04, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1B, 0x1D,
+                                   0x20, 0x24, 0x35, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
+// - 0x01, Bowser Slots: the hall's side walls and their pillars (file 0x110008), 1.45; a room's walls, which a stretch
+//   would widen with the slot machine's pillars before them.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
 // - 0x1E, Cake Factory: its conveyor belts' far ends, 1.95; its wall goes on past them (widescreen_cake_wall).
+// - 0x14, Shock, Drop or Roll: the room's corners as the camera turns, 2.35.
 // - 0x23, Crazy Cutters: its paper and wire, sprites laid out to the window (crazy_cutters.c), as far as DispCheck
 //   draws a sprite, 2.66.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
@@ -597,7 +628,10 @@ static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
 //   it plays (widescreen_totem_canyon).
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
+// - 0x31, Shy Guy Says: its near clouds, a flat picture widened to the window's edges up to 2.0, as far as they are
+//   stretched (widescreen_shy_guy_clouds).
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey.
+// - 0x3A, Torpedo Targets: the cave wall's ends behind the targets, 1.8, as a submarine near one turns the view to it.
 // - 0x3B, Destruction Duet: the cave's arch, 1.5.
 typedef struct {
     u8 overlay;
@@ -616,8 +650,8 @@ static s32 front_pictures(s32 overlay) {
 }
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
-    { 0x29, 1.8f }, { 0x2F, 1.8f },  { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x01, 1.45f }, { 0x02, 2.1f }, { 0x14, 2.35f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
+    { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },  { 0x3B, 1.5f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
@@ -718,6 +752,34 @@ void widescreen_lava_tile_lava(omObjData* stage) {
 // nothing writes the stage's scale. As Lava Tile Isle's, it takes the object's scale.
 void widescreen_hexagon_lava(omObjData* stage) {
     stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.35f);
+}
+
+// Bob-omb Barrage's field (overlay 0x12, file 0x220000), the first of the stage's 32 models
+// (func_801036F0_161A10_BobOmbBarrage makes them; the pond is the third, its texture scrolled by the stage's frame
+// function): seen from above at a slant, its sides run from its far edge, 1.53 wide at the screen's top, out to the
+// screen's sides lower down, and a wider window showed black in the top corners past them. Its ground is a mottled
+// pixel texture that reads the same wider, and the pond, the rocks, the grass and the players are models and objects of
+// their own that keep their size and places. As Lava Tile Isle's lava, it takes the object's scale, so the object's is
+// widened, in a window wider than 4:3 only. us.toml's hook calls this each frame as the stage's frame function starts
+// (func_80103D58_162078_BobOmbBarrage), with the stage's object in a0; nothing writes the stage's scale.
+void widescreen_bomb_field(omObjData* stage) {
+    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.53f);
+}
+
+// Bombs Away's sea (overlay 0x2B, file 0x3B0005), a model of no object's (func_80102800_218BF0_BombsAway makes it and
+// keeps its number at 0x8010DB24): its far corners, where it meets the horizon, end at 1.85, and a wider window showed
+// black past them beside the sky's picture. Its water reads the same wider, and the island, the ship and the players are
+// models of their own. Its own scale is widened, which nothing writes after the game makes it; from widescreen_blooper,
+// each frame.
+#define BOMBS_SEA_MODEL 0x8010DB24
+
+static void bombs_away_sea(void) {
+    s16 model = *(s16*)BOMBS_SEA_MODEL;
+
+    if (model >= 0) {
+        D_800FC834_FD434[model].scale.x =
+            (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.85f);
+    }
 }
 
 // Day at the Races' lawn (overlay 0x0B, file 0x1B0000), the first of the 30 objects its stage is made of
@@ -1195,6 +1257,22 @@ static const ParadePlace parade_places[] = {
 
 f32 mp_aspect_ratio(void);
 
+// Driver's Ed's grass (overlay 0x33), the course's (file 0x430000, the first model of func_80102A2C_253CAC_DriversEd's
+// object), seen from high up at a slant as the opening's view pans over the course: the grass ends in a straight edge,
+// 1.6 wide at its narrowest, and a wider window showed the frame's clear, black, past it in a top corner while it
+// panned. The course can't be widened: the cones and balloons stand on it at their places. The grass near its edge is
+// one green, its texture's blades and flowers 8 either way about 104, 168, 88, so the frame is cleared to that (as
+// Mecha-Marathon's, widescreen_mecha_marathon_clear), and the corner reads as more grass. us.toml's hook calls this each
+// frame from the course's frame function (func_80102A24_253CA4_DriversEd, which does nothing else), so a window no
+// wider than 4:3 has the game's black.
+void widescreen_drivers_ed_clear(void) {
+    if (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
+        func_8002CA48_2D648(104, 168, 88);
+    } else {
+        func_8002CA48_2D648(0, 0, 0);
+    }
+}
+
 void widescreen_parade(void) {
     f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
     u32 i;
@@ -1252,6 +1330,7 @@ void widescreen_blooper(void) {
 
         *(f32*)place->address = place->x + ((place->x < 0.0f) ? -out : out);
     }
+    bombs_away_sea();
 }
 
 // Honeycomb Havoc's (overlay 0x2D) player the bees catch, the one at the front of the line (slot 0), runs off to the
@@ -1336,7 +1415,7 @@ s32 widescreen_theater_wing(s32 x) {
 // overscan. Past it a wide window showed the far clouds to its sides, its edges a straight cut down them, and a strip of
 // the far rainbow below it. It is widened to a wide window's edges up to 2:1 (a 4K monitor's 1.9:1 window too), and a
 // little taller, its bottom past the screen's: clouds and a rainbow read the same wider. Past 2:1 it keeps that width,
-// black beside it, so it is stretched by no more than 1.6 times.
+// black beside it (short_scenes), so it is stretched by no more than 1.6 times.
 #define CLOUDS_WIDEST 1.25f
 #define CLOUDS_MOST (2.0f / CLOUDS_WIDEST)
 #define CLOUDS_TALLER 1.07f
@@ -1350,7 +1429,6 @@ void widescreen_shy_guy_clouds(s16 model) {
     }
     if (times > CLOUDS_MOST) {
         times = CLOUDS_MOST;
-        board_back_scene_widest(CLOUDS_WIDEST * times);
     }
     D_800FC834_FD434[model].scale.x = times;
     D_800FC834_FD434[model].scale.y = CLOUDS_TALLER;

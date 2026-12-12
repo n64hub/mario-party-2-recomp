@@ -356,6 +356,13 @@ func = "func_801036B4_114B34_LavaTileIsle"
 before_vram = 0x801036B4
 text = "{ void widescreen_lava_tile_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_lava_tile_lava(rdram, ctx); *ctx = saved; }"
 
+# Bob-omb Barrage's field widened to a wide window's edges (patches/widescreen.c, widescreen_bomb_field): the stage's
+# frame function, with the stage's object in a0, each frame. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80103D58_162078_BobOmbBarrage"
+before_vram = 0x80103D58
+text = "{ void widescreen_bomb_field(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_bomb_field(rdram, ctx); *ctx = saved; }"
+
 # Hexagon Heat's lava widened to a wide window's edges (patches/widescreen.c, widescreen_hexagon_lava): the function that
 # scrolls its textures, with the stage's object in a0, each frame. The game's registers are kept around the call.
 [[patches.hook]]
@@ -379,6 +386,19 @@ text = "{ void widescreen_music_sky(uint8_t*, recomp_context*); recomp_context s
 # Tipsy Tourney's stars carried on past 4:3's sides (patches/widescreen.c, widescreen_tipsy_stars), marked and drawn the
 # same way in func_801047F0_225D20_TipsyTourney, and its line of stars across (widescreen_tipsy_line), as
 # func_801032FC_22482C_TipsyTourney ends, with the line's object in s1. The game's registers are kept around each call.
+# Rainbow Run's sky carried on past 4:3's sides (patches/widescreen.c, widescreen_rainbow_sky), marked and drawn the same
+# way in func_80102F3C_1448CC_RainbowRun: after its modes and scissor, where its strips start, and after its last, at
+# L_80103638, where the strip loop ends and where the game skips it. The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_80102F3C_1448CC_RainbowRun"
+before_vram = 0x80103154
+text = "{ void widescreen_picture_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_picture_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102F3C_1448CC_RainbowRun"
+before_vram = 0x80103638
+text = "{ void widescreen_rainbow_sky(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_rainbow_sky(rdram, ctx); *ctx = saved; }"
+
 [[patches.hook]]
 func = "func_801047F0_225D20_TipsyTourney"
 before_vram = 0x80104938
@@ -423,6 +443,13 @@ func = "func_80102D60_1F1AA0_MechaMarathon"
 before_vram = 0x80102D60
 text = "{ void widescreen_mecha_marathon_clear(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_mecha_marathon_clear(rdram, ctx); *ctx = saved; }"
 
+# Driver's Ed's clear in a wide window, the grass's green past the course's edge (patches/widescreen.c,
+# widescreen_drivers_ed_clear): the course's frame function, each frame it plays. The game's registers are kept.
+[[patches.hook]]
+func = "func_80102A24_253CA4_DriversEd"
+before_vram = 0x80102A24
+text = "{ void widescreen_drivers_ed_clear(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_drivers_ed_clear(rdram, ctx); *ctx = saved; }"
+
 # A board's opening parade turning back past a wide window's edges (patches/widescreen.c, widescreen_parade): its
 # places moved out as func_80102B58_361A48_name_55 starts, before it starts the processes that read them.
 [[patches.hook]]
@@ -431,8 +458,8 @@ before_vram = 0x80102B58
 text = "{ void widescreen_parade(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_parade(rdram, ctx); *ctx = saved; }"
 
 # Bombs Away's Bloopers coming in and going past a wide window's edges (patches/widescreen.c, widescreen_blooper): their
-# homes and ends moved out as each one's frame function starts, each frame, before it copies them. The game's registers
-# are kept.
+# homes and ends moved out as each one's frame function starts, each frame, before it copies them, and the sea widened
+# with them. The game's registers are kept.
 [[patches.hook]]
 func = "func_80107C48_21E038_BombsAway"
 before_vram = 0x80107C48
