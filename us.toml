@@ -1032,6 +1032,23 @@ func = "func_8010887C_15239C_CraneGame"
 before_vram = 0x80108CB8
 text = "{ gpr mp_model_again_pop(uint8_t*, gpr); MEM_W(0, ctx->r18) = (int32_t)0xE7000000; MEM_W(4, ctx->r18) = 0; ctx->r18 = mp_model_again_pop(rdram, ctx->r18 + 8); }"
 
+# The beam's see-through cone paired with itself between the game's frames (lib/mario-party-engine/src/model_ids.cpp,
+# mp_effect_push, says how). After the light, func_801082F4_151E14_CraneGame draws the cone with func_801097A0_1532C0:
+# one triangle under the UFO, turned to the eye, at a matrix of its own (the camera's view times the UFO's place at
+# 0x8010C8F8), outside the model walk and so untagged. RT64 paired it by guesswork with another draw's matrix, and a
+# frame between drew it elsewhere: the cone blinked out for a frame at 60 Hz (#117). Its gSPMatrix goes in at s4 from
+# 0x80109834, its triangle by 0x80109A40, which leaves the list's next command in v0 (also where the function leaves
+# early, the beam off, with no tag pushed). The key is the minigame's overlay (0x10) alone: one cone, one camera.
+[[patches.hook]]
+func = "func_801097A0_1532C0_CraneGame"
+before_vram = 0x80109834
+text = "{ gpr mp_effect_push(uint8_t*, gpr, uint32_t, gpr, float, int32_t); ctx->r20 = mp_effect_push(rdram, ctx->r20, 0x10u << 8, (gpr)(int32_t)0x8010C8F8, 100.0f, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FDC98)); }"
+
+[[patches.hook]]
+func = "func_801097A0_1532C0_CraneGame"
+before_vram = 0x80109A44
+text = "{ gpr mp_effect_pop(uint8_t*, gpr); ctx->r2 = mp_effect_pop(rdram, ctx->r2); }"
+
 # Rainbow Run's backdrop wraps from the scissor's bottom to the screen's top in strips, and one across the bottom was
 # drawn only there, the top rows left black (src/game/rainbow_run_sky.cpp): after func_80102F3C_1448CC_RainbowRun has
 # written a strip's commands, before it moves f4 (the strip's top) down by f8 (its height), the strip is drawn again
