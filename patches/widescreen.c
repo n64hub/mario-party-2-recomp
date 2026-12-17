@@ -764,7 +764,10 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   lights blink) and zoomed by its hooks in us.toml; unzoomed, it stayed 4:3 while the 3D grew past it to the sky.
 //   The light that function lays over a player's column, a rectangle the game fills, is zoomed with them about the
 //   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides
-//   unzoomed, and the dim beside the winner's light at its end is drawn to them (widescreen_toad_box_sides).
+//   unzoomed, and the dim beside the winner's light at its end is drawn to them (widescreen_toad_box_sides). Zoomed
+//   further, to a 1.9 window's sides, the players at the floor's front lost their legs. Past 1.5 the window isn't
+//   black: the curtains at the picture's sides, their folds 19 pixels apart, go on to the window's sides
+//   (scene_patterns, below), as do the drape above them and the floor below, plain enough there to repeat (#354).
 // - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
 //   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
 //   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
@@ -788,13 +791,13 @@ typedef struct {
 // sides, black no longer drawn there, and how wide it repeats in the screen's pixels: lib/mario-party-engine's
 // recomp_hud_scene_pattern draws that much of each side of the picture, and of its pieces zoomed with it, again beside
 // it as many times as reach the window's side. Speed Hockey's bricks, two of their columns (14), which its walls inside
-// the rink, drawn over the picture's, line up with.
+// the rink, drawn over the picture's, line up with. Toad in the Box's curtains, one fold (19).
 typedef struct {
     u8 overlay;
     s32 width;
 } ScenePattern;
 
-static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
+static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
