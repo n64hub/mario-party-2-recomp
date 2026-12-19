@@ -81,7 +81,8 @@ extern void espDispOff(s16 id);
 extern void espPosSet(s16 id, s16 x, s16 y);
 extern u8* func_80082550_83150(s16 group, s16 member);
 extern u32 HuMemHeapAllocPermSizeGet(void);
-f32 mp_aspect_ratio(void);
+// frame_facts.c's: the shape the game plays by (the match's in online play, the window's out of one).
+f32 play_aspect_ratio(void);
 
 typedef struct {
     u8* pixels;
@@ -132,7 +133,7 @@ static s32 cutters_room(u32 bytes) {
 // From us.toml's hook in func_80102800_1E1C50_CrazyCutters, the minigame's setup, before it makes the scores: where
 // each quarter is, its paper, origin, model and score moved out by d.
 void widescreen_cutters_layout(void) {
-    f32 aspect = mp_aspect_ratio();
+    f32 aspect = play_aspect_ratio();
     s32 i;
 
     cutters_stones = 0;

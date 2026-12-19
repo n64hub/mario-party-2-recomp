@@ -8,7 +8,7 @@
 //   before the pads are read and the processes run, counts the frames (frame_now) and takes this frame's facts
 //   (facts_here): whether the sound players are busy, which of the song players 0-3 are playing and which sound
 //   effects' voices are. The game is given those, not what the sound thread says when it asks later in the frame.
-//   Online play puts in place of them every PC's, joined, at the line marked ONLINE PLAY. (Mario Party 3 takes them in
+//   Online play puts in place of them every PC's, joined (frame_facts_agreed). (Mario Party 3 takes them in
 //   its profiler's frame start; Mario Party 2's runs at every screen refresh, a game frame being two or more of them.)
 // - A screen change waits for the sound (func_8000E930_F530), a song's end (func_80011018_11C18) and "is this sound
 //   effect playing?" (func_80015388_15F88) answer from the facts.
@@ -16,7 +16,8 @@
 //   from the facts, and the functions that take a voice number translate it back to the one the sound thread gave.
 // - The random helper overlay 4E seeds itself with from the frame count instead of the CPU's clock, and the three
 //   copies of the cursor sound's timer count game frames instead of screen refreshes.
-// - play_aspect_ratio: the picture's shape the game plays by, which online play makes the match's.
+// - The sound thread rolls its random numbers from a seed of its own, not from the game's.
+// - play_aspect_ratio: the picture's shape the game plays by, the match's in online play.
 //
 // Everything a player sees and hears stays as it was: the answers are the same ones a frame earlier at most.
 //
@@ -50,19 +51,32 @@ void frame_facts_take(void) {
     frame_now++;
     facts = facts_here();
     facts_from = frame_now;
-    // ONLINE PLAY: every PC's facts joined in place of this one's, from the frame they all have (facts_from): busy
-    // or playing on one PC is busy or playing on all.
 }
 
-f32 mp_aspect_ratio(void);
+// Online play (patches/netplay.c's pad flush, right after frame_facts_take): this PC's facts for the engine, and
+// every PC's joined, which replace them, from the frame they all have: busy or playing on one
+// PC is busy or playing on all. The age is the engine's (mp_netplay::facts_age): the frames back the oldest report
+// was taken, the same on every PC.
+u32 frame_facts_here(void) {
+    return facts;
+}
+
+void frame_facts_agreed(u32 agreed, u32 age) {
+    facts = agreed;
+    facts_from = (frame_now > age) ? frame_now - age : 0;
+}
+
+// The engine's src/netplay/engine_native.cpp: the window shape the game plays by, the one every copy in a match agreed
+// (the widest window in the room), the window's own out of one (its docs/netplay.md, Window shapes in a match).
+f32 mp_play_aspect_ratio(void);
 
 // The picture's shape the game plays by: what the patches that change the game's memory by the window's shape read
-// (a board's camera, background.c's map_past_4x3), where those that only draw read the window's own
-// (mp_aspect_ratio). For now the window's. ONLINE PLAY makes it one shape for every player in the match (the engine's
-// play aspect), so that players with windows of different shapes keep the same game, each window still drawn to its
-// own shape. (Mario Party's patches/determinism.c has the same; drwienerful's online play kept every PC at 16:9's.)
+// (a board's camera, background.c's map_past_4x3, widescreen.c's places that stay in the game's memory), where those
+// that only draw read the window's own (mp_aspect_ratio). In a match it is the match's, so that players with windows
+// of different shapes keep the same game, each window still drawn to its own shape. (drwienerful's online play kept
+// every PC at 16:9's.)
 f32 play_aspect_ratio(void) {
-    return mp_aspect_ratio();
+    return mp_play_aspect_ratio();
 }
 
 // The sound players. func_800100FC_10CFC's has the song players and a busy byte; func_80014AFC_156FC's is the sound
@@ -157,6 +171,27 @@ RECOMP_PATCH u32 func_80109840_331200_name_4E(u32 seed) {
     hi = seed / 127773u;
     lo = seed - hi * 127773u;
     return lo * 16807u - hi * 2836u;
+}
+
+// ---- The game's random number ----
+// func_800A4890_A5490 steps the random seed D_800CDE70_CEA70, which the game thread's rolls (dice, minigames, the
+// boards) and the sound thread (func_800161D4_16DD4's voice ticks, func_800148C4_154C4: a sound effect's random pitch
+// and volume) both step. The sound thread ticks with the sound, not with the game, so how many times it stepped the
+// seed by a game frame depended on how fast this PC played sound, and the game's next roll with it. Here the sound
+// thread steps a seed of its own, kept out of the game's memory (mp2_sound_random, src/game/netplay.cpp): the game's
+// seed is the game's alone. The sound's rolls stay as random.
+extern OSThread D_800D7920_D8520; // the sound thread (func_800160FC_16CFC starts it)
+extern u32 D_800CDE70_CEA70;
+extern u32 mp2_sound_random(void);
+// @recomp
+RECOMP_PATCH u32 func_800A4890_A5490(void) {
+    u32 x;
+    if (osGetThreadId(NULL) == osGetThreadId(&D_800D7920_D8520)) {
+        return mp2_sound_random();
+    }
+    x = D_800CDE70_CEA70 * 4;
+    D_800CDE70_CEA70 = ((x + 2) * (x + 3)) >> 2;
+    return D_800CDE70_CEA70;
 }
 
 // ---- The cursor sound ----

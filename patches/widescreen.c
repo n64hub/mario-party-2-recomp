@@ -104,7 +104,13 @@ static f32 scene_zoomed = 0.0f;
 // The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre), the middle for none.
 static s32 scene_centre = SCREEN_HEIGHT / 2;
 
+// The window's own shape, for what only draws (a picture's sides, the HUD); what stays in the game's memory reads
+// play_aspect_ratio (frame_facts.c's: the match's agreed shape in online play, the window's out of one).
 f32 mp_aspect_ratio(void);
+f32 play_aspect_ratio(void);
+// A stage model widened for the shape the game plays by (lib/mario-party-engine's board_back.c), its scale in x: its
+// vertices stay in the game's memory, so every window of a match widens it alike.
+static f32 stage_widened(f32 widest) { return board_back_stage_widened_at(widest, play_aspect_ratio()); }
 void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_pattern(s32 width);
@@ -117,10 +123,11 @@ extern u8* D_800FA1B0_FADB0[];
 // sides (widescreen_lumberjacks_bank), 1 for no further; widescreen_overlay sets it back to 1.
 static f32 scene_closer = 1.0f;
 
-// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to its widest (zoomed_scenes), and
-// as much further as its picture needs (scene_closer).
+// How much the zoomed scene is zoomed: as much as the shape the game plays by is wider than 4:3 (the match's in online
+// play, so every window's game moves its camera and text alike; a narrower window crops more of it), up to its widest
+// (zoomed_scenes), and as much further as its picture needs (scene_closer).
 static f32 scene_zoom(void) {
-    f32 widest = mp_aspect_ratio();
+    f32 widest = play_aspect_ratio();
 
     if (scene_zoomed <= 0.0f) {
         return 1.0f;
@@ -1122,7 +1129,7 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     if (overlay == 0x29) {
-        board_back_stage_widened(widest); // the canyon is widened as it is made (widescreen_totem_canyon)
+        stage_widened(widest); // the canyon is widened as it is made (widescreen_totem_canyon)
     } else {
         board_back_scene_widest(widest);
     }
@@ -1160,7 +1167,7 @@ extern ModelInstance* D_800FC834_FD434;
 // are a backdrop, and the island's sea is a part inside one of its models that the game finds by name and rewrites
 // each frame, not a model of its own to scale.
 void widescreen_bumper_lava(omObjData* stage) {
-    D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.65f);
+    D_800FC834_FD434[stage->model[1]].scale.x = stage_widened(1.65f);
 }
 
 // Lava Tile Isle's lava (overlay 0x08), the same file (0x3A000C) as Bumper Balls', the stage's first model, its rocks
@@ -1173,7 +1180,7 @@ void widescreen_bumper_lava(omObjData* stage) {
 // so the object's is widened. The lava is widened only in a window wider than 4:3, so 4:3 shows it as the game draws it,
 // and the rocks keep their size and places.
 void widescreen_lava_tile_lava(omObjData* stage) {
-    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.3f);
+    stage->scale.x = (play_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : stage_widened(1.3f);
 }
 
 // Hexagon Heat's lava (overlay 0x2E, file 0x3E0000), the stage's first model, the hexagons in it objects of their own:
@@ -1182,7 +1189,7 @@ void widescreen_lava_tile_lava(omObjData* stage) {
 // frame functions (the opening's and the play's) call with the stage's object to scroll the lava's textures, and
 // nothing writes the stage's scale. As Lava Tile Isle's, it takes the object's scale.
 void widescreen_hexagon_lava(omObjData* stage) {
-    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.35f);
+    stage->scale.x = (play_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : stage_widened(1.35f);
 }
 
 // Bombs Away's sea (overlay 0x2B, file 0x3B0005), a model of no object's (func_80102800_218BF0_BombsAway makes it and
@@ -1197,7 +1204,7 @@ static void bombs_away_sea(void) {
 
     if (model >= 0) {
         D_800FC834_FD434[model].scale.x =
-            (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.85f);
+            (play_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : stage_widened(1.85f);
     }
 }
 
@@ -1287,7 +1294,7 @@ void widescreen_races_lawn(void) {
     omObjData** objects = *(omObjData***)0x8010AC10;
     u8* data;
     ModelVtx* vertices;
-    s32 wide = mp_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
     u32 i;
 
     if ((objects == NULL) || (objects[0] == NULL) || (objects[0]->model == NULL)) {
@@ -1379,7 +1386,7 @@ void widescreen_bomb_field(omObjData* stage) {
     ModelVtx* vertices;
     u32** lists;
     u32* command;
-    s32 side = (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) ? BOMB_FIELD_WIDE : BOMB_FIELD_SIDE;
+    s32 side = (play_aspect_ratio() > 4.0f / 3.0f + 0.01f) ? BOMB_FIELD_WIDE : BOMB_FIELD_SIDE;
     u32 i;
 
     if ((stage == NULL) || (stage->model == NULL)) {
@@ -1461,13 +1468,13 @@ static const CanyonEdge canyon_edges[] = {
 void widescreen_totem_canyon(omObjData* stage) {
     u8* data;
     ModelVtx* vertices;
-    s32 wide = mp_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
     u32 i;
 
     if ((stage == NULL) || (stage->model == NULL)) {
         return;
     }
-    D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.8f);
+    D_800FC834_FD434[stage->model[1]].scale.x = stage_widened(1.8f);
     data = D_800FC834_FD434[stage->model[1]].data;
     if ((data == NULL) || (*(u16*)(data + 0x14) != TOTEM_CANYON_VERTICES)) {
         return;
@@ -1544,7 +1551,7 @@ static void face_lift_pipes_place(void) {
         }
     }
     // How many times the game's length reaches as far past the window's side as the game's does past 4:3's.
-    longer = (FACE_LIFT_PIPES_END * (mp_aspect_ratio() / (4.0f / 3.0f)) - FACE_LIFT_PIPES_INNER) /
+    longer = (FACE_LIFT_PIPES_END * (play_aspect_ratio() / (4.0f / 3.0f)) - FACE_LIFT_PIPES_INNER) /
              (FACE_LIFT_PIPES_END - FACE_LIFT_PIPES_INNER);
     longer = (longer < 1.0f) ? 1.0f : (longer > FACE_LIFT_PIPES_LONGEST) ? FACE_LIFT_PIPES_LONGEST : longer;
     for (i = 0; i < FACE_LIFT_PIPES_ENDS; i++) {
@@ -1628,7 +1635,7 @@ void widescreen_tipsy_line(omObjData* line) {
 }
 
 static void tipsy_line_place(void) {
-    s32 wide = !board_back_4x3() && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f);
+    s32 wide = !board_back_4x3() && (play_aspect_ratio() > 4.0f / 3.0f + 0.01f);
     s32 i;
 
     for (i = 0; i < 2; i++) {
@@ -1746,7 +1753,7 @@ void widescreen_cake_items(omObjData* object) {
     in = CAKE_IN(belt->belt);
     x = CAKE_AWAY;
     last = CAKE_AWAY;
-    if (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
+    if (play_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
         // The next one in, as far back from where it comes in as the belt has yet to move before it does.
         // It comes in the frame after the belt has moved CAKE_SPACING, in whole steps of the frames' until then.
         step = belt->speed * belt->way;
@@ -1869,7 +1876,7 @@ void widescreen_drivers_ed_clear(void) {
 }
 
 void widescreen_parade(void) {
-    f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
+    f32 wider = play_aspect_ratio() - 4.0f / 3.0f;
     u32 i;
 
     for (i = 0; i < sizeof(parade_places) / sizeof(parade_places[0]); i++) {
@@ -1913,7 +1920,7 @@ static const BlooperPlace blooper_places[] = {
 };
 
 void widescreen_blooper(void) {
-    f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
+    f32 wider = play_aspect_ratio() - 4.0f / 3.0f;
     u32 i;
 
     if (wider < 0.0f) {
@@ -1960,7 +1967,7 @@ void widescreen_blooper(void) {
 #define HONEYCOMB_PLACE_STEP 150.0f
 
 static f32 honeycomb_out(void) {
-    f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
+    f32 wider = play_aspect_ratio() - 4.0f / 3.0f;
 
     if (wider < 0.0f) {
         wider = 0.0f;
@@ -1999,7 +2006,7 @@ void widescreen_honeycomb_line(void) {
 #define THEATER_PICTURE (226.0f / 236.0f)
 
 static f32 theater_widened(void) {
-    f32 times = mp_aspect_ratio() / THEATER_WIDEST;
+    f32 times = play_aspect_ratio() / THEATER_WIDEST;
 
     if (times < 1.0f) {
         times = 1.0f;
@@ -2054,7 +2061,7 @@ s32 widescreen_theater_wing(s32 x) {
 
 // A half of the picture, from us.toml's hook as the game has made and placed it: it never writes its scale again.
 void widescreen_shy_guy_clouds(s16 model) {
-    f32 times = mp_aspect_ratio() / CLOUDS_WIDEST;
+    f32 times = play_aspect_ratio() / CLOUDS_WIDEST;
 
     if (times < 1.0f) {
         times = 1.0f;
@@ -2077,7 +2084,7 @@ void widescreen_shy_guy_clouds(s16 model) {
 #define TILE_DIM_PAST 1.02f
 
 void widescreen_tile_driver_dim(omObjData* dim) {
-    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 times = play_aspect_ratio() / (4.0f / 3.0f);
 
     if (board_back_4x3() || (times <= 1.01f)) {
         return;
@@ -2146,7 +2153,7 @@ static void tile_rope_find(u8* data, ModelVtx* vertices) {
 }
 
 void widescreen_tile_driver_rope(omObjData* rope) {
-    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 times = play_aspect_ratio() / (4.0f / 3.0f);
     u8* data;
     ModelVtx* vertices;
     s32 out;
@@ -2273,7 +2280,7 @@ static const WallEnd wall_ends[] = {
 #define WALL_ENDS (sizeof(wall_ends) / sizeof(wall_ends[0]))
 
 static void widescreen_cave_wall(ModelVtx* vertices) {
-    f32 aspect = mp_aspect_ratio();
+    f32 aspect = play_aspect_ratio();
     s32 rise = 0;
     s32 on;
     u32 i;
@@ -2320,7 +2327,7 @@ static void widescreen_cave_wall(ModelVtx* vertices) {
 }
 
 void widescreen_model_queued(u8* data) {
-    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 times = play_aspect_ratio() / (4.0f / 3.0f);
     ModelVtx* vertices;
     s32 out;
     u32 i;
@@ -2367,7 +2374,7 @@ void widescreen_model_queued(u8* data) {
 // as the window reaches past 4:3's edges, so it is hidden 50 units past the window's, and at 4:3 left where it was. Not
 // past the middle, which the test never hides.
 void widescreen_board_shown(f32* screen) {
-    f32 past = 120.0f * mp_aspect_ratio() - 160.0f;
+    f32 past = 120.0f * play_aspect_ratio() - 160.0f;
 
     if (past <= 0.0f) {
         return;

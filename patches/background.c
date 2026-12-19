@@ -29,8 +29,8 @@
 // picture keeps its camera in its middle, with black at both sides. A map no wider than the screen is zoomed to the
 // window's sides at 2D Backgrounds' Zoom to Fill (zoom_to_fill). On a board the map and its 3D are one picture, so
 // they cut together (cut_with_3d). The camera goes by the shape the game plays by
-// (frame_facts.c's play_aspect_ratio, the window's for now), which online play makes the match's. Everything else is
-// the game's as it was.
+// (frame_facts.c's play_aspect_ratio), which online play makes the match's. While the loader runs, online play leaves
+// the heap's tiles out of what it compares (netplay.c's noise_mask). Everything else is the game's as it was.
 
 #include "patches.h"
 #include "game/malloc.h"
@@ -117,9 +117,12 @@ void func_800271D8_27DD8(void* ptr);
 void func_800A5530_A6130(void* ptr, s32 size);
 s16 func_8007C058_7CC58(s32 arg0, s32 arg1, s32 arg2);
 void func_8007C094_7CC94(s16 saved);
-f32 mp_aspect_ratio(void);
 // frame_facts.c's: the picture's shape the game plays by.
 f32 play_aspect_ratio(void);
+// netplay.c's: the loader started, drained, stopped (online play's noise mask).
+void netplay_loader_started(void);
+void netplay_loader_drained(void);
+void netplay_loader_stopped(void);
 // src/game/config.cpp's: 1 when 2D Backgrounds is Zoom to Fill. widescreen.c's: the overlay last loaded.
 s32 recomp_bg_zoom_2d(void);
 s32 widescreen_current_overlay(void);
@@ -155,6 +158,8 @@ static BgSlot* slot(s32 i) {
 RECOMP_PATCH void func_800513FC_51FFC(void) {
     // @recomp None on their way yet.
     tiles_on_their_way = 0;
+    // @recomp Online play's noise mask.
+    netplay_loader_started();
     // @recomp Queues as long as there are slots.
     osCreateMesgQueue(&D_800DFE68_E0A68, read_messages, SLOTS);
     osCreateMesgQueue(&D_800E12C0_E1EC0, decompress_messages, SLOTS);
@@ -172,6 +177,8 @@ RECOMP_PATCH void func_8005159C_5219C(void) {
 
     // @recomp The threads stop with what they were sent unfinished: nothing to wait for.
     tiles_on_their_way = 0;
+    // @recomp Online play's noise mask.
+    netplay_loader_stopped();
     osJamMesg(&D_800DFE68_E0A68, NULL, OS_MESG_NOBLOCK);
     osJamMesg(&D_800E12C0_E1EC0, NULL, OS_MESG_NOBLOCK);
     func_800514F0_520F0();
@@ -237,6 +244,8 @@ RECOMP_PATCH void func_80051720_52320(void) {
 RECOMP_PATCH void func_8005154C_5214C(void) {
     BgSlot* s;
 
+    // @recomp Online play's noise mask.
+    netplay_loader_drained();
     // @recomp Every tile sent, waiting for those the threads haven't finished yet (tiles_on_their_way says why).
     while (tiles_on_their_way > 0) {
         osRecvMesg(&D_800E13A0_E1FA0, (OSMesg*)&s, OS_MESG_BLOCK);
@@ -395,7 +404,7 @@ static f32 top_edge(void) {
 static void zoom_to_fill(s32 width, f32* left, f32* top, f32* scale) {
     s32 overlay = widescreen_current_overlay();
     f32 zoomed = widescreen_scene_zoom();
-    f32 times = (zoomed > 1.0f) ? zoomed : (mp_aspect_ratio() / (4.0f / 3.0f));
+    f32 times = (zoomed > 1.0f) ? zoomed : (play_aspect_ratio() / (4.0f / 3.0f));
 
     if ((width <= 0) || (width > 320) || !recomp_bg_zoom_2d() || (times <= 1.0075f) ||
         ((overlay <= ZOOM_KEPT_LAST) && (zoomed <= 1.0f)) ||
