@@ -1170,9 +1170,9 @@ extern ModelInstance* D_800FC834_FD434;
 // Bumper Balls' lava (file 0x3A000C), the stage's second model, under the arena and as wide as its far edge at 1.65:
 // us.toml's hook calls this each frame from the stage's frame function, which scrolls the lava's textures and never
 // writes its scale. The lava is the first of the minigame's three arenas, which the game picks by a byte at
-// 0x800FA656 as it starts (func_80102800_2111A0_BumperBalls); the other two keep the cap: the snowy peak's mountains
-// are a backdrop, and the island's sea is a part inside one of its models that the game finds by name and rewrites
-// each frame, not a model of its own to scale.
+// 0x800FA656 as it starts (func_80102800_2111A0_BumperBalls); the snowy peak's mountains are a backdrop, and keep the
+// cap, and the island's sea is a grid the game rewrites each frame, carried on past its edges instead
+// (widescreen_bumper_sea).
 void widescreen_bumper_lava(omObjData* stage) {
     D_800FC834_FD434[stage->model[1]].scale.x = stage_widened(1.65f);
 }
@@ -1429,6 +1429,108 @@ void widescreen_bomb_field(omObjData* stage) {
             command[1] = BOMB_GROUND_TILE_W1 | ((side == BOMB_FIELD_WIDE) ? BOMB_TILE_S_MIRROR : BOMB_TILE_S_CLAMP);
         }
     }
+}
+
+// Bumper Balls' sea, around the island, the third of its arenas (2 at 0x800FA656): a model of its own (made with
+// func_80027FA4 from the display list func_8010851C_216EBC_BumperBalls builds, its number at 0x8010A558), a grid of
+// 6 by 6 cells of 400, x -1200 to 1200 and z -1550 to 850, each cell its own four vertices and one tile of its
+// texture (1024 in s and in t). The game rewrites the vertices' heights each frame into waves, 40 up and down, and
+// their texture coordinates, which scroll (func_80109868_218208_BumperBalls), but never their x and z. Seen from
+// above at a slant, the grid's far corners are inside a 16:9 window's top corners, and a wide window showed the
+// frame's clear (a flat blue) past its sides there, and along the top past its far edge where the waves dipped it.
+// So the grid's outermost lines, of the cells along its four edges, are moved out BUMPER_SEA_OUT, their texture
+// coordinates on at their cells' rate from each cell's other corner: the outer cells' tiles repeat across what they
+// gain, the waves and the cells inside keep theirs, and the sea's edges are out of sight in a window as wide as 32:9.
+// The vertices are in two layers, the waves' (the table at 0x8010A518) and a second whose texture coordinates are the
+// game's from the start (0x8010A538), each in as many buffers as the byte at 0x800FDBCA, the one drawn this frame the
+// one at the byte at 0x800FDBE0: that one, in both layers, is moved, and back in a window no wider than 4:3, which
+// shows the sea as the game draws it. us.toml's hook calls this each frame from the island's frame function
+// (func_80103414_211DB4_BumperBalls), as the game's rewrite returns.
+#define BUMPER_SEA_VERTICES 144
+#define BUMPER_SEA_CELLS 6
+#define BUMPER_SEA_CELL 400
+#define BUMPER_SEA_LEFT -1200
+#define BUMPER_SEA_FAR -1550
+#define BUMPER_SEA_OUT 4000
+#define BUMPER_SEA_TILE 0x400
+
+// Where line `line` (0 to 6) of the grid is, from the grid's first at `first`, the outermost two moved out `out`.
+static s16 bumper_sea_line(s32 line, s32 first, s32 out) {
+    s32 at = first + line * BUMPER_SEA_CELL;
+
+    if (line == 0) {
+        at -= out;
+    } else if (line == BUMPER_SEA_CELLS) {
+        at += out;
+    }
+    return (s16)at;
+}
+
+// Whether v is one of the sea's buffers, its first vertex at the grid's far left corner, the game's or moved out.
+static s32 bumper_sea_is(ModelVtx* v) {
+    return bomb_field_in_rdram(v) &&
+           ((v[0].ob[0] == BUMPER_SEA_LEFT) || (v[0].ob[0] == BUMPER_SEA_LEFT - BUMPER_SEA_OUT)) &&
+           ((v[0].ob[2] == BUMPER_SEA_FAR) || (v[0].ob[2] == BUMPER_SEA_FAR - BUMPER_SEA_OUT));
+}
+
+// The cells of buffer v: their corners' places, and the texture coordinates of the corners on a moved line on from the
+// cell's other corner along that side. `still` is the second layer's, whose texture coordinates are set back to the
+// game's first, which nothing else rewrites.
+static void bumper_sea_cells(ModelVtx* v, s32 out, s32 still) {
+    s32 r, c, k;
+
+    for (r = 0; r < BUMPER_SEA_CELLS; r++) {
+        for (c = 0; c < BUMPER_SEA_CELLS; c++) {
+            // The cell's corners: its far line's two (left, right), then its near line's.
+            ModelVtx* corner[4];
+
+            corner[0] = &v[r * 24 + c * 2];
+            corner[1] = corner[0] + 1;
+            corner[2] = &v[r * 24 + 12 + c * 2];
+            corner[3] = corner[2] + 1;
+            for (k = 0; k < 4; k++) {
+                corner[k]->ob[0] = bumper_sea_line(c + (k & 1), BUMPER_SEA_LEFT, out);
+                corner[k]->ob[2] = bumper_sea_line(r + (k >> 1), BUMPER_SEA_FAR, out);
+                if (still) {
+                    corner[k]->tc[0] = (k & 1) ? 0 : BUMPER_SEA_TILE;
+                    corner[k]->tc[1] = (k >> 1) ? BUMPER_SEA_TILE : 0;
+                }
+            }
+            for (k = 0; k < 4; k++) {
+                s32 col = c + (k & 1);
+                s32 row = r + (k >> 1);
+
+                if ((col == 0) || (col == BUMPER_SEA_CELLS)) {
+                    s32 from = corner[k ^ 1]->tc[0];
+
+                    corner[k]->tc[0] = (s16)(from + (corner[k]->tc[0] - from) * (BUMPER_SEA_CELL + out) / BUMPER_SEA_CELL);
+                }
+                if ((row == 0) || (row == BUMPER_SEA_CELLS)) {
+                    s32 from = corner[k ^ 2]->tc[1];
+
+                    corner[k]->tc[1] = (s16)(from + (corner[k]->tc[1] - from) * (BUMPER_SEA_CELL + out) / BUMPER_SEA_CELL);
+                }
+            }
+        }
+    }
+}
+
+void widescreen_bumper_sea(void) {
+    u8 buffer = *(u8*)0x800FDBE0;
+    ModelVtx* waves;
+    ModelVtx* still;
+    s32 out = (play_aspect_ratio() > 4.0f / 3.0f + 0.01f) ? BUMPER_SEA_OUT : 0;
+
+    if (buffer >= *(u8*)0x800FDBCA) {
+        return;
+    }
+    waves = ((ModelVtx**)0x8010A518)[buffer];
+    still = ((ModelVtx**)0x8010A538)[buffer];
+    if (!bumper_sea_is(waves) || !bumper_sea_is(still)) {
+        return;
+    }
+    bumper_sea_cells(waves, out, 0);
+    bumper_sea_cells(still, out, 1);
 }
 
 // Totem Pole Pound's canyon (overlay 0x29, file 0x390001), the stage's second model, its ground and the tan rock walls

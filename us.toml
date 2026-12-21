@@ -459,6 +459,14 @@ func = "func_80103430_211DD0_BumperBalls"
 before_vram = 0x80103494
 text = "{ void widescreen_bumper_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; widescreen_bumper_lava(rdram, ctx); *ctx = saved; }"
 
+# Bumper Balls' sea carried on past a wide window's edges (patches/widescreen.c, widescreen_bumper_sea): the island's
+# frame function, each frame, as its call to the sea's rewrite (func_80109868_218208_BumperBalls) returns. The game's
+# registers are kept around the call.
+[[patches.hook]]
+func = "func_80103414_211DB4_BumperBalls"
+before_vram = 0x80103424
+text = "{ void widescreen_bumper_sea(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_bumper_sea(rdram, ctx); *ctx = saved; }"
+
 # Totem Pole Pound's canyon widened to a wide window's edges (patches/widescreen.c, widescreen_totem_canyon): the
 # stage's frame function, with the stage's object in a0, each frame. The game's registers are kept around the call.
 [[patches.hook]]
