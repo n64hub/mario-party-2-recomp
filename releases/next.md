@@ -1,0 +1,3 @@
+**Improved:**
+
+- **Last 5 Turns fills a wide window**: with 2D Backgrounds at Zoom to Fill, the scene five turns before a board's end, where the land's Toad and a guest pick the winner, was drawn at 4:3 with black at the sides. It is now zoomed with its characters to reach the window's sides, as a board's ending is, trimming some of the stage's top and bottom. The players' places sit at the window's left edge, as on the board, and the one the guest picks stays there as it rises to the top. Thanks to clintosfan for the report ([Mario Party Trinity #256](https://github.com/n64hub/mario-party-trinity-recomp/issues/256)).
