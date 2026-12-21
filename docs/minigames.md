@@ -78,7 +78,7 @@ issues.
 | Skateboard Scamper (0x2F) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Skateboard+Scamper%22) |
 | Slot Car Derby (0x30) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |
 | Shy Guy Says (0x31) | narrower: 2.0 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
-| Sneak 'n' Snore (0x32) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sneak+%27n%27+Snore%22) |
+| Sneak 'n' Snore (0x32) | narrower: 1.45, zoomed in to 16:9 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sneak+%27n%27+Snore%22) |
 | Driver's Ed (0x33) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Driver%27s+Ed%22) |
 | Looney Lumberjacks (0x35) | zoomed to 2.0: sky, the water at the foot | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
 | Dizzy Dancing (0x36) | zoomed to 1.8: the box's lid, its front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |

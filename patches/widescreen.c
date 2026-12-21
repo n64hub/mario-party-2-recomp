@@ -643,12 +643,74 @@ void widescreen_look_away_rainbow(Gfx** gfx) {
     }
 }
 
+s32 widescreen_current_overlay(void);
+
+// Sneak 'n' Snore (overlay 0x32), zoomed in to reach a 16:9 window's sides. Its room's outer wall ends at 1.45 wide
+// (short_scenes), black past it, so a 16:9 window showed bars at its sides; zoomed in 16:9 / 1.45 = 1.23 times, the
+// widest moved out by as much, the 3D fills the window and its ceiling and floor are what is cut. During play, the
+// camera looks 25 degrees down at the room and the players in its doorways, so the zoom is about the screen's middle,
+// trimming 9% above and below. As the minigame ends, its FINISH dolly levels the view (row 1 of its view matrix from
+// 0.42 deep to 0) for the winner's pose, the winner from line 0.16 of the screen (Yoshi's head) to 0.92 (Luigi's
+// kick): the zoom's centre moves with the pitch to line 156 (0.65), which shows lines 0.12 to 0.94, the winner whole.
+// The WON! text is HUD, not zoomed. At 2D Backgrounds' Original, the game's 1.45 and its bars.
+#define SNORE_OVERLAY 0x32
+#define SNORE_WIDEST 1.45f
+#define SNORE_FILLS (16.0f / 9.0f)
+#define SNORE_END_CENTRE 156
+#define SNORE_PLAY_PITCH 0.4226f
+
+// An element (row * 4 + column) of a matrix in the game's fixed point: its whole parts first, then its fractions.
+static f32 mtx_element(Mtx* mtx, s32 i) {
+    s16* whole = (s16*)mtx;
+    u16* fraction = (u16*)mtx + 16;
+
+    return (f32)(s32)(((u32)(u16)whole[i] << 16) | fraction[i]) / 65536.0f;
+}
+
+// How much further Sneak 'n' Snore's scene is zoomed, 1 for not (or another scene); its widest set to match.
+static f32 snore_zoom(void) {
+    f32 aspect = play_aspect_ratio();
+    f32 zoom = 1.0f;
+
+    if (widescreen_current_overlay() != SNORE_OVERLAY) {
+        return 1.0f;
+    }
+    if (aspect > SNORE_FILLS) {
+        aspect = SNORE_FILLS;
+    }
+    if (recomp_bg_zoom_2d() && (aspect > SNORE_WIDEST)) {
+        zoom = aspect / SNORE_WIDEST;
+    }
+    board_back_scene_widest(SNORE_WIDEST * zoom);
+    return zoom;
+}
+
+// The line Sneak 'n' Snore's zoom is about: the middle while its view looks down at the room, line 156 as it levels.
+static s32 snore_centre(Mtx* view) {
+    f32 pitch = mtx_element(view, 6) / SNORE_PLAY_PITCH;
+
+    if (pitch < 0.0f) {
+        pitch = -pitch;
+    }
+    if (pitch > 1.0f) {
+        pitch = 1.0f;
+    }
+    return (s32)(SNORE_END_CENTRE + (SCREEN_HEIGHT / 2 - SNORE_END_CENTRE) * pitch + 0.5f);
+}
+
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
     Vp* viewport = &camera->viewports[D_800FFFD6_100BD6];
     s32 left, right, view, stacked[4];
     f32 zoom = scene_zoom();
+    s32 centre = scene_centre;
+    f32 snore = snore_zoom();
+
+    if (snore > 1.0f) {
+        zoom *= snore;
+        centre = snore_centre(&matrices->modelview);
+    }
 
     // @recomp The scene's 3D as much wider as it is drawn (scene_wider), and zoomed as it is (scene_zoom) about the
     // screen's middle (across; down, the line its picture is, scene_centre), as the bank is: its viewport's middle too, which Looney Lumberjacks' winners' close-up moves
@@ -657,7 +719,7 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     viewport->vp.vscale[1] = (s16)(camera->viewport_scale[1] * zoom);
     viewport->vp.vscale[2] = (s16)camera->viewport_scale[2];
     viewport->vp.vtrans[0] = (s16)(SCREEN_WIDTH * 2 + (camera->viewport_trans[0] - SCREEN_WIDTH * 2) * zoom);
-    viewport->vp.vtrans[1] = (s16)(scene_centre * 4 + (camera->viewport_trans[1] - scene_centre * 4) * zoom);
+    viewport->vp.vtrans[1] = (s16)(centre * 4 + (camera->viewport_trans[1] - centre * 4) * zoom);
     viewport->vp.vtrans[2] = (s16)camera->viewport_trans[2];
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. A view inside a
@@ -972,7 +1034,8 @@ static const ZoomedScene zoomed_scenes[] = {
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x31, Shy Guy Says: its near clouds, a flat picture widened to the window's edges up to 2.0, as far as they are
 //   stretched (widescreen_shy_guy_clouds).
-// - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey.
+// - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey; zoomed in to reach a 16:9
+//   window's sides (snore_zoom).
 // - 0x3A, Torpedo Targets: the cave wall's ends behind the targets, 1.8, as a submarine near one turns the view to it.
 // - 0x3B, Destruction Duet: the cave's arch, 1.5.
 typedef struct {
