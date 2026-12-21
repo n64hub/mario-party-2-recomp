@@ -88,11 +88,11 @@ issues.
 | Torpedo Targets (0x3A) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
 | Destruction Duet (0x3B) | narrower: 1.5 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
 | Deep Sea Salvage (0x3C) | zoomed to 1.6: sky, the sea floor's front (3D 2% wider) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Deep+Sea+Salvage%22) |
-| Western Land duel (0x3F) | not seen: only a board opens a duel | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Western+Land%22) |
-| Pirate Land duel (0x42) | not seen: only a board opens a duel | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Pirate+Land%22) |
-| Horror Land duel (0x44) | not seen: only a board opens a duel | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Horror+Land%22) |
-| Space Land duel (0x46) | not seen: only a board opens a duel | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Space+Land%22) |
-| Mystery Land duel (0x48) | not seen: only a board opens a duel; by its code its 3D stays inside 4:3 | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mystery+Land%22) |
-| Bowser Land duel (0x4A) | not seen: only a board opens a duel | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Land%22) |
+| Western Land duel (0x3F) | zoomed to 1.78: the sky, the sand at the front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Western+Land%22) |
+| Pirate Land duel (0x42) | zoomed to 1.78: the sky, the pier's front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Pirate+Land%22) |
+| Horror Land duel (0x44) | zoomed to 1.78: the curtains at the top (about its bottom line) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Horror+Land%22) |
+| Space Land duel (0x46) | zoomed to 1.78: the floor's front (about line 30), the bombs' fuses kept | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Space+Land%22) |
+| Mystery Land duel (0x48) | zoomed to 1.78: the dirt at the front (about line 60), the mushrooms' tops kept; its 3D, cut inside the screen, to the window's edges | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mystery+Land%22) |
+| Bowser Land duel (0x4A) | zoomed to 1.78: the dark above the doors (about line 180), the duelists' feet kept | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Land%22) |
 
 Not minigames: Chance Time (0x34) is a board event. The duels' issues are searched by their board's name.

@@ -22,8 +22,9 @@
 // under a scissor widened with the rest. Shell Shocked's top-left quarter, the first of its four cameras, drew its
 // floor and sky three quarters as wide as the quarter, at its right side, with black at its left where the fence, drawn
 // in a later pass, went on across. The other quarters, and the first one's later models, were each in a pass of their
-// own already. A scene drawn at 4:3 (board_back.c) starts none, so its 3D stays inside 4:3, and nor does overlay 0x48's
-// camera, 8 pixels inside the screen at each side, which camera_view.c keeps at 4:3. A view of a scene drawn at 4:3
+// own already. A scene drawn at 4:3 (board_back.c) starts none, so its 3D stays inside 4:3, and overlay 0x48's camera, 8
+// pixels inside the screen at each side, is drawn to the screen's edges, by camera_view.c while its scene is drawn at
+// 4:3 and as the whole screen while it is zoomed (zoomed_inset). A view of a scene drawn at 4:3
 // whose side is cut exactly OVERSCAN in from the screen's, where the game cuts its cameras' outer sides (x 8, 312), is
 // drawn to the screen's side instead, as camera_view.c draws a camera cut OVERSCAN in all round in a 4:3 scene: what a
 // TV hid there, a wide window shows beside 4:3's edge, and the 3D ended 8 pixels short of it, dark strips beside it.
@@ -201,11 +202,22 @@ static s32 fixed(f32 edge) {
     return (s32)(edge * 4.0f) & 0xFFF;
 }
 
+// A camera of a zoomed scene (scene_zoomed) cut OVERSCAN inside the screen on all four sides, over a viewport of the
+// whole screen: Psychic Safari's (overlay 0x48). A TV's overscan hid the 8 pixels, and the engine draws such a camera to
+// the screen's edges while the scene is drawn at 4:3 (camera_view.c's INSET); zoomed, the scene isn't, and its 3D
+// stopped 8 of 4:3's pixels short of the zoomed picture's edges, all round. It is cut as the whole screen instead.
+static s32 zoomed_inset(Camera* camera) {
+    return (scene_zoomed > 0.0f) && (fixed(camera->scissor[0]) == OVERSCAN * 4) &&
+           (fixed(camera->scissor[1]) == OVERSCAN * 4) &&
+           (fixed(camera->scissor[2]) == (SCREEN_WIDTH - OVERSCAN) * 4) &&
+           (fixed(camera->scissor[3]) == (SCREEN_HEIGHT - OVERSCAN) * 4);
+}
+
 static s32 widened(Camera* camera) {
     s32 left = fixed(camera->scissor[0]);
     s32 right = fixed(camera->scissor[2]);
 
-    return !((left | right) & 3) && camera_view_widened(left >> 2, right >> 2);
+    return zoomed_inset(camera) || (!((left | right) & 3) && camera_view_widened(left >> 2, right >> 2));
 }
 
 // The margin a scene draws all its views inside, in pixels at each side of the screen, black where a TV's overscan hid
@@ -689,7 +701,12 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         camera_view_scissor(gfx, stacked[0], stacked[1], stacked[2], stacked[3]);
         return;
     }
-    // @recomp The whole screen, or the border, to the window's edges.
+    // @recomp The whole screen, or the border, to the window's edges; a zoomed scene's camera cut inside the screen all
+    // round (zoomed_inset) as the whole screen.
+    if (zoomed_inset(camera)) {
+        camera_view_scissor(gfx, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+        return;
+    }
     if (widened(camera)) {
         camera_view_scissor(gfx, left >> 2, top >> 2, right >> 2, bottom >> 2);
         return;
@@ -827,6 +844,15 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
 //   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
+// - 0x3F, 0x42, 0x44, 0x46, 0x48 and 0x4A, the boards' duels (Western Land's Quick Draw Corks, Pirate Land's Saber
+//   Swipes, Horror Land's Mushroom Brew, Space Land's Time Bomb, Mystery Land's Psychic Safari, Bowser Land's Rock,
+//   Paper, Mario): each a map of the screen's size (background.c's zoom_to_fill), the two duelists, the referee Goomba
+//   and the duel's props in 3D on it; 1.78, about the line where both duelists and the props they play with stay in
+//   view (#403): Quick Draw Corks' desert and Saber Swipes' pier about the middle, the sky and the floor's front cut;
+//   Mushroom Brew's stage about its bottom (240), its curtains cut and the duelists' feet kept; Time Bomb's two bombs
+//   about line 30, their fuses kept and the floor's front cut; Psychic Safari's mushrooms about line 60, their tops kept
+//   and the dirt at the front cut; Rock, Paper, Mario's doors about line 180, the dark above them cut and the duelists'
+//   feet kept. Psychic Safari's camera is cut 8 pixels inside the screen all round (zoomed_inset).
 // - 0x53, a Bowser Space (his roulette and its events, Bowser's Multiplying Toads among them): Bowser's room, his stone
 //   platform part of its picture (a map, background.c's zoom_to_fill), his 3D standing on it. Zoomed alone, the map
 //   slid the platform down from under him and he hovered over a gap; 2.0, where his tallest pose (arms up, as he
@@ -924,8 +950,9 @@ static Gfx toad_box_floor_lists[4][1024];
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
     { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x4F, 2.0f },
-    { 0x50, 2.0f },  { 0x53, 2.0f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x3F, 1.78f },
+    { 0x42, 1.78f }, { 0x44, 1.78f, 240 }, { 0x46, 1.78f, 30 }, { 0x48, 1.78f, 60 }, { 0x4A, 1.78f, 180 },
+    { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
