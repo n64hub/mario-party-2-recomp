@@ -36,3 +36,4 @@ mp2_netplay_facts_age = 0x8F000078;
 mp2_netplay_test_buttons = 0x8F00007C;
 mp2_sound_random = 0x8F000080;
 osGetThreadId_recomp = 0x8F000084;
+recomp_hud_panels_kept = 0x8F000088;

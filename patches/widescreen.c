@@ -117,6 +117,7 @@ void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_centre(s32 line);
 void recomp_hud_scene_sides(s32 mirror, s32 floor_top, const s32* floor_rows, Gfx* floor_lists);
+void recomp_hud_panels_kept(s32 on);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
@@ -926,7 +927,9 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x40, Last 5 Turns, which a board's turn end calls five turns before the last: the land's Toad (Baby Bowser in
 //   Bowser Land) and the guest who picks the winner (Koopa, Whomp, or Bowser in Bowser Land) on the land's stage, the
 //   ground they stand on part of its picture (a map). Kept at 4:3 with the boards, it had black at a wide window's
-//   sides; 2.0, as a board's ending. The players' places beside them and the text box are the HUD's, not zoomed.
+//   sides; 2.0, as a board's ending. The text box is the HUD's, not zoomed. The players' places down the left, the
+//   board's panels, go to the window's left edge, and stay at it as the one the guest picks rises to the top
+//   (recomp_hud_panels_kept): eased into the 4:3 middle as a team row's would be, it slid away from their column.
 typedef struct {
     u8 overlay;
     f32 widest;
