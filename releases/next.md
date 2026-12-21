@@ -1,3 +1,4 @@
 **Fixed:**
 
 - **The board endings' characters stand on the ground in widescreen**: with 2D Backgrounds at Zoom to Fill, the painted scene behind each board's ending was zoomed to the window's sides but Bowser, Koopa, the winner and the props were not, so they floated above the floor (the Bank, the treasure cave, the space domes, and Mystery Land's ruins). The characters are now zoomed with the scene and stand on it; the text boxes keep their size. Thanks to clintosfan for the report ([#406](https://github.com/n64hub/mario-party-2-recomp/issues/406)).
+- **Toad Bandstand's blue flower**: above Peach and Yoshi, the small pink flower behind the big pale blue flower showed through its lower left petal, in horizontal stripes at rest and more as the flower turned. The petal now hides it, as on the console, the same fix the orange flower's white one got in v0.2.66. Thanks to clintosfan for the report ([#397](https://github.com/n64hub/mario-party-2-recomp/issues/397)).

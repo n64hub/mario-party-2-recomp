@@ -1,24 +1,26 @@
-// Toad Bandstand's jungle (overlay 0x18): above Luigi a big orange flower dances, its petals each a quad of a picture,
-// and a small white flower, a quad too, stands behind the lower right one. That petal and the white flower lie in one
-// plane: at each pixel of the white flower under the petal their depths are the same, or the white flower's nearer by
-// one of the depth's 18 bits, a rounding. The white flower is drawn after the petal, in an opaque render mode that
-// passes where it is nearer than the depth already there. The console keeps a depth of 14 bits a pixel, so what it
-// reads back is the petal's depth rounded down, by up to 63 of those units at that distance, and the white flower is
-// never nearer than that: the petal hides it. RT64 keeps the depth whole, and whether the white flower is nearer at a
-// pixel goes by how its interpolation rounds there: some frames it was in front of the whole petal, others in
-// horizontal stripes of it, part in front and part behind (n64hub/mario-party-2-recomp#268).
+// Toad Bandstand's jungle (overlay 0x18): a big flower dances above each team, its petals each a quad of a picture,
+// the orange one above Luigi and the pale blue one above Peach and Yoshi. Behind a petal of each stands a small flower,
+// a quad too: a white one behind the orange flower's lower right petal, a pink one behind the blue flower's lower left,
+// the white one's mirror image across the screen. A petal and the small flower behind it lie in one plane: at each
+// pixel of the small flower under the petal their depths are the same, or the small flower's nearer by one of the
+// depth's 18 bits, a rounding. The small flower is drawn after the petal, in an opaque render mode that passes where it
+// is nearer than the depth already there. The console keeps a depth of 14 bits a pixel, so what it reads back is the
+// petal's depth rounded down, by up to 63 of those units at that distance, and the small flower is never nearer than
+// that: the petal hides it. RT64 keeps the depth whole, and whether the small flower is nearer at a pixel goes by how
+// its interpolation rounds there: some frames it was in front of the whole petal, others in horizontal stripes of it,
+// part in front and part behind (the white one n64hub/mario-party-2-recomp#268, the pink one #397).
 //
-// So the white flower is drawn a hair further from the eye: its part's modelview matrix (the camera's view and its
+// So each small flower is drawn a hair further from the eye: its part's modelview matrix (the camera's view and its
 // place, which gives the position in the eye's space) is replaced with a copy scaled by 1 + 1/8192 about the eye. The
 // eye's space scaled about the eye projects to the same pixels, so the flower stays where it is on screen, and its
-// distance grows by an 8192th, 0.62 of the 5,045 units it stands from the eye: about 52 of the depth's units there,
-// under the 63 the console's rounding hides it by. The petals in front of it are 431 units and more nearer than it,
-// the jungle behind it far behind.
+// distance grows by an 8192th, 0.62 of the 5,010 to 5,045 units they stand from the eye: about 52 of the depth's units
+// there, under the 63 the console's rounding hides them by. The petals in front of them are 431 units and more nearer
+// than they are, the jungle behind them far behind.
 //
 // The models' queue (func_800322BC_32EBC) writes a part's gSPMatrix (a modelview load, at its matrix of the queue's
 // place) and then draws its display list through func_800319EC_325EC: its material's list, then its shape's. The hook
-// before that draw (us.toml) keeps where the list's next command was; the one after it, if the part's material is the
-// white flower's picture, copies the matrix into the frame's display list behind a branch past it, scaled, and points
+// before that draw (us.toml) keeps where the list's next command was; the one after it, if the part's material is a
+// small flower's picture, copies the matrix into the frame's display list behind a branch past it, scaled, and points
 // the part's gSPMatrix at the copy. The copy is in the frame's list, so each frame scales its own matrix once.
 
 #include <cstdint>
@@ -43,11 +45,17 @@ namespace {
     // The material's palette (G_SETTIMG of RGBA16) and picture (CI, loaded as 16 bits).
     constexpr uint32_t SET_PALETTE = 0xFD100000;
     constexpr uint32_t SET_PICTURE = 0xFD500000;
-    // The white flower's picture, 16x32 texels of 4 bits, and its 16 colours, by their bytes' FNV-1a hash.
+    // The small flowers' pictures, 16x32 texels of 4 bits, and their 16 colours, by their bytes' FNV-1a hash.
     constexpr int PICTURE_BYTES = 256;
     constexpr int PALETTE_BYTES = 32;
-    constexpr uint32_t PICTURE_HASH = 0x486D960F;
-    constexpr uint32_t PALETTE_HASH = 0x5C455E5B;
+    struct Material {
+        uint32_t picture_hash;
+        uint32_t palette_hash;
+    };
+    constexpr Material SMALL_FLOWERS[] = {
+        {0x486D960F, 0x5C455E5B}, // The white one, behind the orange flower.
+        {0x2BA57B21, 0x8F20A998}, // The pink one, behind the blue flower.
+    };
     // The longest material list read, in commands: the jungle's are 14.
     constexpr int MAX_MATERIAL = 32;
     // The branch and the matrix's 64 bytes.
@@ -75,8 +83,8 @@ namespace {
         return h;
     }
 
-    // Whether a list draws with the white flower's picture: one that sets its palette and picture before it ends.
-    bool white_flower(uint8_t* rdram, uint32_t list) {
+    // Whether a list draws with a small flower's picture: one that sets its palette and picture before it ends.
+    bool small_flower(uint8_t* rdram, uint32_t list) {
         if (!in_rdram(list, MAX_MATERIAL * 8)) {
             return false;
         }
@@ -94,8 +102,17 @@ namespace {
                 picture = w1;
             }
         }
-        return (palette != 0) && (picture != 0) && in_rdram(palette, PALETTE_BYTES) && in_rdram(picture, PICTURE_BYTES) &&
-            (hash(rdram, picture, PICTURE_BYTES) == PICTURE_HASH) && (hash(rdram, palette, PALETTE_BYTES) == PALETTE_HASH);
+        if ((palette == 0) || (picture == 0) || !in_rdram(palette, PALETTE_BYTES) || !in_rdram(picture, PICTURE_BYTES)) {
+            return false;
+        }
+        uint32_t picture_hash = hash(rdram, picture, PICTURE_BYTES);
+        uint32_t palette_hash = hash(rdram, palette, PALETTE_BYTES);
+        for (const Material& flower : SMALL_FLOWERS) {
+            if ((picture_hash == flower.picture_hash) && (palette_hash == flower.palette_hash)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The matrix at from, in N64's fixed point (the 16 elements' whole parts, then their fractions, a row at a time),
@@ -111,6 +128,7 @@ namespace {
             MEM_H(32 + i * 2, to) = (int16_t)((uint32_t)value & 0xFFFF);
         }
     }
+
 }
 
 // mp2_toad_flower_begin(): before the queue's draw of a part's display list, where the list's next command is. Its
@@ -123,7 +141,7 @@ extern "C" void mp2_toad_flower_begin(uint8_t* rdram) {
     start = (gpr)MEM_W(0, GFX) - 8;
 }
 
-// mp2_toad_flower_end(): after it. If the part is the white flower, its gSPMatrix is pointed at a copy scaled about the
+// mp2_toad_flower_end(): after it. If the part is a small flower, its gSPMatrix is pointed at a copy scaled about the
 // eye, written at the list's next command behind a branch past it.
 extern "C" void mp2_toad_flower_end(uint8_t* rdram) {
     if (start == 0) {
@@ -138,18 +156,19 @@ extern "C" void mp2_toad_flower_end(uint8_t* rdram) {
         return;
     }
     gpr matrix_command = 0;
-    bool white = false;
+    bool small = false;
     for (gpr at = from; (uint32_t)at < gfx; at += 8) {
         uint32_t w0 = (uint32_t)MEM_W(0, at);
         if ((w0 == MATRIX_LOAD) && (matrix_command == 0)) {
             matrix_command = at;
-        } else if (((w0 >> 24) == OP_DL) && (matrix_command != 0) && white_flower(rdram, (uint32_t)MEM_W(4, at))) {
-            white = true;
+        }
+        if (((w0 >> 24) == OP_DL) && (matrix_command != 0) && small_flower(rdram, (uint32_t)MEM_W(4, at))) {
+            small = true;
             break;
         }
     }
     uint32_t matrix = (matrix_command != 0) ? (uint32_t)MEM_W(4, matrix_command) : 0;
-    if (!white || !in_rdram(matrix, 64)) {
+    if (!small || !in_rdram(matrix, 64)) {
         return;
     }
     gpr to = (gpr)(int32_t)gfx;
