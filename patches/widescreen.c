@@ -1224,6 +1224,7 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
     recomp_hud_scene_centre(scene_centre);
+    recomp_hud_panels_kept(overlay == 0x40); // Last 5 Turns: the places down the left stay there (zoomed_scenes)
     if ((overlay == 0x24) && (pattern > 0)) {
         recomp_hud_scene_sides(TRUE, TOAD_BOX_FLOOR_TOP, &toad_box_floor[0][0], &toad_box_floor_lists[0][0]);
     }
