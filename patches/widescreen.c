@@ -923,6 +923,10 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   Bowser, his Koopa and the winner before the board's places (the Bank, the treasure cave, the space domes), the
 //   ground they stand on part of its picture (a map). Zoomed alone, the map slid the ground down from under them and
 //   they hovered over it (#406); 2.0, as a Bowser Space. Their text boxes are the HUD's, drawn at 4:3 and not zoomed.
+// - 0x40, Last 5 Turns, which a board's turn end calls five turns before the last: the land's Toad (Baby Bowser in
+//   Bowser Land) and the guest who picks the winner (Koopa, Whomp, or Bowser in Bowser Land) on the land's stage, the
+//   ground they stand on part of its picture (a map). Kept at 4:3 with the boards, it had black at a wide window's
+//   sides; 2.0, as a board's ending. The players' places beside them and the text box are the HUD's, not zoomed.
 typedef struct {
     u8 overlay;
     f32 widest;
@@ -1014,7 +1018,7 @@ static const ZoomedScene zoomed_scenes[] = {
     { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
     { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x3F, 1.78f },
     { 0x42, 1.78f }, { 0x44, 1.78f, 240 }, { 0x46, 1.78f, 30 }, { 0x48, 1.78f, 60 }, { 0x4A, 1.78f, 180 },
-    { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
+    { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
