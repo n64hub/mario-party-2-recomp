@@ -1053,12 +1053,12 @@ u32 widescreen_toad_box_sides(Gfx* cmd, u32 w1) {
     gfx = list;
     gEXEnable(gfx++);
     gEXPushScissor(gfx++);
-    gEXSetScissor(gfx++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, 0, SCREEN_HEIGHT);
-    gEXSetRectAlign(gfx++, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gEXSetScissor(gfx++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -SCREEN_WIDTH * 2, 0, SCREEN_WIDTH * 2, SCREEN_HEIGHT);
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_NONE, -SCREEN_WIDTH * 2 * 4, 0, 0, 0);
     gfx->words.w0 = left_w0;
     gfx->words.w1 = left_w1;
     gfx++;
-    gEXSetRectAlign(gfx++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_RIGHT, 0, 0, -SCREEN_WIDTH * 4, 0);
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_CENTER, 0, 0, SCREEN_WIDTH * 2 * 4, 0);
     gfx->words.w0 = right_w0;
     gfx->words.w1 = w1;
     gfx++;
