@@ -831,6 +831,10 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   platform part of its picture (a map, background.c's zoom_to_fill), his 3D standing on it. Zoomed alone, the map
 //   slid the platform down from under him and he hovered over a gap; 2.0, where his tallest pose (arms up, as he
 //   cheers an event on) reaches the window's top.
+// - 0x4F and 0x50, a board's ending (0x4F Western, Space and Pirate Land's, 0x50 Mystery, Horror and Bowser Land's):
+//   Bowser, his Koopa and the winner before the board's places (the Bank, the treasure cave, the space domes), the
+//   ground they stand on part of its picture (a map). Zoomed alone, the map slid the ground down from under them and
+//   they hovered over it (#406); 2.0, as a Bowser Space. Their text boxes are the HUD's, drawn at 4:3 and not zoomed.
 typedef struct {
     u8 overlay;
     f32 widest;
@@ -920,7 +924,8 @@ static Gfx toad_box_floor_lists[4][1024];
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
     { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x53, 2.0f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x4F, 2.0f },
+    { 0x50, 2.0f },  { 0x53, 2.0f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
