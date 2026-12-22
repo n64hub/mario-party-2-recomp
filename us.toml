@@ -662,6 +662,28 @@ func = "func_80105AB8_3D7FD8_TitleScreenAndIntro"
 before_vram = 0x801096C8
 text = "{ void widescreen_theater_wing(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; widescreen_theater_wing(rdram, ctx); uint64_t x = ctx->r2; *ctx = saved; ctx->r5 = (int32_t)x; }"
 
+# The ending's curtain call's spotlights over their players in a wide window (patches/widescreen.c,
+# widescreen_curtain_call_mask). func_80106A04_3D4254_name_61 cuts a light into the mask: its horizontal scale in f2,
+# divided by as much as the window is wider than 4:3 (the engine's mp_picture_widening, 1 at 4:3) before the step
+# through the light's texels (1 over it, f12) and its half width are worked out from it, and its x in f0, moved toward
+# the screen's middle (160) by as much, before its left and right edges are. The game's light state in memory is kept.
+[[patches.hook]]
+func = "func_80106A04_3D4254_name_61"
+before_vram = 0x80106A2C
+text = "{ float mp_picture_widening(void); ctx->f2.fl /= mp_picture_widening(); }"
+
+[[patches.hook]]
+func = "func_80106A04_3D4254_name_61"
+before_vram = 0x80106A94
+text = "{ float mp_picture_widening(void); ctx->f0.fl = 160.0f + (ctx->f0.fl - 160.0f) / mp_picture_widening(); }"
+
+# The mask's call, once func_8010652C_3D3D7C_name_61 has written it at v1, drawn stretched over the window
+# (widescreen_curtain_call_mask). The game's registers are kept.
+[[patches.hook]]
+func = "func_8010652C_3D3D7C_name_61"
+before_vram = 0x801066A4
+text = "{ void widescreen_curtain_call_mask(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r3; widescreen_curtain_call_mask(rdram, ctx); *ctx = saved; }"
+
 # Shy Guy Says' near clouds and rainbow widened to a wide window's edges (patches/widescreen.c,
 # widescreen_shy_guy_clouds): each half of the picture as func_80105E50_249760_ShyGuySays has made it and placed it
 # (func_80029714_2A314), the model in s3. The game's registers are kept around each call.

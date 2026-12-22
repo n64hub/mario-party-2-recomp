@@ -47,7 +47,9 @@
 //
 // A picture the game draws as rectangles across the screen RT64 stretches over the window by itself. Where its art
 // stops short of the screen's sides, hidden at 4:3 by what the game draws over its ends, it is drawn from its art's
-// ends instead: Look Away's rainbow (widescreen_look_away_rainbow).
+// ends instead: Look Away's rainbow (widescreen_look_away_rainbow). Where what it cuts out of such a picture has to stay
+// over the 3D, the cut is brought in by as much as the picture is stretched: the ending's curtain call's spotlights
+// (widescreen_curtain_call_mask).
 
 #include "patches.h"
 
@@ -2253,6 +2255,41 @@ s32 widescreen_theater_wing(s32 x) {
     at.bits = x;
     at.x *= theater_widened();
     return at.bits;
+}
+
+// The ending's curtain call (overlay 0x61) lights the players in the dark with spotlights: a mask of 320x240 the game
+// fills dark and cuts each light into (func_80106A04_3D4254_name_61, at the x the player's place on the stage projects
+// to), drawn over the scene as 40 strips 320 wide (func_8010652C_3D3D7C_name_61's list). Strips reaching the scissor's
+// right edge RT64 stretches over the window by itself, while the 3D is widened beside 4:3 unstretched, so in a wide
+// window each light stood out from its player by as much as the window is wider than 4:3, Toad's on the right curtain,
+// and those walking on and off were overtaken (#405). The mask is drawn stretched on purpose (G_EX_ASPECT_STRETCH, which
+// a build whose RT64 doesn't stretch a rectangle by itself, the web's, draws the same), and us.toml's hook in
+// func_80106A04_3D4254_name_61 brings each light's x toward the screen's middle and its width in by as much, so the
+// stretch puts it back over its player at its own width, a player on a curtain past 4:3 lit too. In a window no wider
+// than 4:3 the game's list is left as it is.
+#define CURTAIN_CALL_COMMANDS 5
+static Gfx curtain_call_lists[FRAMES][CURTAIN_CALL_COMMANDS];
+
+// The mask's call, from us.toml's hook once func_8010652C_3D3D7C_name_61 has written it at cmd in the frame's list:
+// cmd calls this frame's list instead, gEXEnable, gEXSetRectAspect (stretch), the game's call, gEXSetRectAspect (back to
+// RT64's own) and gSPEndDisplayList.
+void widescreen_curtain_call_mask(Gfx* cmd) {
+    Gfx* list;
+    Gfx* gfx;
+
+    if (mp_aspect_ratio() <= 4.0f / 3.0f) {
+        return;
+    }
+    list = curtain_call_lists[D_800FFFD6_100BD6 & (FRAMES - 1)];
+    gfx = list;
+    gEXEnable(gfx++);
+    gEXSetRectAspect(gfx++, G_EX_ASPECT_STRETCH);
+    gfx->words.w0 = cmd->words.w0;
+    gfx->words.w1 = cmd->words.w1;
+    gfx++;
+    gEXSetRectAspect(gfx++, G_EX_ASPECT_AUTO);
+    gSPEndDisplayList(gfx++);
+    gSPDisplayList(cmd, list);
 }
 
 // Shy Guy Says' near clouds and the rainbow Shy Guy stands on (func_80105E50_249760_ShyGuySays: files 0x410028 and
