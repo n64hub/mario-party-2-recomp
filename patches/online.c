@@ -1,5 +1,6 @@
 #include "patches.h"
 #include "../lib/mario-party-engine/patches/room_page.h"
+#include "engine_names.h"
 #include "online_art.h"
 
 // Online in Mario Land (overlay 0x5B), Mario Party 2's own mode menu, where Toad's sign has the boards, Mini-Game Land,
@@ -63,11 +64,13 @@ void func_8001A91C_1B51C(u16 sprite, f32 x, f32 y); // scale
 void func_8001A96C_1B56C(u16 sprite, u8 r, u8 g, u8 b);
 void func_8001AC44_1B844(u16 sprite); // kill
 
+void func_80082488_83088(s16 group, s16 member, u16 alpha);
+
 // The game's message windows.
 s16 func_800888A8_894A8(s16 x, s16 y, s16 w, s16 h, s32 unused, u16 flags);
 void func_80089A7C_8A67C(s16 window, s16 priority);
 void func_80089CAC_8A8AC(s16 window, s32 colour, s32 r, s32 g, u8 b);
-void func_8008AD44_8B944(s16 window);                                    // clears the text
+u8* func_8008B3BC_8BFBC(s16 window);                                     // its text's picture, 4 bits a texel
 void func_8008AD94_8B994(s16 window, s32 c, s32 colour, s16 x, s32 y);   // draws one character
 void func_8008CCA8_8D8A8(s16 window);                                    // closes it
 
@@ -144,7 +147,7 @@ const char* online_words(void) {
 // ---- the sign ----
 
 // The cloud, from where the sign's model is (its spots are 60 lower, less the 80 their table is off by).
-#define CLOUD_X 91
+#define CLOUD_X 94
 #define CLOUD_Y 50
 // The globe on it, from its middle.
 #define GLOBE_Y 1
@@ -337,27 +340,30 @@ void online_sign_end(void) {
 
 // ---- the pages ----
 
-// The text window: as wide as fits the game's title-safe screen, as high as the page.
-#define PAGE_W 272
-#define TEXT_W (PAGE_W - 8)
+// A page is a window of the game's with only its text's picture shown, which the page's bubble is drawn into, under the
+// text: Toad's own bubble in Mario Land, as large as the page. (The game draws Toad's from pictures of one size.)
+#define PAGE_W 272 // a multiple of 16, as the text's picture is
+#define PAD_X 12
+#define PAD_Y 9
+#define TEXT_W (PAGE_W - 2 * PAD_X)
 #define ROW 12
-#define MARGIN 4
 #define INDENT 22
 #define ROWS_MAX 16
 #define LETTER_W 12
 #define PAGE_PRIORITY 0x100
-// The window's colours (its palette's entries less one, as func_8008AD94 takes them), and one of ours.
-#define SHADOW 0
-#define GREY 2
-#define GREEN 4
-#define CYAN 5
-#define YELLOW 6
-#define WHITE 7
+#define TOAD_TOP 156 // where Toad's cap begins: a page that fits over it leaves him in sight
+#define BUBBLE_ALPHA 0xF4
+#define BUBBLE_ROUND 14
+#define BUBBLE_EDGE 5
 #define FONT_DOWN 0xFF // a triangle
+
+// The page's colours, by their place in the window's palette less one, as func_8008AD94 takes them.
+enum { SHADOW, FILL, EDGE, INK, TITLE, HELP, PICKED, GREY, COLOURS };
 
 static RoomPage page;
 static s16 window;
 static s32 window_rows;
+static s32 window_top;
 static s32 text_top;
 static s16 pointer_anim;
 static u16 pointer;
@@ -395,8 +401,8 @@ static s32 letter_width(s32 c) {
 }
 
 static void draw(s32 f, s32 colour, s32 x, s32 y) {
-    func_8008AD94_8B994(window, f, SHADOW, x + 1, y + 1);
-    func_8008AD94_8B994(window, f, colour, x, y);
+    func_8008AD94_8B994(window, f, SHADOW, PAD_X + x + 1, y + 1);
+    func_8008AD94_8B994(window, f, colour, PAD_X + x, y);
 }
 
 // How many of the text's letters go on a line `width` wide: up to the last space that fits, or as many as fit.
@@ -442,6 +448,73 @@ static s32 paragraph(const char* text, s32 colour, s32 left, s32 row, s32 rows) 
     return taken;
 }
 
+static s32 window_height(s32 rows) {
+    return rows * ROW + 2 * PAD_Y;
+}
+
+// How far in a box with corners `round` texels round begins, `y` rows from its top or bottom.
+static s32 corner(s32 round, s32 y) {
+    s32 up = 2 * (round - y) - 1;
+    s32 in = 0;
+
+    if (y >= round) {
+        return 0;
+    }
+    while ((2 * (round - in) - 1) * (2 * (round - in) - 1) + up * up > 4 * round * round) {
+        in++;
+    }
+    return in;
+}
+
+// The bubble alone, over what the window showed.
+static void draw_bubble(void) {
+    u8* texels = func_8008B3BC_8BFBC(window);
+    s32 height = window_height(window_rows);
+    s32 x;
+    s32 y;
+
+    for (y = 0; y < height; y++) {
+        s32 from_end = y < height - 1 - y ? y : height - 1 - y;
+        s32 edge = corner(BUBBLE_ROUND, from_end);
+        s32 fill = from_end < BUBBLE_EDGE
+                       ? PAGE_W
+                       : BUBBLE_EDGE + corner(BUBBLE_ROUND - BUBBLE_EDGE, from_end - BUBBLE_EDGE);
+
+        for (x = 0; x < PAGE_W; x++) {
+            s32 in = x < PAGE_W - 1 - x ? x : PAGE_W - 1 - x;
+            s32 texel = in < edge ? 0 : in < fill ? EDGE + 1 : FILL + 1;
+
+            if (x & 1) {
+                texels[x >> 1] |= texel;
+            } else {
+                texels[x >> 1] = texel << 4;
+            }
+        }
+        texels += PAGE_W / 2;
+    }
+}
+
+static void window_open(s32 rows) {
+    static const u8 colours[COLOURS][3] = {
+        { 214, 200, 200 }, { 255, 240, 234 }, { 252, 166, 106 }, { 0, 0, 255 },
+        { 0, 152, 0 },     { 0, 128, 160 },   { 232, 0, 112 },    { 160, 152, 160 },
+    };
+    s32 height = window_height(rows);
+    s32 i;
+
+    window_rows = rows;
+    window_top = (height + 24 <= TOAD_TOP ? TOAD_TOP - height : 240 - height) / 2;
+    window = func_800888A8_894A8((320 - PAGE_W) / 2, window_top, PAGE_W, height, 0, 4 | 8); // just there, no frame
+    if (window < 0) {
+        return;
+    }
+    func_80089A7C_8A67C(window, PAGE_PRIORITY);
+    for (i = 0; i < COLOURS; i++) {
+        func_80089CAC_8A8AC(window, i, colours[i][0], colours[i][1], colours[i][2]);
+    }
+    func_80082488_83088(*(s16*)(WINDOW_TEXT_BOX(window) + 0x6C), 1, BUBBLE_ALPHA);
+}
+
 static void window_close(void) {
     if (window >= 0) {
         func_8008CCA8_8D8A8(window);
@@ -466,10 +539,10 @@ static void draw_entry(s32 row) {
         s32 f = font(page.entry[i]);
         s32 x = left + i * LETTER_W;
         if (i == page.entry_at) {
-            draw(FONT_DOWN, YELLOW, x, text_top + row * ROW - 2);
+            draw(FONT_DOWN, PICKED, x, text_top + row * ROW - 2);
         }
         if (f != 0) {
-            draw(f, i == page.entry_at ? YELLOW : WHITE, x + (LETTER_W - D_800CD888_CE488[f]) / 2, text_top + (row + 1) * ROW);
+            draw(f, i == page.entry_at ? PICKED : INK, x + (LETTER_W - D_800CD888_CE488[f]) / 2, text_top + (row + 1) * ROW);
         }
     }
 }
@@ -490,34 +563,30 @@ static void draw_page(void) {
     rows += 1 + (rows > 0) + below;
     if (rows != window_rows || window < 0) {
         window_close();
-        window = func_800888A8_894A8(0, 0, PAGE_W, rows * ROW + 2 * MARGIN + 4, 0, 2);
-        window_rows = rows;
+        window_open(rows);
         if (window < 0) {
             return;
         }
-        func_80089A7C_8A67C(window, PAGE_PRIORITY);
-        func_80089CAC_8A8AC(window, GREY, 150, 150, 160);
-    } else {
-        func_8008AD44_8B944(window);
     }
-    text_top = 2;
+    draw_bubble();
+    text_top = PAD_Y;
 
-    paragraph(page.title, GREEN, 0, 0, 1);
+    paragraph(page.title, TITLE, 0, 0, 1);
     row = 1;
     for (i = 0; i < page.line_count && row - 1 < room; i++) {
-        row += paragraph(page.lines[i], WHITE, 0, row, room - (row - 1));
+        row += paragraph(page.lines[i], INK, 0, row, room - (row - 1));
     }
     if (row > 1) {
         text_top += ROW / 2; // half the empty row above the choices, half below them
     }
     if (page.typing) {
         draw_entry(row);
-        paragraph(ENTRY_HELP, CYAN, 0, row + ENTRY_ROWS, 2);
+        paragraph(ENTRY_HELP, HELP, 0, row + ENTRY_ROWS, 2);
         return;
     }
     choices_row = row;
     for (i = 0; i < page.choice_count; i++) {
-        s32 colour = !page.choices[i].can ? GREY : i == choice ? YELLOW : WHITE;
+        s32 colour = !page.choices[i].can ? GREY : i == choice ? PICKED : INK;
         paragraph(page.choices[i].text, colour, INDENT, row + i, 1);
     }
 }
@@ -630,7 +699,6 @@ static s32 take_presses(void) {
 // starts the game over from its boot, so they never return from one.
 void online_pages(void) {
     s32 is;
-    s32 top;
     s32 changed = 1;
 
     window = -1;
@@ -656,8 +724,7 @@ void online_pages(void) {
             changed = 0;
         }
         if (window >= 0 && !page.typing && page.choice_count > 0 && is == ROOM_OPEN) {
-            top = (240 - (window_rows * ROW + 2 * MARGIN + 4)) / 2 + MARGIN + text_top;
-            espPosSet(pointer, (320 - PAGE_W) / 2 + MARGIN + 9, top + (choices_row + choice) * ROW + 6);
+            espPosSet(pointer, (320 - PAGE_W) / 2 + PAD_X + 9, window_top + text_top + (choices_row + choice) * ROW + 6);
             espDispOn(pointer);
         } else {
             espDispOff(pointer);

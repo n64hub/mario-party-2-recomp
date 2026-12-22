@@ -116,7 +116,7 @@ def earth():
         d.polygon([((lo + 180) * 4, (90 - la) * 4) for lo, la in ring], fill=255)
     mask = np.asarray(mask) > 127
     x, y = grid(TW, TH)
-    cx, cy, r = 32.0, 24.5, 18.5
+    cx, cy, r = 32.0, 24.0, 17.5
     c = np.zeros((TH * S, TW * S, 3))
     c[:] = np.array([8, 34, 132.0])
     c += (np.clip(1 - np.hypot(x - cx, y - cy) / 40, 0, 1) ** 1.5)[..., None] * np.array([30, 90, 120.0])
@@ -161,7 +161,11 @@ def earth():
     for (sx, sy), col in zip(spots, ((236, 44, 44), (255, 214, 40), (60, 220, 90))):
         d.ellipse([(sx - 2.5) * S, (sy - 2.5) * S, (sx + 2.5) * S, (sy + 2.5) * S], fill=(255, 255, 255))
         d.ellipse([(sx - 1.7) * S, (sy - 1.7) * S, (sx + 1.7) * S, (sy + 1.7) * S], fill=col)
-    px = down(np.asarray(im).astype(float), TW, TH)
+    # As the game's thoughts are: rounded, and gone into the cloud's white at the edge.
+    edge = (np.abs((x - TW / 2) / (TW / 2)) ** 3.5 + np.abs((y - TH / 2) / (TH / 2)) ** 3.5) ** (1 / 3.5)
+    fade = np.clip((0.98 - edge) / 0.14, 0, 1)
+    fade = (fade * fade * (3 - 2 * fade))[..., None]
+    px = down(np.asarray(im).astype(float) * fade + 255 * (1 - fade), TW, TH)
     return np.dstack([px, np.ones((TH, TW))])
 
 
