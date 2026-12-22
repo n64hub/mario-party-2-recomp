@@ -147,7 +147,9 @@ text = "{ float mp_hud_sprite_shift(uint8_t*); ctx->f4.fl += mp_hud_sprite_shift
 # Park (overlay 0x5D, its number at 0x800FA63C, in SprDisp's hook above) turns its view from one tree to the next with
 # the tree's apples, sprites that look alike, moving together: each is paired only with itself
 # (mp_hud_sprite_unpair_moved), since RT64 paired an apple with a look-alike that stood nearer its new place and slid it
-# some 20 pixels in the frames between from the wrong one.
+# some 20 pixels in the frames between from the wrong one. So is each player icon on the cloud signs that ask how many
+# will play (overlay 0x58), look-alike icons that slide in, settle and slide out with their signs: RT64 paired one
+# with the icon beside it, and it stood off its sign in the frames between (#400).
 [[patches.hook]]
 func = "PutSprite"
 before_vram = 0x80086290
