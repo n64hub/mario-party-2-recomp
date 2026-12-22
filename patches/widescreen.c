@@ -2327,6 +2327,40 @@ s32 widescreen_theater_wing(s32 x) {
     return at.bits;
 }
 
+// The ending's curtain call (overlay 0x61) is played on the same set (file 0xE0000), the first model of the stage's
+// object at 0x801074D0 (func_8010492C_3D217C_name_61), and a wide window showed it ending at 1.57 wide, black beside it.
+// It is widened as the opening's theater is (theater_widened), with what the game shows between its curtains: the
+// set's fifth model (file 0xE0001), the curtain it drops and raises (its second model, file 0xE0004, which the game
+// morphs toward its third and fourth, 0xE0005 and 0xE000E: func_80104C14_3D2464_name_61 and its kin), and the
+// pictures behind it, the painted story and the stars the cast is introduced in front of
+// (func_801053AC_3D2BFC_name_61), each a basic sprite at x 160 widened as the theater's pictures are.
+#define CURTAIN_CALL_STAGE 0x801074D0
+
+// From us.toml's hooks as the game has made and placed each part (it never writes their scales again): slots has a bit
+// for each model of the stage's object to widen, the first through the object's scale, which the object manager
+// copies onto it.
+void widescreen_curtain_call_stage(s32 slots) {
+    omObjData* stage = *(omObjData**)CURTAIN_CALL_STAGE;
+    f32 times = theater_widened();
+    s32 i;
+
+    if (slots & 1) {
+        stage->scale.x = times;
+    }
+    for (i = 1; i < 5; i++) {
+        if (slots & (1 << i)) {
+            D_800FC834_FD434[stage->model[i]].scale.x = times;
+        }
+    }
+}
+
+// A picture, from us.toml's hook as func_801053AC_3D2BFC_name_61 has made it: sprite[1] is its basic sprite.
+void widescreen_curtain_call_picture(s16* sprite) {
+    f32 times = theater_widened() * THEATER_PICTURE;
+
+    func_8001A91C_1B51C(sprite[1], (times < 1.0f) ? 1.0f : times, 1.0f);
+}
+
 // The ending's curtain call (overlay 0x61) lights the players in the dark with spotlights: a mask of 320x240 the game
 // fills dark and cuts each light into (func_80106A04_3D4254_name_61, at the x the player's place on the stage projects
 // to), drawn over the scene as 40 strips 320 wide (func_8010652C_3D3D7C_name_61's list). Strips reaching the scissor's
