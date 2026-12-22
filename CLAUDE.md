@@ -113,7 +113,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 them (Day at the Races' lawn) has the model's edge vertices moved out, their texture repeated on, its art kept as drawn,
 or, where the ground is one flat colour at that edge (Mecha-Marathon's far grass), the frame cleared to that colour.
 Places in a scene's data past 4:3's sides where the game turns characters back or hides them (the opening's parade,
-Bombs Away's Bloopers, where Honeycomb Havoc's swarm leaves the player it caught) are moved out by as far as the window reaches past 4:3 at their depth.
+Bombs Away's Bloopers, where Honeycomb Havoc's swarm leaves the player it caught, where the ending credits' characters
+come in and leave) are moved out by as far as the window reaches past 4:3 at their depth.
 - **Saves.** EEPROM, 4 Kbit. `main.cpp` declares `SaveType::Eep4k`; the runtime keeps it in `saves/`.
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
