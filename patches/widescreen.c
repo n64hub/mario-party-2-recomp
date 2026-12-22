@@ -1252,7 +1252,8 @@ void widescreen_overlay(s32 overlay) {
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
 // board_back_stage_widened, which moves the scene's widest out with them): a sea with nothing standing at its edges,
 // which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, but for the
-// opening's theater (widescreen_theater_stage), whose curtains end in a plain colour and hide what is widened.
+// opening's theater (widescreen_theater_stage) and the ending's curtain call on the same set
+// (widescreen_curtain_call_stage), whose curtains end in a plain colour and hide what is widened.
 
 // The model instances (0xC0 bytes each), their place at 0x1C, their turn at 0x28 and their scale at 0x34, which the object manager copies an object's onto only for
 // its first model, and the model's data at 0x64.
@@ -2279,7 +2280,8 @@ f32 widescreen_credits_end(f32 x) {
 // much. The painted backdrop between them is a sprite, each picture of the story a sprite group made anew, 236 wide
 // about the middle with the curtains' inner edges 221 apart at 4:3, so it is widened by as much less, to meet them with
 // a little to spare under them, and no slit of black opens beside it. Past 16:9 the set keeps that width, black beside
-// it, so the painting is stretched by no more than 10%.
+// it, so the painting is stretched by no more than 10%. The ending's curtain call, on the same set, is widened by the
+// same measure (widescreen_curtain_call_stage, below).
 #define THEATER_WIDEST 1.55f
 #define THEATER_MOST (16.0f / 9.0f / THEATER_WIDEST)
 #define THEATER_PICTURE (226.0f / 236.0f)
@@ -2325,6 +2327,40 @@ s32 widescreen_theater_wing(s32 x) {
     at.bits = x;
     at.x *= theater_widened();
     return at.bits;
+}
+
+// The ending's curtain call (overlay 0x61) is played on the same set (file 0xE0000), the first model of the stage's
+// object at 0x801074D0 (func_8010492C_3D217C_name_61), and a wide window showed it ending at 1.57 wide, black beside it.
+// It is widened as the opening's theater is (theater_widened), with what the game shows between its curtains: the
+// set's fifth model (file 0xE0001), the curtain it drops and raises (its second model, file 0xE0004, which the game
+// morphs toward its third and fourth, 0xE0005 and 0xE000E: func_80104C14_3D2464_name_61 and its kin), and the
+// pictures behind it, the painted story and the stars the cast is introduced in front of
+// (func_801053AC_3D2BFC_name_61), each a basic sprite at x 160 widened as the theater's pictures are.
+#define CURTAIN_CALL_STAGE 0x801074D0
+
+// From us.toml's hooks as the game has made and placed each part (it never writes their scales again): slots has a bit
+// for each model of the stage's object to widen, the first through the object's scale, which the object manager
+// copies onto it.
+void widescreen_curtain_call_stage(s32 slots) {
+    omObjData* stage = *(omObjData**)CURTAIN_CALL_STAGE;
+    f32 times = theater_widened();
+    s32 i;
+
+    if (slots & 1) {
+        stage->scale.x = times;
+    }
+    for (i = 1; i < 5; i++) {
+        if (slots & (1 << i)) {
+            D_800FC834_FD434[stage->model[i]].scale.x = times;
+        }
+    }
+}
+
+// A picture, from us.toml's hook as func_801053AC_3D2BFC_name_61 has made it: sprite[1] is its basic sprite.
+void widescreen_curtain_call_picture(s16* sprite) {
+    f32 times = theater_widened() * THEATER_PICTURE;
+
+    func_8001A91C_1B51C(sprite[1], (times < 1.0f) ? 1.0f : times, 1.0f);
 }
 
 // The ending's curtain call (overlay 0x61) lights the players in the dark with spotlights: a mask of 320x240 the game
