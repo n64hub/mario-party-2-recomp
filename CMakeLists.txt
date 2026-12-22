@@ -300,6 +300,7 @@ if (NOT EMSCRIPTEN)
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/upnp.cpp
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/engine_native.cpp
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/menu.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/relaunch.cpp
     )
     target_include_directories(MarioParty2Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay)
     if (WIN32)
