@@ -2273,34 +2273,98 @@ f32 widescreen_credits_end(f32 x) {
 }
 
 // The opening's theater, where Toad tells the story (func_80105AB8_3D7FD8_TitleScreenAndIntro), widened to a wide
-// window's edges up to 16:9. Its set, the red curtains, the pink borders above and below them and the floor's front
-// (file 0xE0000, built about the middle), ends at 1.57 wide at the curtains' outer edges, and the characters waiting in
-// the wings showed past it. The camera never moves, so the set is made as wide as the window and no wider (not
+// window's edges. Its set, the red curtains, the pink borders above and below them and the floor's front (file 0xE0000,
+// built about the middle), ends at 1.57 wide at the curtains' outer edges, and the characters waiting in the wings
+// showed past it. The camera never moves, so up to 16:9 the set is made as wide as the window (not
 // board_back_stage_widened's spare): the curtains, wider, hide more of the wings, and their inner edges move out by as
 // much. The painted backdrop between them is a sprite, each picture of the story a sprite group made anew, 236 wide
 // about the middle with the curtains' inner edges 221 apart at 4:3, so it is widened by as much less, to meet them with
-// a little to spare under them, and no slit of black opens beside it. Past 16:9 the set keeps that width, black beside
-// it, so the painting is stretched by no more than 10%. The ending's curtain call, on the same set, is widened by the
-// same measure (widescreen_curtain_call_stage, below).
+// a little to spare under them, and no slit of black opens beside it. Past 16:9 the curtains' inner edges and the
+// pictures keep 16:9's width, so a painting is stretched by no more than 10%, and the set's outer ends go on instead
+// (theater_set_out): the curtains and the borders grow toward the window's sides, their patterns going on as they are.
+// The ending's curtain call, on the same set, is widened by the same measure (widescreen_curtain_call_stage, below).
 #define THEATER_WIDEST 1.55f
 #define THEATER_MOST (16.0f / 9.0f / THEATER_WIDEST)
 #define THEATER_PICTURE (226.0f / 236.0f)
 
-static f32 theater_widened(void) {
+// The set's 57 vertices (the model's data as Day at the Races' lawn's, below: the pointer at 0x40, 0x3C at 0x14) are
+// the floor, its front, the borders and the two curtains, which end at x -566 and 566 (567 for a few), their inner edges
+// at 333. Each vertex at an end is moved out 1200, its texture coordinate s on at its quad's rate (from the vertex across
+// the quad from it, its partner here), so the curtains' folds, the borders' circles and the floor's boards repeat across
+// what the set gains: it ends past the window's sides in a window up to 4.8 times as wide as it is tall (32:9 is 3.6).
+// The moves are made only where the vertices are as the game loads them; a window no wider than 4:3 never shows them.
+#define THEATER_SET_VERTICES 0x3C
+#define THEATER_SET_END 566
+#define THEATER_SET_OUT 1200
+// How far past THEATER_WIDEST the set's ends now reach.
+#define THEATER_REACH ((f32)(THEATER_SET_END + THEATER_SET_OUT) / THEATER_SET_END)
+
+static const u8 theater_set_ends[][2] = {
+    { 0, 3 }, { 1, 2 }, { 2, 1 }, { 3, 0 },                // the floor's front
+    { 8, 11 }, { 9, 10 }, { 12, 13 }, { 13, 12 },           // the floor, round the trapdoor and whole
+    { 17, 14 }, { 18, 40 }, { 37, 38 }, { 38, 37 },
+    { 25, 28 }, { 26, 27 }, { 27, 26 }, { 28, 25 },         // the top border
+    { 33, 36 }, { 34, 35 }, { 35, 34 }, { 36, 33 },         // the strip under it
+    { 29, 32 }, { 30, 31 }, { 31, 30 }, { 32, 29 },         // the bottom border
+    { 42, 41 }, { 43, 44 }, { 46, 45 }, { 47, 48 },         // the left curtain and its fringe
+    { 50, 49 }, { 51, 52 }, { 54, 53 }, { 55, 56 },         // the right curtain and its fringe
+};
+
+#define THEATER_SET_ENDS (sizeof(theater_set_ends) / sizeof(theater_set_ends[0]))
+
+static void theater_set_out(s16 model) {
+    u8* data = D_800FC834_FD434[model].data;
+    ModelVtx* vertices;
+    s16 s[THEATER_SET_ENDS];
+    u32 i;
+
+    if ((data == NULL) || (*(u16*)(data + 0x14) != THEATER_SET_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < THEATER_SET_ENDS; i++) {
+        ModelVtx* v = &vertices[theater_set_ends[i][0]];
+        ModelVtx* partner = &vertices[theater_set_ends[i][1]];
+        s32 x = v->ob[0];
+        s32 out = (x < 0) ? -THEATER_SET_OUT : THEATER_SET_OUT;
+        s32 across = x - partner->ob[0];
+        s32 end = (x < 0) ? -x : x;
+
+        // Not the set as the game loads it (moved out already, say).
+        if ((end < THEATER_SET_END) || (end > THEATER_SET_END + 1) || (across == 0)) {
+            return;
+        }
+        s[i] = v->tc[0] + (v->tc[0] - partner->tc[0]) * out / across;
+    }
+    for (i = 0; i < THEATER_SET_ENDS; i++) {
+        ModelVtx* v = &vertices[theater_set_ends[i][0]];
+
+        v->ob[0] += (v->ob[0] < 0) ? -THEATER_SET_OUT : THEATER_SET_OUT;
+        v->tc[0] = s[i];
+    }
+}
+
+// How many times the window is wider than the set is built, 1 at the least, and the inner parts' widening: that, up to
+// 16:9's.
+static f32 theater_window(void) {
     f32 times = play_aspect_ratio() / THEATER_WIDEST;
 
-    if (times < 1.0f) {
-        times = 1.0f;
-    }
+    return (times < 1.0f) ? 1.0f : times;
+}
+
+static f32 theater_widened(void) {
+    f32 times = theater_window();
+
     if (times > THEATER_MOST) {
         times = THEATER_MOST;
     }
-    board_back_scene_widest(THEATER_WIDEST * times);
+    board_back_scene_widest(THEATER_WIDEST * THEATER_REACH * times);
     return times;
 }
 
 // The set, from us.toml's hook as the theater is made: the game never writes its model's scale again.
 void widescreen_theater_stage(s16 model) {
+    theater_set_out(model);
     D_800FC834_FD434[model].scale.x = theater_widened();
 }
 
@@ -2317,7 +2381,7 @@ void widescreen_theater_picture(s32* picture, s32 x, s32 y) {
 
 // The Koopa who comes on as Bowser attacks waits in front of the curtains, out past 4:3 at x -650, and a wide window
 // showed him standing there before he walked on: from us.toml's hook as the theater places him, the x (a float's bits)
-// is moved out by as much as the set, past the window's edge.
+// is moved out by as much as the window is wider than the set is built, past the window's edge.
 s32 widescreen_theater_wing(s32 x) {
     union {
         s32 bits;
@@ -2325,7 +2389,7 @@ s32 widescreen_theater_wing(s32 x) {
     } at;
 
     at.bits = x;
-    at.x *= theater_widened();
+    at.x *= theater_window();
     return at.bits;
 }
 
@@ -2347,6 +2411,7 @@ void widescreen_curtain_call_stage(s32 slots) {
     s32 i;
 
     if (slots & 1) {
+        theater_set_out(stage->model[0]);
         stage->scale.x = times;
     }
     for (i = 1; i < 5; i++) {
