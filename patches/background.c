@@ -19,7 +19,7 @@
 // the heap (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there.
 // func_8005154C_5214C took back the tiles the threads had finished by the time it ran, which this PC's speed decided;
 // here it takes back every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same
-// every frame on any PC.
+// every frame on any PC, and once more after the frame's tiles are sent, so each one is decompressed before it is drawn.
 //
 // The game keeps the board's camera where a 320x240 picture stays on the map (func_80050E98_51A98, which every board's
 // camera goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black
@@ -538,6 +538,11 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     saved = func_8007C058_7CC58(0, 0, 0);
     func_80051A74_52674();
     func_8007C094_7CC94(saved);
+    // @recomp The tiles just sent taken back too, each one decompressed before the list that draws it is built. The
+    // game drew a tile in the frame it sent it, from its slot's pixels as they were when RT64 read them: one not
+    // decompressed by then drew the tile its slot held before, for a frame (Mario Party 3's loader, which has this
+    // order too, had tiles still decompressing at the list in 29 of 80 frames that sent some, in Mario Party Trinity).
+    func_8005154C_5214C();
 
     // @recomp In a list of the tiles' own, black behind them, to the window's edges.
     gfx = board_back_begin(game_gfx);
