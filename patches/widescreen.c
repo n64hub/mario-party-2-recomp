@@ -2199,6 +2199,76 @@ void widescreen_honeycomb_line(void) {
     }
 }
 
+// The ending's credits (overlay 0x72): the characters that float across behind the names, one after another
+// (func_80102F10_415EA0_Credits, from a table in the overlay's data, 0x80104EDC), each made at x 650 times the map's
+// scale (func_80051810_52410) plus a few from its entry, held there 3 frames at y 0, then floated left and up for 270
+// frames to -650 less a few, and taken away there. Both are past 4:3's sides at the characters' depth (z 11000 times
+// the scale), so a TV never showed either; a 16:9 window showed each character pop in inside its right edge, low for
+// its 3 frames at y 0 and then at its floating height, and vanish inside its left edge with part of it still showing.
+// us.toml's hooks give these the start and the end as the game reads them, and each moves out by as much more as the
+// window shows at its place, so the character comes in and leaves as far past the window's sides as past 4:3's, its
+// first 3 frames out of sight. It still crosses in 270 frames, so the names and the music keep their time; it floats
+// as much faster as its way is longer. Where the window shows to is worked out from the scene's camera (camera 0, the
+// frame's view and projection, the game's own at 4:3, since the window's wider picture is the renderer's): the x at
+// which a point at that height and depth is at the window's side, less the x at which it is at 4:3's.
+#define CREDITS_DEPTH 11000.0f
+#define CREDITS_START_HEIGHT 0.0f
+#define CREDITS_END_HEIGHT 300.0f
+
+f32 func_80051810_52410(void);
+
+// The x at which camera 0 shows a point at height y and depth z at ndc across (1 at 4:3's right side), in *x; 0 when
+// its matrices place none there. A point's clip coordinates are (x, y, z, 1) times the view and the projection; only
+// their x and w are needed, each a part that goes with x and a part that does not.
+static s32 credits_x_at(f32 ndc, f32 y, f32 z, f32* x) {
+    CameraMatrices* matrices = &D_800C9B80_CA780[0].matrices[D_800FFFD6_100BD6];
+    Mtx* view = &matrices->modelview;
+    f32 with_x[2] = { 0.0f, 0.0f };
+    f32 rest[2] = { 0.0f, 0.0f };
+    f32 per_x;
+    s32 out;
+    s32 k;
+
+    for (out = 0; out < 2; out++) {
+        for (k = 0; k < 4; k++) {
+            f32 projection = mtx_element(&matrices->projection, k * 4 + ((out == 0) ? 0 : 3));
+
+            with_x[out] += mtx_element(view, k) * projection;
+            rest[out] += (y * mtx_element(view, 4 + k) + z * mtx_element(view, 8 + k) + mtx_element(view, 12 + k)) *
+                         projection;
+        }
+    }
+    per_x = with_x[0] - ndc * with_x[1];
+    if ((per_x < 0.0001f) && (per_x > -0.0001f)) {
+        return 0;
+    }
+    *x = (ndc * rest[1] - rest[0]) / per_x;
+    return 1;
+}
+
+// How much further out than 4:3's side the window shows at a side (1 right, -1 left) at the credits characters'
+// height y: 0 at 4:3 or narrower, or when the camera says otherwise.
+static f32 credits_past(f32 side, f32 y) {
+    f32 wider = play_aspect_ratio() * 0.75f;
+    f32 scale = func_80051810_52410();
+    f32 window;
+    f32 past_4_3;
+
+    if ((wider <= 1.0f) || !credits_x_at(side * wider, y * scale, CREDITS_DEPTH * scale, &window) ||
+        !credits_x_at(side, y * scale, CREDITS_DEPTH * scale, &past_4_3)) {
+        return 0.0f;
+    }
+    return ((window - past_4_3) * side > 0.0f) ? (window - past_4_3) : 0.0f;
+}
+
+f32 widescreen_credits_start(f32 x) {
+    return x + credits_past(1.0f, CREDITS_START_HEIGHT);
+}
+
+f32 widescreen_credits_end(f32 x) {
+    return x + credits_past(-1.0f, CREDITS_END_HEIGHT);
+}
+
 // The opening's theater, where Toad tells the story (func_80105AB8_3D7FD8_TitleScreenAndIntro), widened to a wide
 // window's edges up to 16:9. Its set, the red curtains, the pink borders above and below them and the floor's front
 // (file 0xE0000, built about the middle), ends at 1.57 wide at the curtains' outer edges, and the characters waiting in
