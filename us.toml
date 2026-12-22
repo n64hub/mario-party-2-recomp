@@ -125,7 +125,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800849D4
-text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; if (rects && ((int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C) == 0x5D)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_hud_sprite_behind(uint8_t*, int32_t); void widescreen_scene_piece(uint8_t*, recomp_context*); recomp_context piece = *ctx; piece.r4 = (gpr)(int32_t)MEM_W(0x24, s); widescreen_scene_piece(rdram, &piece); mp_hud_sprite_behind(rdram, (((uint32_t)MEM_W(0x24, s) & 0x4000) != 0) || (piece.r2 != 0)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
+text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; int32_t overlay = (int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C); if (rects && ((overlay == 0x5D) || (overlay == 0x58))) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_hud_sprite_behind(uint8_t*, int32_t); void widescreen_scene_piece(uint8_t*, recomp_context*); recomp_context piece = *ctx; piece.r4 = (gpr)(int32_t)MEM_W(0x24, s); widescreen_scene_piece(rdram, &piece); mp_hud_sprite_behind(rdram, (((uint32_t)MEM_W(0x24, s) & 0x4000) != 0) || (piece.r2 != 0)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
 
 [[patches.hook]]
 func = "SprDisp"
@@ -147,11 +147,35 @@ text = "{ float mp_hud_sprite_shift(uint8_t*); ctx->f4.fl += mp_hud_sprite_shift
 # Park (overlay 0x5D, its number at 0x800FA63C, in SprDisp's hook above) turns its view from one tree to the next with
 # the tree's apples, sprites that look alike, moving together: each is paired only with itself
 # (mp_hud_sprite_unpair_moved), since RT64 paired an apple with a look-alike that stood nearer its new place and slid it
-# some 20 pixels in the frames between from the wrong one.
+# some 20 pixels in the frames between from the wrong one. So is each player icon on the cloud signs that ask how many
+# will play (overlay 0x58), look-alike icons that slide in, settle and slide out with their signs: RT64 paired one
+# with the icon beside it, and it stood off its sign in the frames between (#400).
 [[patches.hook]]
 func = "PutSprite"
 before_vram = 0x80086290
 text = "{ void mp_hud_sprite_fraction(uint8_t*, float, float); mp_hud_sprite_fraction(rdram, ctx->f6.fl, ctx->f24.fl); }"
+
+# The cloud signs that ask how many will play (overlay 0x58) at their floats, not whole pixels, so PutSprite's hook
+# above glides them (src/game/sprite_fractions.cpp says why): each sign's cloud and its player icons are basic sprites
+# put each frame at its "cl_panel" part's place on the screen, the floats at 0x801137B0. func_801104FC_37BBFC_
+# MinigameParkSetup puts the cloud there (its index in s2) and func_80108BA8_3742A8_MinigameParkSetup the icons
+# (index in a0) 24 pixels lower, each with espPosSet(index, x, y) of their whole pixels; the hooks are before those
+# calls. espMain hands each basic sprite's place to its group with SprPosSet; its hook is just after that call (the
+# sprite's index in s2).
+[[patches.hook]]
+func = "func_801104FC_37BBFC_MinigameParkSetup"
+before_vram = 0x80110598
+text = "{ void mp2_sprite_fraction(uint8_t*, int32_t, gpr, float); mp2_sprite_fraction(rdram, (int32_t)(ctx->r18 & 0xFFFF), (gpr)(int32_t)0x801137B0, 0.0f); }"
+
+[[patches.hook]]
+func = "func_80108BA8_3742A8_MinigameParkSetup"
+before_vram = 0x80108BF0
+text = "{ void mp2_sprite_fraction(uint8_t*, int32_t, gpr, float); mp2_sprite_fraction(rdram, (int32_t)(ctx->r4 & 0xFFFF), (gpr)(int32_t)0x801137B0, 24.0f); }"
+
+[[patches.hook]]
+func = "espMain"
+before_vram = 0x8001A564
+text = "{ void mp2_sprite_fraction_apply(uint8_t*, int32_t); mp2_sprite_fraction_apply(rdram, (int32_t)ctx->r18); }"
 
 # Sky Pilots' strip of clouds between its two views, over the window (lib/mario-party-engine/src/hud.cpp says how,
 # mp_hud_bar_float): func_80107EAC_1B153C_SkyPilots makes it, ten basic sprites (0x24 bytes each, their table's address
