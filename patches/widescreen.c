@@ -1252,7 +1252,8 @@ void widescreen_overlay(s32 overlay) {
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
 // board_back_stage_widened, which moves the scene's widest out with them): a sea with nothing standing at its edges,
 // which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, but for the
-// opening's theater (widescreen_theater_stage), whose curtains end in a plain colour and hide what is widened.
+// opening's theater (widescreen_theater_stage) and the ending's curtain call on the same set
+// (widescreen_curtain_call_stage), whose curtains end in a plain colour and hide what is widened.
 
 // The model instances (0xC0 bytes each), their place at 0x1C, their turn at 0x28 and their scale at 0x34, which the object manager copies an object's onto only for
 // its first model, and the model's data at 0x64.
@@ -2279,7 +2280,8 @@ f32 widescreen_credits_end(f32 x) {
 // much. The painted backdrop between them is a sprite, each picture of the story a sprite group made anew, 236 wide
 // about the middle with the curtains' inner edges 221 apart at 4:3, so it is widened by as much less, to meet them with
 // a little to spare under them, and no slit of black opens beside it. Past 16:9 the set keeps that width, black beside
-// it, so the painting is stretched by no more than 10%.
+// it, so the painting is stretched by no more than 10%. The ending's curtain call, on the same set, is widened by the
+// same measure (widescreen_curtain_call_stage, below).
 #define THEATER_WIDEST 1.55f
 #define THEATER_MOST (16.0f / 9.0f / THEATER_WIDEST)
 #define THEATER_PICTURE (226.0f / 236.0f)
