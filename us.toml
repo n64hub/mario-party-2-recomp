@@ -153,6 +153,28 @@ func = "PutSprite"
 before_vram = 0x80086290
 text = "{ void mp_hud_sprite_fraction(uint8_t*, float, float); mp_hud_sprite_fraction(rdram, ctx->f6.fl, ctx->f24.fl); }"
 
+# The cloud signs that ask how many will play (overlay 0x58) at their floats, not whole pixels, so PutSprite's hook
+# above glides them (src/game/sprite_fractions.cpp says why): each sign's cloud and its player icons are basic sprites
+# put each frame at its "cl_panel" part's place on the screen, the floats at 0x801137B0. func_801104FC_37BBFC_
+# MinigameParkSetup puts the cloud there (its index in s2) and func_80108BA8_3742A8_MinigameParkSetup the icons
+# (index in a0) 24 pixels lower, each with espPosSet(index, x, y) of their whole pixels; the hooks are before those
+# calls. espMain hands each basic sprite's place to its group with SprPosSet; its hook is just after that call (the
+# sprite's index in s2).
+[[patches.hook]]
+func = "func_801104FC_37BBFC_MinigameParkSetup"
+before_vram = 0x80110598
+text = "{ void mp2_sprite_fraction(uint8_t*, int32_t, gpr, float); mp2_sprite_fraction(rdram, (int32_t)(ctx->r18 & 0xFFFF), (gpr)(int32_t)0x801137B0, 0.0f); }"
+
+[[patches.hook]]
+func = "func_80108BA8_3742A8_MinigameParkSetup"
+before_vram = 0x80108BF0
+text = "{ void mp2_sprite_fraction(uint8_t*, int32_t, gpr, float); mp2_sprite_fraction(rdram, (int32_t)(ctx->r4 & 0xFFFF), (gpr)(int32_t)0x801137B0, 24.0f); }"
+
+[[patches.hook]]
+func = "espMain"
+before_vram = 0x8001A564
+text = "{ void mp2_sprite_fraction_apply(uint8_t*, int32_t); mp2_sprite_fraction_apply(rdram, (int32_t)ctx->r18); }"
+
 # Sky Pilots' strip of clouds between its two views, over the window (lib/mario-party-engine/src/hud.cpp says how,
 # mp_hud_bar_float): func_80107EAC_1B153C_SkyPilots makes it, ten basic sprites (0x24 bytes each, their table's address
 # at 0x800F93FC) of one picture at y 0x78, from x 8 to 296, each one's index in turn in s0, and after them its finish
