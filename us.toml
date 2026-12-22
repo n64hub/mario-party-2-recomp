@@ -1156,3 +1156,14 @@ text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 
 func = "func_801088EC_24C1FC_ShyGuySays"
 before_vram = 0x80108980
 text = "{ float mp2_play_widening(void); ctx->r6 = (gpr)(int32_t)(int16_t)(int32_t)(160.0f + (ctx->f0.fl - 160.0f) * mp2_play_widening()); }"
+
+# Mario Land's warp pipe sliding out of the wall once a board is picked (overlay 0x5B): func_80107748_3843F8_name_5B
+# moves it for 36 frames, the frame in s1 (0 to 35), and puts its z at a start plus a step times s0, which it adds 1 to
+# only when s1 & 3 isn't 0: 27 steps in 36 frames, so the pipe, and the flap it pushes (its z the pipe's plus 10), held
+# still every fourth frame, a hitch at any rate and a plain stop between steps at a high one
+# (n64hub/mario-party-2-recomp#399). The hook is where s0 has been turned into the float the step is multiplied by
+# (f0), and gives it s1 * 27 / 35 instead: the same 0 at the first frame and 27 at the last, a constant speed between.
+[[patches.hook]]
+func = "func_80107748_3843F8_name_5B"
+before_vram = 0x80107870
+text = "ctx->f0.fl = (float)((int16_t)ctx->r17 * 27) / 35.0f;"
