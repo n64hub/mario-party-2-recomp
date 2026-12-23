@@ -257,6 +257,27 @@ func = "func_80102ED0_35D7E0_name_53"
 before_vram = 0x80103EA4
 text = "{ if (MEM_BU(0x4C, ctx->r18) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
 
+# The minigame roulettes, a board's (func_80049FFC_4ABFC) and Duel Mode's (overlay 0x4E: func_801099D4_331394_name_4E
+# for Randomly, which stops by itself, and func_8010ADE0_3327A0_name_4E for My Choice, which the player steps), are the
+# same list as the Bowser Space's above: the object in s2, its state at 0x4C (0 while the list slides in, 1 while it
+# spins, 2 once it has stopped), its row at 0x4D, the hand moved to the row at the function's end. At 60 Hz and above
+# the hand and the green bar were drawn between the rows, and halfway up the list as it wrapped from the last name to
+# the first. Told the row in state 2 too: a step and the button that stops the list can come in the same game frame.
+[[patches.hook]]
+func = "func_80049FFC_4ABFC"
+before_vram = 0x8004A8E8
+text = "{ if (MEM_BU(0x4C, ctx->r18) != 0) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
+[[patches.hook]]
+func = "func_801099D4_331394_name_4E"
+before_vram = 0x8010A224
+text = "{ if (MEM_BU(0x4C, ctx->r18) != 0) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
+[[patches.hook]]
+func = "func_8010ADE0_3327A0_name_4E"
+before_vram = 0x8010B464
+text = "{ if (MEM_BU(0x4C, ctx->r18) != 0) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
 # each covering the screen's whole width, through the display list's pointer at 0x800FDBCC, and returns at 0x8007AFD4.
