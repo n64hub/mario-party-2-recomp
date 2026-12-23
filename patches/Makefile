@@ -25,10 +25,10 @@ C_DEPS := $(C_OBJS:.o=.d) $(ENGINE_OBJS:.o=.d)
 $(TARGET): $(C_OBJS) $(ENGINE_OBJS) patches.ld syms.ld
 	$(LD) $(C_OBJS) $(ENGINE_OBJS) $(LDFLAGS) -o $@
 
-$(C_OBJS): %.o : %.c
+$(C_OBJS): %.o : %.c Makefile
 	$(CC) $(CFLAGS) $(CPPFLAGS) $< -MMD -MF $(@:.o=.d) -c -o $@
 
-$(ENGINE_OBJS): engine_%.o : $(ENGINE)/%.c
+$(ENGINE_OBJS): engine_%.o : $(ENGINE)/%.c Makefile
 	$(CC) $(CFLAGS) $(CPPFLAGS) $< -MMD -MF $(@:.o=.d) -c -o $@
 
 clean:
