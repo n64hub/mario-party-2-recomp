@@ -73,6 +73,12 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   `patches/frame_facts.c` (its header says what), and a board's tile loader takes back every tile it sent each frame
   (`patches/background.c`), so what the game does doesn't hang on how fast a PC ran it: what online play stands on.
   Online play's own changes are marked `ONLINE PLAY` where they go.
+- **Online in Mario Land.** With online play on, Mario Land's sign has a cloud of its own for it, whose pages (a room's
+  code, its players, ready, its settings) are the engine's (lib/mario-party-engine's `patches/room_page.h` and
+  `docs/netplay.md`), drawn by `patches/online.c`; `us.toml`'s hooks in overlay 0x5B put it there, and
+  `tools/online_art.py` draws its pictures. A match starts the game over from its boot in the same window
+  (`recomp::restart_game`): the game's memory goes back to the boot's, the patches' statics with it, but a C++ static in
+  `src/` stays as it is, so nothing the game reads may hang on one that a boot would have set.
 - **No 64DD.** The game asks whether one is attached by reading the PI's and the drive's registers directly
   (`func_800989C0_995C0`, libleo's check); `patches/leo.c` answers no, as a console without one does. `us.toml` stubs
   the 64DD's boot of a disk game, and
