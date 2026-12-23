@@ -97,6 +97,10 @@ std::vector<NoiseRange> noise_list() {
               "the ring's count, its oldest place and its write place D_800D8180/82/84, which the controller thread moves "
               "(to 0x800D8188: the check leaves out whole words)"),
         noise(0x800d8190, 0x800d81bc, -1, "the controller thread's auto-read state and the ring's lock D_800D81A0"),
+        // Rumble: the SI manager's thread counts each controller's rumble down every refresh, real time.
+        noise(0x800ed860, 0x800ed890, -1,
+              "D_800ED860, the 4 rumble states, counted down in real time (func_80088080_88C80); only the rumble code "
+              "(0x80088080 to 0x800885FC) reads them"),
         // Sound runs on the sound clock.
         noise(0x800d5770, 0x800d58f0, -1, "the sound driver's data (func_8000E0E4_ECE4 to func_8000FAD8_106D8)"),
         noise(0x800d58f0, 0x800d7bc0, -1,

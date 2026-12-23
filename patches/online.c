@@ -72,6 +72,7 @@ void func_80089A7C_8A67C(s16 window, s16 priority);
 void func_80089CAC_8A8AC(s16 window, s32 colour, s32 r, s32 g, u8 b);
 u8* func_8008B3BC_8BFBC(s16 window);                                     // its text's picture, 4 bits a texel
 void func_8008AD94_8B994(s16 window, s32 c, s32 colour, s16 x, s32 y);   // draws one character
+void func_8008B62C_8C22C(s16 window);                                    // readies that picture for a frame's drawing
 void func_8008CCA8_8D8A8(s16 window);                                    // closes it
 
 // ---- our pictures ----
@@ -466,13 +467,16 @@ static s32 corner(s32 round, s32 y) {
     return in;
 }
 
-// The bubble alone, over what the window showed.
+// The bubble alone, over what the window showed. (Of its text's picture the window has three, one for each frame under
+// way, and the first letter a frame draws copies the last one's over it, so that has to be done before this.)
 static void draw_bubble(void) {
-    u8* texels = func_8008B3BC_8BFBC(window);
+    u8* texels;
     s32 height = window_height(window_rows);
     s32 x;
     s32 y;
 
+    func_8008B62C_8C22C(window);
+    texels = func_8008B3BC_8BFBC(window);
     for (y = 0; y < height; y++) {
         s32 from_end = y < height - 1 - y ? y : height - 1 - y;
         s32 edge = corner(BUBBLE_ROUND, from_end);

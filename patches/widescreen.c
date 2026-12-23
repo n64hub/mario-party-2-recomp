@@ -192,6 +192,8 @@ void widescreen_lumberjacks_bank(s32 index) {
 }
 
 void mp_model_camera(s32 camera, Mtx* view, Mtx* projection);
+// Whether the camera last set up cut to another shot, asked with 1 (a picture behind it that moved on, cutting nothing).
+s32 mp_model_camera_backdrop(s32 panned);
 // Whether the minigame draws pictures as wide as the screen in front of its 3D (lib/mario-party-engine's src/hud.cpp):
 // held to 4:3 with their edges carried to the window's, not stretched across it.
 void recomp_hud_front_pictures(s32 on);
@@ -739,10 +741,15 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
         }
         view = CAMERA_VIEW_SPLIT;
     }
+    // @recomp A cut of the camera to another shot, neither its models nor its projection interpolated across it. A shot
+    // has its own field of view: with the models alone cut, the frame between at Bowl Over's cut from the pins to the
+    // bowler was drawn at the bowler's place and a zoom partway from the pins', the bowler smaller than in either shot.
+    mp_model_camera(index, &matrices->modelview, &matrices->projection);
+    if (mp_model_camera_backdrop(1)) {
+        camera_view_cut();
+    }
     camera_view_projection(gfx, index, viewport, camera->persp_norm, &matrices->projection, view);
     gSPMatrix((*gfx)++, (u32)&matrices->modelview + 0x80000000, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    // @recomp A cut of the camera to another shot, its models not interpolated across it.
-    mp_model_camera(index, &matrices->modelview, &matrices->projection);
 }
 
 // The pass RT64 draws in ended, and a new one started at the next thing drawn: RT64 starts one where the depth image
