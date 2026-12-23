@@ -319,7 +319,8 @@ void log_overlay(const uint8_t* rdram) {
 // For tests: np_test.py's emulated pads never press Start (a pause menu would end a run's play), and a minigame's
 // instructions begin it only on Start: with the other buttons they practise it, or go back, and a run's board never
 // went past its first minigame. MP2_NP_TEST_START lists overlays ("0x70", or several, "0x5f,0x70") on whose screens
-// every port taps Start: once the overlay has played 30 frames, for 4 frames in every 60, and nothing else. The tap
+// every port taps Start: once the overlay has played 30 frames, for 4 frames in every 60, and nothing else. One listed
+// with +A ("0x46+A") taps A too, half a second after each Start: the duel's screens to pick an enemy and a bet. The tap
 // replaces the readings the engine agreed on (patches/netplay.c), not this PC's own: those play an input delay later.
 // The overlay is the game's, the same on every copy the same frame, so every copy replaces alike. Unset, nothing.
 // test_start_buttons's word: set while a listed overlay runs, when patches/netplay.c replaces every port's agreed
@@ -327,7 +328,11 @@ void log_overlay(const uint8_t* rdram) {
 constexpr uint32_t TEST_ALONE = 0x80000000u;
 
 uint32_t test_start_buttons(const uint8_t* rdram) {
-    static std::vector<uint32_t> overlays;
+    struct Listed {
+        uint32_t overlay;
+        bool a;
+    };
+    static std::vector<Listed> overlays;
     static bool read = false;
     static uint32_t last = ~0u, played = 0;
     if (!read) {
@@ -339,7 +344,9 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
                 if (end == p) {
                     break;
                 }
-                overlays.push_back(uint32_t(v));
+                bool a = end[0] == '+' && end[1] == 'A';
+                overlays.push_back({uint32_t(v), a});
+                end += a ? 2 : 0;
                 p = (*end == ',') ? end + 1 : end;
             }
         }
@@ -350,10 +357,17 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
     uint32_t overlay = Mem{rdram}.w(OMOVL);
     played = (overlay == last) ? played + 1 : 0;
     last = overlay;
-    if (std::find(overlays.begin(), overlays.end(), overlay) == overlays.end()) {
+    auto listed = std::find_if(overlays.begin(), overlays.end(), [&](const Listed& l) { return l.overlay == overlay; });
+    if (listed == overlays.end()) {
         return 0;
     }
-    return TEST_ALONE | ((played >= 30 && played % 60 < 4) ? 0x1000u : 0u);  // START
+    uint32_t buttons = 0;
+    if (played >= 30 && played % 60 < 4) {
+        buttons = 0x1000u;  // START
+    } else if (listed->a && played >= 60 && played % 60 >= 30 && played % 60 < 34) {
+        buttons = 0x8000u;  // A
+    }
+    return TEST_ALONE | buttons;
 }
 
 }  // namespace

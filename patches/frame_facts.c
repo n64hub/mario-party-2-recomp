@@ -319,9 +319,45 @@ static s32 voice_new(s32 real, s32 id) {
     return v;
 }
 
+// The game's functions that start a sound or send the sound thread a message keep the real voice in their stack frames,
+// and leave it there. The next function on that stack may never write the word, and a process asleep in it then holds a
+// value that is this PC's own: online play's check read two PCs in step as apart until the function returned (Space
+// Land, a sound played right before a space's event). So in a match (the engine's prc_zero_dead_stack, on when
+// patches/netplay.c is in one) the stack those calls use is set to 0 as the patch is done with them, and no deeper than
+// they went, a process's stack being small: 0xE0 bytes for func_80014B30_15730, 0x28 for func_80014768_15368. Neither
+// may be inlined: their own frame is the stack they clear.
+extern u32 prc_zero_dead_stack;
+
+#define CLEAR_STACK_BELOW(name, size)                 \
+    static __attribute__((noinline)) void name(void) { \
+        volatile u32 below[(size) / 4];               \
+        u32 i;                                        \
+        for (i = 0; i < (size) / 4; i++) {            \
+            below[i] = 0;                             \
+        }                                             \
+    }
+CLEAR_STACK_BELOW(clear_below_start, 0xE0)
+CLEAR_STACK_BELOW(clear_below_message, 0x28)
+
+static s32 voice_start(s32 id, void* options) {
+    s32 v = voice_new(func_80014B30_15730(id, options), id);
+    if (prc_zero_dead_stack) {
+        clear_below_start();
+    }
+    return v;
+}
+
+// On every way out of a function that may send a message: the voice may have ended on one PC and not yet on another, and
+// only one of them then sends it.
+static void message_done(void) {
+    if (prc_zero_dead_stack) {
+        clear_below_message();
+    }
+}
+
 // @recomp The stand-in for the voice it got.
 RECOMP_PATCH s32 func_80014B14_15714(s32 id) {
-    return voice_new(func_80014B30_15730(id, NULL), id);
+    return voice_start(id, NULL);
 }
 
 // @recomp The stand-in for the voice it got. The options: flags, a word, and the player (Mario Party 3's
@@ -334,7 +370,7 @@ RECOMP_PATCH s32 func_8007975C_7A35C(s16 id, s16 player) {
     } options;
     options.flags = 0x200;
     options.player = player + 1;
-    return voice_new(func_80014B30_15730(id, &options), id);
+    return voice_start(id, &options);
 }
 
 // @recomp Whether the stand-in plays, from the facts. The game's gave the real voice's state; its callers only test it
@@ -351,6 +387,7 @@ static void voice_set(s32 v, s32 value, s32 offset, s32 size, s32 code_one, s32 
     u8* m = func_80014AFC_156FC();
     s32 r = real_voice(v), i;
     if (m == NULL || r == NO_VOICE) {
+        message_done();
         return;
     }
     if (r < 0) {
@@ -362,6 +399,7 @@ static void voice_set(s32 v, s32 value, s32 offset, s32 size, s32 code_one, s32 
             }
         }
         func_80014768_15368(0, code_all, value);
+        message_done();
         return;
     }
     if (size == 2) {
@@ -370,6 +408,7 @@ static void voice_set(s32 v, s32 value, s32 offset, s32 size, s32 code_one, s32 
         *(VOICE(m, r) + offset) = value;
     }
     func_80014768_15368(r, code_one, value);
+    message_done();
 }
 
 // @recomp Through the stand-in (the volume).
@@ -391,6 +430,7 @@ RECOMP_PATCH void func_80015868_16468(s32 v) {
         started[v] = NEVER;
     }
     if (m == NULL || r == NO_VOICE) {
+        message_done();
         return;
     }
     *(u8*)(m + 0x33) = 1;
@@ -406,4 +446,5 @@ RECOMP_PATCH void func_80015868_16468(s32 v) {
         VOICE_STATE(m, r) = 1;
     }
     *(u8*)(m + 0x33) = 0;
+    message_done();
 }
