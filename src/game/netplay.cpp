@@ -448,6 +448,32 @@ extern "C" void mp2_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
+// The room's natives (the engine's src/netplay/room_natives.cpp), for patches/online.c: Online is not on the sign.
+extern "C" void mp_room_on(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+extern "C" void mp_room_open(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+}
+extern "C" void mp_room_update(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+extern "C" void mp_room_version(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+extern "C" void mp_room_page(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+}
+extern "C" void mp_room_press(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+}
+
 // The engine's native (src/netplay/engine_native.cpp, not in the web build): the window's shape, with no match.
 extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;

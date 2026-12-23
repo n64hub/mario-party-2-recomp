@@ -1269,3 +1269,56 @@ text = "{ float mp2_play_widening(void); ctx->r6 = (gpr)(int32_t)(int16_t)(int32
 func = "func_80107748_3843F8_name_5B"
 before_vram = 0x80107870
 text = "ctx->f0.fl = (float)((int16_t)ctx->r17 * 27) / 35.0f;"
+
+# Online on Mario Land's sign (overlay 0x5B; patches/online.c, which says what the parts are). Its cloud hangs with the
+# sign, whose process (func_80105530) makes its other clouds, moves them after each time it has worked out where the sign
+# is (the point func_8010A8F4 leaves at sp + 0x50) and takes them down.
+[[patches.hook]]
+func = "func_80105530_3821E0_name_5B"
+before_vram = 0x80105728
+text = "{ void online_sign_make(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_sign_make(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80105530_3821E0_name_5B"
+before_vram = 0x80105874
+text = "{ void online_sign_at(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (gpr)(int32_t)(ctx->r29 + 0x50); online_sign_at(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80105530_3821E0_name_5B"
+before_vram = 0x80105A90
+text = "{ void online_sign_at(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (gpr)(int32_t)(ctx->r29 + 0x50); online_sign_at(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80105530_3821E0_name_5B"
+before_vram = 0x80105E7C
+text = "{ void online_sign_at(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (gpr)(int32_t)(ctx->r29 + 0x50); online_sign_at(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80105530_3821E0_name_5B"
+before_vram = 0x80105FE0
+text = "{ void online_sign_end(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_sign_end(rdram, ctx); *ctx = saved; }"
+
+# Toad's words for the spot the hand is on, which his box's process (func_801068C4) takes from a table by the spot (a1,
+# a message's number or a string's address), and his thought's picture, whose file func_80106D2C takes from another as it
+# makes the bubble and as the hand moves (there read in the call's delay slot, through v0): Online's are ours.
+[[patches.hook]]
+func = "func_801068C4_383574_name_5B"
+before_vram = 0x80106CD4
+text = "if ((int16_t)MEM_H(0, (gpr)(int32_t)0x801148A4) == 10) { void online_words(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_words(rdram, ctx); gpr words = ctx->r2; *ctx = saved; ctx->r5 = words; }"
+
+[[patches.hook]]
+func = "func_80106D2C_3839DC_name_5B"
+before_vram = 0x80106E60
+text = "if ((int16_t)MEM_H(0, (gpr)(int32_t)0x801148A4) == 10) { void online_thought(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_thought(rdram, ctx); gpr file = ctx->r2; *ctx = saved; ctx->r4 = (gpr)(int32_t)MEM_W(0, file); }"
+
+[[patches.hook]]
+func = "func_80106D2C_3839DC_name_5B"
+before_vram = 0x80107594
+text = "if ((int16_t)MEM_H(0, (gpr)(int32_t)0x801148A4) == 10) { void online_thought(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_thought(rdram, ctx); gpr file = ctx->r2; *ctx = saved; ctx->r2 = file; }"
+
+# Online chosen: Mario Land's loop (func_80102C88) has the sign leave, does what the spot is for if it is below 9, and
+# brings the sign back, from 0x80103828. The pages go before that.
+[[patches.hook]]
+func = "func_80102C88_37F938_name_5B"
+before_vram = 0x80103828
+text = "if ((int16_t)MEM_H(0, (gpr)(int32_t)0x801148A4) == 10) { void online_pages(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_pages(rdram, ctx); *ctx = saved; }"
