@@ -2,14 +2,14 @@
 # Makefile's CPPFLAGS; include/ stands in for what its split writes, M2CTX leaves out its INCLUDE_ASM) and linked into
 # patches.elf with lib/mario-party-engine's patches (engine_*.o here, which include this folder's patches.h and
 # engine_names.h), which N64Recomp recompiles with patches.toml (CMakeLists.txt's PatchesLib). CC is a clang with a MIPS
-# backend and LD ld.lld.
+# backend and LD ld.lld. -fno-builtin-*: a loop clang would make a call of a function the game does not have.
 TARGET = patches.elf
 
 CC      ?= clang
 LD      ?= ld.lld
 
 CFLAGS   := -target mips -mips2 -mabi=32 -O2 -G0 -mno-abicalls -mno-odd-spreg -mno-check-zero-division \
-			-fomit-frame-pointer -ffast-math -fno-unsafe-math-optimizations -fno-builtin-memset \
+			-fomit-frame-pointer -ffast-math -fno-unsafe-math-optimizations -fno-builtin-memset -fno-builtin-strlen \
 			-Wall -Wextra -Wno-incompatible-library-redeclaration -Wno-unused-parameter -Wno-unknown-pragmas \
 			-Wno-unused-variable -Wno-unused-but-set-variable -Wno-missing-braces -Wno-unsupported-floating-point-opt
 CPPFLAGS := -nostdinc -D_LANGUAGE_C -DLANGUAGE_C -DMIPS -D_MIPS_SZLONG=32 -DF3DEX_GBI_2 -DNDEBUG -DNON_MATCHING -DM2CTX \
