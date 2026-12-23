@@ -49,10 +49,9 @@ plays only from a board's own duel, and the survey's trip to one ends in a divis
 page builds a duel's shaders as it first draws them. A section the game moves past without drawing from it is recorded
 again alone with `--only`.
 
-A change to what a scene draws, in `patches/` or in the engine, can give the scene shaders the list lacks: record its
-section again in the same change, `tools/record_shaders.sh <build dir> <ROM> --add --only <section>` with a page built
-from it, which adds what the section lacks and keeps the rest. Lights Out's dark, drawn another way since v0.2.94, had
-three shaders no list held until its section was recorded again.
+A change to what a scene draws, in `patches/` or in the engine, can give the scene shaders the list lacks (Lights Out's
+dark, drawn another way since v0.2.94, had three). `tools/record_shaders.sh <build dir> <ROM> --add --only <section>`,
+with a page built from the change, adds what the section lacks and keeps the rest.
 
 ## The survey
 
