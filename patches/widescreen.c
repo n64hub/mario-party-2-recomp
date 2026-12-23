@@ -231,20 +231,27 @@ static s32 widened(Camera* camera) {
 #define SHELL_SHOCKED_MARGIN 24
 static s32 scene_margin = 0;
 // Whether the scene splits the screen at its middle into views side by side (widescreen_overlay): two, each a team's,
-// its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or four
-// quarters of 160x120, each a player's, Face Lift's (0x21) and Tipsy Tourney's (0x2C). What the game draws over the
-// line between them, Filet Relay's meter column, Dungeon Dash's chain, Face Lift's pipes and Tipsy Tourney's line of
-// stars, stays in the middle; Dungeon Dash's chain, sliding in to it, stays on its right view's edge (us.toml's
-// mp_hud_split_group). Dungeon Dash's right view draws no triangle of no area in its pass (the engine's
-// camera_view_split_right_bare), nor while it slides in from the screen's right side (SPLIT_BARE_SLIDING): with one, its
-// Thwomps were hollow blocks with a round hole through each, textured in turn with stone, fire and dark specks of pink,
-// only the left view's whole, and dark rings as the chain slid in.
+// its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or 0 to 144
+// and 176 to 320, Handcar Havoc's (0x1A, scene_split_strip), or four quarters of 160x120, each a player's, Face Lift's
+// (0x21) and Tipsy Tourney's (0x2C). What the game draws over the line between them, Filet Relay's meter column,
+// Dungeon Dash's chain, Handcar Havoc's track, Face Lift's pipes and Tipsy Tourney's line of stars, stays in the
+// middle; Dungeon Dash's chain, sliding in to it, stays on its right view's edge (us.toml's mp_hud_split_group).
+// Dungeon Dash's right view draws no triangle of no area in its pass (the engine's camera_view_split_right_bare), nor
+// while it slides in from the screen's right side (SPLIT_BARE_SLIDING): with one, its Thwomps were hollow blocks with a
+// round hole through each, textured in turn with stone, fire and dark specks of pink, only the left view's whole, and
+// dark rings as the chain slid in.
 static s32 scene_split = FALSE;
 // Whether those views' outer edges are cut OVERSCAN in from the screen's, each on a viewport centred in the quarter of
 // the screen (widescreen_overlay): Tipsy Tourney's four quarters (overlay 0x2C), x 8 to 160 and 160 to 312, y 8 to 120
 // and 120 to 232. A wide window has those edges at its own sides, top and bottom, the starry picture behind them out to
 // there too; at 4:3 the sides are the screen's, and the top and bottom the game's.
 static s32 scene_split_cut = FALSE;
+// How far from the screen's middle those views' inner edges are, in pixels, where a strip as wide as the screen's own
+// is drawn between them (widescreen_overlay), 0 where they meet: Handcar Havoc's 16, the track with the teams' places
+// on it, x 144 to 176. The engine draws an inner edge as much further from the window's centre as the window is wider
+// than 4:3, and the strip stays the game's width, so a band of the frame's clear, sky, stood between it and each view.
+#define HANDCAR_STRIP 16
+static s32 scene_split_strip = 0;
 // Whether the scene splits the screen into two views one over the other, each a team's (widescreen_overlay): Torpedo
 // Targets' (overlay 0x3A), its cameras' scissors x 8 to 312, y 8 to 119 and 121 to 232, each on a viewport of the whole
 // screen's size moved up or down by 60 pixels, and Bobsled Run's (0x19), x 8 to 312, y 8 to 112 and 128 to 232, its
@@ -313,6 +320,17 @@ static s32 margin_view(Camera* camera, s32* left, s32* right) {
         }
         *left >>= 2;
         *right >>= 2;
+        // An edge beside a strip as far from the middle as is drawn at the strip's side, or less than a pixel under it.
+        if (scene_split_strip > 0) {
+            s32 strip = (s32)(scene_split_strip / (1.0f + camera_view_split_x(SCREEN_WIDTH / 2 + 1, 0.0f)));
+
+            if (*right == SCREEN_WIDTH / 2 - scene_split_strip) {
+                *right = SCREEN_WIDTH / 2 - strip;
+            }
+            if (*left == SCREEN_WIDTH / 2 + scene_split_strip) {
+                *left = SCREEN_WIDTH / 2 + strip;
+            }
+        }
         return TRUE;
     }
     stretch = (f32)(SCREEN_WIDTH / 2) / (SCREEN_WIDTH / 2 - scene_margin);
@@ -1249,9 +1267,10 @@ void widescreen_overlay(s32 overlay) {
     }
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
-    scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
+    scene_split = (overlay == 0x16) || (overlay == 0x1A) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
     camera_view_split_right_bare((overlay == 0x1F) ? SPLIT_BARE_SLIDING : 0);
     scene_split_cut = (overlay == 0x2C);
+    scene_split_strip = (overlay == 0x1A) ? HANDCAR_STRIP : 0;
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(front_pictures(overlay));
 }
