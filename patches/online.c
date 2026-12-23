@@ -507,7 +507,7 @@ static void window_open(s32 rows) {
     s32 i;
 
     window_rows = rows;
-    window_top = (height + 24 <= TOAD_TOP ? TOAD_TOP - height : 240 - height) / 2;
+    window_top = (height + 16 <= TOAD_TOP ? TOAD_TOP - height : 240 - height) / 2;
     window = func_800888A8_894A8((320 - PAGE_W) / 2, window_top, PAGE_W, height, 0, 4 | 8); // just there, no frame
     if (window < 0) {
         return;
@@ -564,7 +564,7 @@ static void draw_page(void) {
     for (i = 0; i < page.line_count && rows < room; i++) {
         rows += paragraph(page.lines[i], -1, 0, 0, room - rows);
     }
-    rows += 1 + (rows > 0) + below;
+    rows += 2 + below;
     if (rows != window_rows || window < 0) {
         window_close();
         window_open(rows);
@@ -580,9 +580,7 @@ static void draw_page(void) {
     for (i = 0; i < page.line_count && row - 1 < room; i++) {
         row += paragraph(page.lines[i], INK, 0, row, room - (row - 1));
     }
-    if (row > 1) {
-        text_top += ROW / 2; // half the empty row above the choices, half below them
-    }
+    text_top += ROW / 2; // half the empty row above the choices, half below them
     if (page.typing) {
         draw_entry(row);
         paragraph(ENTRY_HELP, HELP, 0, row + ENTRY_ROWS, 2);
