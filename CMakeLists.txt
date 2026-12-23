@@ -285,23 +285,8 @@ target_sources(MarioParty2Recompiled PRIVATE
 # Online play (lib/mario-party-engine/docs/netplay.md): the engine's netplay, on the desktop (the web build has
 # src/game/netplay.cpp's stubs).
 if (NOT EMSCRIPTEN)
-    target_sources(MarioParty2Recompiled PRIVATE
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/digest.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/game_set.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/lobby.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/mailbox.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/pads.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/punch.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/room_code.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/session.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sha256.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/stun.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/udp.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/upnp.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/engine_native.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/menu.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/relaunch.cpp
-    )
+    include(${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sources.cmake)
+    target_sources(MarioParty2Recompiled PRIVATE ${MP_NETPLAY_SOURCES})
     target_include_directories(MarioParty2Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay)
     if (WIN32)
         target_link_libraries(MarioParty2Recompiled PRIVATE ws2_32 winhttp)
