@@ -1254,6 +1254,26 @@ func = "func_80102F3C_1448CC_RainbowRun"
 before_vram = 0x801035F8
 text = "{ void mp2_rainbow_run_wrap_strip(uint8_t*, gpr, float, float, int32_t); mp2_rainbow_run_wrap_strip(rdram, (gpr)(int32_t)0x800FDBCC, ctx->f4.fl, ctx->f8.fl, (int32_t)ctx->r15); }"
 
+# Background Colors (lib/mario-party-engine/src/background_colors.cpp), Full Color by default. func_80096188_96D88
+# decodes a background's 64x48 tile, its pixels to a1, a2 of them a line, and hands each block's brightness and color
+# samples (a1, a2, a3) to func_80094058_94C58 (8x4 pixels, the color at half the width) or func_800945F0_951F0 (8x8, half both ways),
+# which makes them 16-bit pixels at a0. The hooks keep the samples, 8 bits each, for patches/background.c's tiles to be
+# drawn from. They change nothing of the game's.
+[[patches.hook]]
+func = "func_80096188_96D88"
+before_vram = 0x80096188
+text = "{ void mp_background_tile_start(uint8_t*, gpr, gpr); mp_background_tile_start(rdram, ctx->r5, ctx->r6); }"
+
+[[patches.hook]]
+func = "func_80094058_94C58"
+before_vram = 0x80094058
+text = "{ void mp_background_tile_block(uint8_t*, gpr, gpr, gpr, gpr, int32_t); mp_background_tile_block(rdram, ctx->r4, ctx->r5, ctx->r6, ctx->r7, 4); }"
+
+[[patches.hook]]
+func = "func_800945F0_951F0"
+before_vram = 0x800945F0
+text = "{ void mp_background_tile_block(uint8_t*, gpr, gpr, gpr, gpr, int32_t); mp_background_tile_block(rdram, ctx->r4, ctx->r5, ctx->r6, ctx->r7, 8); }"
+
 # Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8001CCDC_1D8DC, the graphics thread's
 # loop, starts a frame at its own tick: its top waits until the frame's retraces (the count at 0x800DEF60, 2) have come
 # since it last started (sltu v0, v0, v1 at 0x8001CD9C, the count in v1), counted apart from the main thread's tick, so

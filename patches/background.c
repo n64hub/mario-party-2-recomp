@@ -496,7 +496,8 @@ static void gfx_words(Gfx** gfx, u32 w0, u32 w1) {
 
 // The tile at (j, i) in the grid, or NULL past the grid or where there is none.
 static u8* tile_data(s32 j, s32 i) {
-    return ((j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL)) ? grid[j][i]->data : NULL;
+    return ((j >= 0) && (i >= 0) && (j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL))
+               ? grid[j][i]->data : NULL;
 }
 
 // The picture's pixel (16-bit) under the screen's (x, y), in the game's 320x240, as it is drawn at this view: 1 with it
@@ -520,6 +521,14 @@ s32 board_back_pixel(f32 x, f32 y, u16* pixel) {
     }
     *pixel = ((u16*)s->data)[(py - row * TILE_HEIGHT) * TILE_WIDTH + (px - column * TILE_WIDTH)];
     return 1;
+}
+
+u8* recomp_background_colors(void* const* around, BoardBackColors* colors);
+
+// The board_back.c tiles' 32-bit pixels, where Background Colors is Full Color (lib/mario-party-engine's
+// src/background_tiles.cpp).
+static u8* background_colors_of(void* const* around, BoardBackColors* colors) {
+    return recomp_background_colors(around, colors);
 }
 
 RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
@@ -574,13 +583,19 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
         cut_with_3d(left, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0);
         board_back_view(gfx, left, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0, width);
     }
+    board_back_colors(background_colors_of);
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
             if (grid[j][i] != NULL) {
                 // @recomp func_80051BCC_527CC's 64x32 and 64x16 parts, each loaded alone and filtered, met in a
                 // seam at a high resolution: loaded with their neighbours' edge texels (board_back.c says why).
-                board_back_tile(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, grid[j][i]->data,
-                                tile_data(j + 1, i), tile_data(j, i + 1), tile_data(j + 1, i + 1));
+                void* around[9];
+                s32 k;
+
+                for (k = 0; k < 9; k++) {
+                    around[k] = tile_data(j + k % 3 - 1, i + k / 3 - 1);
+                }
+                board_back_tile_around(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, around);
             }
         }
     }
