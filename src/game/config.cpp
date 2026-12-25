@@ -7,7 +7,7 @@
 // whether faded models and Crane Game's beam are drawn without their seams' lines (src/game/faded_models.cpp,
 // src/game/crane_game_wash.cpp), and 2D Backgrounds, whether a 2D picture of the screen's size behind a menu, a board's
 // opening or a results screen is zoomed to a wide window's sides (patches/background.c's zoom_to_fill), then Input Lag
-// (src/input_lag.cpp in the engine).
+// (src/input_lag.cpp in the engine) and Background Colors (src/background_colors.cpp in the engine).
 
 #include <atomic>
 #include <filesystem>
@@ -21,6 +21,7 @@
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/character_models.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
+#include "../../lib/mario-party-engine/src/background_colors.h"
 #include "../../lib/mario-party-engine/src/default_controls.h"
 #include "../../lib/mario-party-engine/src/fast_forward.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
@@ -141,6 +142,7 @@ void marioparty2::init_config() {
             }
         });
     mp_input_lag::add(graphics);
+    mp_background_colors::add(graphics);
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
     recompui::config::finalize();

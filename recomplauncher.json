@@ -596,6 +596,30 @@
       }
     },
     {
+      "id": "background_colors",
+      "label": "Background Colors",
+      "help": "The colors of a board's background. Full Color: every color the game stores for the picture, so skies and shadows blend smoothly. Original: the fewer colors the console shows, in visible steps.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Full Color",
+          "set": {
+            "background_colors": "\"FullColor\""
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "background_colors": "\"Original\""
+          }
+        }
+      ],
+      "defaults": {
+        "background_colors": "\"FullColor\""
+      }
+    },
+    {
       "id": "main_volume",
       "label": "Main Volume",
       "help": "Controls the main volume of the game.",
