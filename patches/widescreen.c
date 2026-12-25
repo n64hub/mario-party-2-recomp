@@ -1972,8 +1972,10 @@ _Static_assert(__builtin_offsetof(CakeBelt, kind) == 0xA6, "CakeBelt's kind");
 
 // Where each belt's items come in: x, y, z of six floats.
 #define CAKE_IN(belt) ((f32*)(0x80107B4C + 24 * (belt)))
-// Items come in from 2 on.
-#define CAKE_STATE (*(s32*)0x80107DBC)
+// The seconds left on the clock, and the frames until it goes down by one. No item comes in once it is below CAKE_LATE.
+#define CAKE_CLOCK (*(s32*)0x80107DBC)
+#define CAKE_CLOCK_FRAMES (*(u16*)0x80107DCA)
+#define CAKE_LATE 2
 
 // Where each belt's items were drawn along it in the last frame, by their slot in its object's list: 1 to 6, the next
 // one in and the last one out. CAKE_AWAY where none was.
@@ -2016,7 +2018,7 @@ void widescreen_cake_items(omObjData* object) {
     s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
     f32* was;
     f32 next, last, step, left;
-    s32 i;
+    s32 i, frames;
 
     if ((belt == NULL) || (belt->belt >= CAKE_BELTS) || (object->mdlcnt < CAKE_MODELS)) {
         return;
@@ -2048,15 +2050,18 @@ void widescreen_cake_items(omObjData* object) {
     }
 
     // The next one in, as far back from where it comes in as the belt has yet to move before it does.
-    // It comes in the frame after the belt has moved CAKE_SPACING, in whole steps of the frames' until then.
+    // It comes in the frame after the belt has moved CAKE_SPACING, in whole steps of the frames' until then. One that
+    // the clock runs too low for before that never comes in, so it is not shown on its way either.
     next = CAKE_AWAY;
-    if (wide && (CAKE_STATE >= 2) && ((belt->kind == 1) || (belt->kind == 2)) && (belt->gone == belt->gap) &&
-        (step > 0.01f)) {
+    if (wide && ((belt->kind == 1) || (belt->kind == 2)) && (belt->gone == belt->gap) && (step > 0.01f)) {
         next = CAKE_IN(belt->belt)[0];
+        frames = 1;
         for (left = belt->moved; left < CAKE_SPACING; left += step) {
             next -= belt->speed;
+            frames++;
         }
-        if ((next * belt->way) < -CAKE_PAST) {
+        if (((next * belt->way) < -CAKE_PAST) ||
+            (frames >= ((CAKE_CLOCK - CAKE_LATE) * 30 + CAKE_CLOCK_FRAMES))) {
             next = CAKE_AWAY;
         }
     }
