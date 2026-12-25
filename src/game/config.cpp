@@ -22,6 +22,7 @@
 #include "../../lib/mario-party-engine/src/character_models.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/default_controls.h"
+#include "../../lib/mario-party-engine/src/fast_forward.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty2.h"
@@ -88,6 +89,7 @@ void marioparty2::init_config() {
     mp_board_options::add(general);
     mp_character_models::add(general);
     mp_window_text::add(general);
+    mp_fast_forward::add(general);
     mp_default_controls::set();
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
