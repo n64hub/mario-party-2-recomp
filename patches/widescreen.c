@@ -233,9 +233,14 @@ static s32 scene_margin = 0;
 // Whether the scene splits the screen at its middle into views side by side (widescreen_overlay): two, each a team's,
 // its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or 0 to 144
 // and 176 to 320, Handcar Havoc's (0x1A, scene_split_strip), or four quarters of 160x120, each a player's, Face Lift's
-// (0x21) and Tipsy Tourney's (0x2C). What the game draws over the line between them, Filet Relay's meter column,
-// Dungeon Dash's chain, Handcar Havoc's track, Face Lift's pipes and Tipsy Tourney's line of stars, stays in the
+// (0x21), Tipsy Tourney's (0x2C) and Tile Driver's (0x37), whose fifth camera draws the grass and the rope behind them
+// across the whole window. What the game draws over the line between them, Filet Relay's meter column, Dungeon Dash's
+// chain, Handcar Havoc's track, Face Lift's pipes, Tipsy Tourney's line of stars and Tile Driver's rope, stays in the
 // middle; Dungeon Dash's chain, sliding in to it, stays on its right view's edge (us.toml's mp_hud_split_group).
+// Tile Driver's quarters not named here were drawn as wide only by an RT64 that judges each one's pass by its own
+// scissor, as wide for its height as the screen, as this game's build has it; one that judges it by the whole screen
+// (RT64_PARTIAL_SCREEN_PAIRS, Mario Party 3's and Mario Party Trinity's builds) kept them in 4:3 and cut the boards at
+// its sides as the views close in at the end (mario-party-trinity-recomp#371).
 // Dungeon Dash's right view draws no triangle of no area in its pass (the engine's camera_view_split_right_bare), nor
 // while it slides in from the screen's right side (SPLIT_BARE_SLIDING): with one, its Thwomps were hollow blocks with a
 // round hole through each, textured in turn with stone, fire and dark specks of pink, only the left view's whole, and
@@ -1267,7 +1272,8 @@ void widescreen_overlay(s32 overlay) {
     }
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
-    scene_split = (overlay == 0x16) || (overlay == 0x1A) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
+    scene_split = (overlay == 0x16) || (overlay == 0x1A) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C) ||
+                  (overlay == 0x37);
     camera_view_split_right_bare((overlay == 0x1F) ? SPLIT_BARE_SLIDING : 0);
     scene_split_cut = (overlay == 0x2C);
     scene_split_strip = (overlay == 0x1A) ? HANDCAR_STRIP : 0;
