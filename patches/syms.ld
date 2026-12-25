@@ -43,3 +43,4 @@ mp_room_update = 0x8F000094;
 mp_room_version = 0x8F000098;
 mp_room_page = 0x8F00009C;
 mp_room_press = 0x8F0000A0;
+recomp_model_leapt = 0x8F0000A4;
