@@ -1201,7 +1201,7 @@ u32 widescreen_toad_box_sides(Gfx* cmd, u32 w1) {
 
 static void tipsy_line_reset(void);
 static void tile_rope_reset(void);
-static void cake_leaving_reset(void);
+static void cake_items_reset(void);
 void widescreen_honeycomb_line(void);
 
 void widescreen_overlay(s32 overlay) {
@@ -1215,7 +1215,7 @@ void widescreen_overlay(s32 overlay) {
     picture_start = NULL;
     tipsy_line_reset();
     tile_rope_reset();
-    cake_leaving_reset();
+    cake_items_reset();
     if (overlay == 0x2D) {
         widescreen_honeycomb_line();
     }
@@ -1929,6 +1929,15 @@ void widescreen_cake_wall(void) {
 // can be on the belt and the three of a team's cake, so the two left over, which it leaves at x 1000, are the next one
 // in and the last one out. Nothing of the game's own is moved or timed differently: an item can be taken only once the
 // game has put it on the belt, as before. us.toml's hook calls this at the end of the frame function, each frame.
+//
+// The copies are the same but for their places, so an item keeps the one it is drawn through all its way: as the game
+// puts one on the belt, it takes the copy that was drawn as the next one in, and as one goes off, its copy goes on as
+// the last one out, each with the slot in the object's list of its models exchanged. And a copy put elsewhere than on
+// with its belt has leapt (lib/mario-party-engine/src/model_ids.cpp): the game sends one that is gone to x 1000, and
+// with no gap between the items, straight from the belt's end back to where they come in, and the frames drawn between
+// the game's showed it on the way there, over the middle of the screen (n64hub/mario-party-trinity-recomp#370).
+void recomp_model_leapt(s32 slot);
+
 #define CAKE_BELTS 4
 #define CAKE_ITEMS 6
 #define CAKE_END 540.0f
@@ -1938,6 +1947,9 @@ void widescreen_cake_wall(void) {
 #define CAKE_SPACING 180.0f
 #define CAKE_NEXT_MODEL 7
 #define CAKE_LAST_MODEL 11
+// The game makes the object for 11 models and loads 12 into it: the belt's, and the items' from 1 on. The last slot
+// lies in what the list's allocation is rounded up by.
+#define CAKE_MODELS 11
 
 typedef struct {
     /* 0x00 */ u8 unk_00[4];
@@ -1963,65 +1975,97 @@ _Static_assert(__builtin_offsetof(CakeBelt, kind) == 0xA6, "CakeBelt's kind");
 // Items come in from 2 on.
 #define CAKE_STATE (*(s32*)0x80107DBC)
 
-// The last item off each belt: its x (CAKE_AWAY for none) and z.
-static f32 cake_leaving[CAKE_BELTS][2];
+// Where each belt's items were drawn along it in the last frame, by their slot in its object's list: 1 to 6, the next
+// one in and the last one out. CAKE_AWAY where none was.
+static f32 cake_was[CAKE_BELTS][CAKE_LAST_MODEL + 1];
 
-static void cake_leaving_reset(void) {
-    s32 i;
+static void cake_items_reset(void) {
+    s32 i, n;
 
     for (i = 0; i < CAKE_BELTS; i++) {
-        cake_leaving[i][0] = CAKE_AWAY;
-        cake_leaving[i][1] = CAKE_AWAY;
+        for (n = 0; n <= CAKE_LAST_MODEL; n++) {
+            cake_was[i][n] = CAKE_AWAY;
+        }
     }
+}
+
+// Two of a belt's slots exchange their copies, with where each was drawn.
+static void cake_exchange(omObjData* object, f32* was, s32 a, s32 b) {
+    s16 model = object->model[a];
+    f32 x = was[a];
+
+    object->model[a] = object->model[b];
+    was[a] = was[b];
+    object->model[b] = model;
+    was[b] = x;
+}
+
+// A slot's copy at its place in this frame. It went there with the belt, or it leapt: it was away or is now, or it is
+// back behind where it was.
+static void cake_place(omObjData* object, CakeBelt* belt, f32* was, s32 slot, f32 x) {
+    if ((x != was[slot]) &&
+        ((x == CAKE_AWAY) || (was[slot] == CAKE_AWAY) || ((x * belt->way) < (was[slot] * belt->way)))) {
+        recomp_model_leapt(object->model[slot]);
+    }
+    was[slot] = x;
+    func_80029714_2A314(object->model[slot], x, CAKE_Y, (x == CAKE_AWAY) ? CAKE_AWAY : CAKE_IN(belt->belt)[1]);
 }
 
 void widescreen_cake_items(omObjData* object) {
     CakeBelt* belt = (CakeBelt*)object->unk_50;
-    f32* leaving;
-    f32* in;
-    f32 x, last, step, left;
+    s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    f32* was;
+    f32 next, last, step, left;
     s32 i;
 
-    if ((belt == NULL) || (belt->belt >= CAKE_BELTS) || (object->mdlcnt <= CAKE_LAST_MODEL)) {
+    if ((belt == NULL) || (belt->belt >= CAKE_BELTS) || (object->mdlcnt < CAKE_MODELS)) {
         return;
     }
-    leaving = cake_leaving[belt->belt];
-    in = CAKE_IN(belt->belt);
-    x = CAKE_AWAY;
-    last = CAKE_AWAY;
-    if (play_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
-        // The next one in, as far back from where it comes in as the belt has yet to move before it does.
-        // It comes in the frame after the belt has moved CAKE_SPACING, in whole steps of the frames' until then.
-        step = belt->speed * belt->way;
-        if ((CAKE_STATE >= 2) && ((belt->kind == 1) || (belt->kind == 2)) && (belt->gone == belt->gap) &&
-            (step > 0.01f)) {
-            x = in[0];
-            for (left = belt->moved; left < CAKE_SPACING; left += step) {
-                x -= belt->speed;
-            }
-            if ((x > CAKE_PAST) || (x < -CAKE_PAST)) {
-                x = CAKE_AWAY;
-            }
+    was = cake_was[belt->belt];
+    step = belt->speed * belt->way;
+
+    // The last one out, on with the belt.
+    last = was[CAKE_LAST_MODEL];
+    if (last != CAKE_AWAY) {
+        last += belt->speed;
+    }
+    for (i = 1; i <= CAKE_ITEMS; i++) {
+        s32 on = belt->x[i] != CAKE_AWAY;
+        s32 back = on && ((belt->x[i] * belt->way) < (was[i] * belt->way));
+
+        // One at the belt's end that is there no more went off it; one that goes from further back was taken.
+        if (wide && (was[i] != CAKE_AWAY) && (!on || back) && ((was[i] * belt->way) + step > CAKE_END)) {
+            last = was[i] + belt->speed;
+            cake_exchange(object, was, i, CAKE_LAST_MODEL);
         }
-        // The last one out, on with the belt.
-        if (leaving[0] != CAKE_AWAY) {
-            leaving[0] += belt->speed;
-            if ((leaving[0] > CAKE_PAST) || (leaving[0] < -CAKE_PAST)) {
-                leaving[0] = CAKE_AWAY;
-            }
-        }
-        last = leaving[0];
-        // One past the belt's end, which the game takes away in the next frame: this frame it draws it itself.
-        for (i = 1; i <= CAKE_ITEMS; i++) {
-            if ((belt->x[i] * belt->way > CAKE_END) && (belt->x[i] * belt->way < CAKE_PAST) && (belt->x[i] != CAKE_AWAY)) {
-                leaving[0] = belt->x[i];
-                leaving[1] = belt->z[i];
-                last = CAKE_AWAY;
-            }
+        // One the game put on the belt since the last frame was the next one in.
+        if (on && (back || (was[i] == CAKE_AWAY)) && (was[CAKE_NEXT_MODEL] != CAKE_AWAY)) {
+            cake_exchange(object, was, i, CAKE_NEXT_MODEL);
         }
     }
-    func_80029714_2A314(object->model[CAKE_NEXT_MODEL], x, CAKE_Y, (x == CAKE_AWAY) ? CAKE_AWAY : in[1]);
-    func_80029714_2A314(object->model[CAKE_LAST_MODEL], last, CAKE_Y, (last == CAKE_AWAY) ? CAKE_AWAY : leaving[1]);
+    if (!wide || ((last * belt->way) > CAKE_PAST)) {
+        last = CAKE_AWAY;
+    }
+
+    // The next one in, as far back from where it comes in as the belt has yet to move before it does.
+    // It comes in the frame after the belt has moved CAKE_SPACING, in whole steps of the frames' until then.
+    next = CAKE_AWAY;
+    if (wide && (CAKE_STATE >= 2) && ((belt->kind == 1) || (belt->kind == 2)) && (belt->gone == belt->gap) &&
+        (step > 0.01f)) {
+        next = CAKE_IN(belt->belt)[0];
+        for (left = belt->moved; left < CAKE_SPACING; left += step) {
+            next -= belt->speed;
+        }
+        if ((next * belt->way) < -CAKE_PAST) {
+            next = CAKE_AWAY;
+        }
+    }
+
+    for (i = 1; i <= CAKE_ITEMS; i++) {
+        cake_place(object, belt, was, i, belt->x[i]);
+    }
+    cake_place(object, belt, was, CAKE_NEXT_MODEL, next);
+    cake_place(object, belt, was, CAKE_LAST_MODEL, last);
 }
 
 // Mecha-Marathon's grass (overlay 0x25), seen from above at a slant past the track: the stage's three tiles of ground
