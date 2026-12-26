@@ -209,6 +209,17 @@ func = "func_80104084_192C24_BobsledRun"
 before_vram = 0x80104478
 text = "{ void mp_hud_bar_floats(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_floats(rdram, (gpr)(int32_t)0x8010C9F0, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
 
+# The pause box of the two minigames with a bar over the whole window, Sky Pilots (overlay 0x1C, its number at
+# 0x800FA63C) and Bobsled Run (0x19): a text window's sprites, its text and its buttons' icons, are made a message's
+# (lib/mario-party-engine/src/hud.cpp, mp_hud_message_group), drawn in the 4:3 middle where the game puts them. The box
+# lies over the bar, and those of its sprites on the bar's rows were moved out across the window as the racers are: the
+# text and the Control Stick's icon to the left, past the A Button's icon, which is lower and stayed. func_800888A8_894A8
+# makes a text window, with its sprites' group's index in s3 at the hook, just after it is kept in the window.
+[[patches.hook]]
+func = "func_800888A8_894A8"
+before_vram = 0x80088C48
+text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); int32_t o = (int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C); int16_t g = (int16_t)ctx->r19; if ((g >= 0) && ((o == 0x19) || (o == 0x1C))) mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC); }"
+
 # Slot Car Derby's corner HUD at the window's sides (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group): each
 # player's name, speed and mph (or MAX) is one sprite group of six that func_8010D6DC_2435BC_SlotCarDerby(?, slot) makes
 # for the corner slot in a1 (s6; an odd slot is a right corner), its index an s16 at 0x801109C0 + slot * 2, each sprite
