@@ -45,15 +45,7 @@
       "format": "json",
       "file": [
         {
-          "path": "{install}/general.json",
-          "if": "{install}/portable.txt"
-        },
-        {
-          "path": "{config}/MarioParty2Recompiled/general.json",
-          "if": "{install}/MarioParty2Recompiled"
-        },
-        {
-          "path": "{local}/MarioParty2Recompiled/general.json"
+          "path": "{data}/general.json"
         }
       ]
     },
@@ -62,15 +54,7 @@
       "format": "json",
       "file": [
         {
-          "path": "{install}/graphics.json",
-          "if": "{install}/portable.txt"
-        },
-        {
-          "path": "{config}/MarioParty2Recompiled/graphics.json",
-          "if": "{install}/MarioParty2Recompiled"
-        },
-        {
-          "path": "{local}/MarioParty2Recompiled/graphics.json"
+          "path": "{data}/graphics.json"
         }
       ]
     },
@@ -79,15 +63,7 @@
       "format": "json",
       "file": [
         {
-          "path": "{install}/sound.json",
-          "if": "{install}/portable.txt"
-        },
-        {
-          "path": "{config}/MarioParty2Recompiled/sound.json",
-          "if": "{install}/MarioParty2Recompiled"
-        },
-        {
-          "path": "{local}/MarioParty2Recompiled/sound.json"
+          "path": "{data}/sound.json"
         }
       ]
     }
@@ -255,6 +231,90 @@
       ],
       "defaults": {
         "character_detail": "\"High\""
+      }
+    },
+    {
+      "id": "window_text",
+      "label": "Message Box Text",
+      "help": "The text of a message box while the box opens and closes. Original: drawn squashed with the box as it grows and shrinks, as on the console. Hide During Animation: shown once the box is fully open, and hidden as it starts to close.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "window_text": "\"Original\""
+          }
+        },
+        {
+          "label": "Hide During Animation",
+          "set": {
+            "window_text": "\"HideDuringAnimation\""
+          }
+        }
+      ],
+      "defaults": {
+        "window_text": "\"Original\""
+      }
+    },
+    {
+      "id": "fast_forward_speed",
+      "label": "Fast-Forward Speed",
+      "help": "How many times as fast the game plays with the Fast-Forward button, which is on the Controls tab. A computer that can't draw the game that fast plays it as fast as it can.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "2x",
+          "set": {
+            "fast_forward_speed": "\"2x\""
+          }
+        },
+        {
+          "label": "3x",
+          "set": {
+            "fast_forward_speed": "\"3x\""
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "fast_forward_speed": "\"4x\""
+          }
+        },
+        {
+          "label": "5x",
+          "set": {
+            "fast_forward_speed": "\"5x\""
+          }
+        }
+      ],
+      "defaults": {
+        "fast_forward_speed": "\"3x\""
+      }
+    },
+    {
+      "id": "fast_forward_button",
+      "label": "Fast-Forward Button",
+      "help": "How the Fast-Forward button works. Hold: the game is faster for as long as the button is held. Toggle: one press makes it faster, and the next puts it back.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Hold",
+          "set": {
+            "fast_forward_button": "\"Hold\""
+          }
+        },
+        {
+          "label": "Toggle",
+          "set": {
+            "fast_forward_button": "\"Toggle\""
+          }
+        }
+      ],
+      "defaults": {
+        "fast_forward_button": "\"Hold\""
       }
     },
     {
@@ -544,13 +604,13 @@
         }
       ],
       "defaults": {
-        "see_through_models": "\"Original\""
+        "see_through_models": "\"Smooth\""
       }
     },
     {
       "id": "bg_zoom_2d",
       "label": "2D Backgrounds",
-      "help": "How a 2D picture of the screen's size, behind a menu, a board's opening or a results screen, is shown in widescreen. A minigame's or a board's own picture, the logos and the title are left as they are. Original (4:3): keeps the whole picture, with black bars at the sides. Zoom to Fill: zooms in to fill the window's width, cutting off some of the top and bottom.",
+      "help": "How a 2D picture of the screen's size, behind a menu, a board's opening or a results screen, is shown in widescreen, and the minigames played on such a picture (Looney Lumberjacks' river bank, Coffin Congestion's room and others), zoomed with the players on it, and Rainbow Run's sky, zoomed behind its 3D. A minigame's or a board's own picture, the logos and the title are otherwise left as they are. Original (4:3): keeps the whole picture, with black bars at the sides. Zoom to Fill: zooms in to fill the window's width, cutting off some of the top and bottom.",
       "in": "graphics",
       "group": "Graphics",
       "choices": [
@@ -638,9 +698,28 @@
     }
   ],
   "saves": [
-    "{install}/saves",
-    "{config}/MarioParty2Recompiled/saves",
-    "{local}/MarioParty2Recompiled/saves"
+    "{data}/saves",
+    "{data}/saves",
+    "{data}/saves"
+  ],
+  "folders": {
+    "mods": [
+      {
+        "path": "{data}/mods"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "open": "mods"
+    }
   ],
   "system": {
     "windows": {
