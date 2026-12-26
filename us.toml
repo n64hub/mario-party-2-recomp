@@ -1376,3 +1376,13 @@ text = "if ((int16_t)MEM_H(0, (gpr)(int32_t)0x801148A4) == 10) { void online_tho
 func = "func_80102C88_37F938_name_5B"
 before_vram = 0x80103828
 text = "if ((int16_t)MEM_H(0, (gpr)(int32_t)0x801148A4) == 10) { void online_pages(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_pages(rdram, ctx); *ctx = saved; }"
+
+# The sound's scheduler tells the graphics' that a sound task is over, where that one waits for it, without waiting for
+# room in the queue, which holds one message: a message already there wakes it as well. When the host holds the game's
+# threads up (a busy PC), two sound tasks can end before the graphics' scheduler runs, and the original's sender, waiting
+# for room, waited for good: no sound from then on, and a scene change that waits for the sound to stop never came.
+# The instruction is osSendMesg's flag, 1 (OS_MESG_BLOCK) in the original, now 0 (OS_MESG_NOBLOCK).
+[[patches.instruction]]
+func = "func_8007E754_7F354"
+vram = 0x8007E85C
+value = 0x24060000 # addiu $a2, $zero, 0

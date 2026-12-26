@@ -73,4 +73,21 @@ void SprAttrSet(s16 group, s16 member, s32 attr);
 #define WINDOW_TEXT_SHOW(g, m) SprAttrReset(g, m, 0x8000)
 #define WINDOW_TEXT_HIDE(g, m) SprAttrSet(g, m, 0x8000)
 
+// The sound's end at a scene change, for patches/sound_end.c: the game's sound thread, the queue its tasks are answered
+// on, its synthesizer (libaudio's ALGlobals) and what closes it, and what puts the sound on and off the scheduler's
+// list for retraces, with the scheduler at 0x64 in the sound's setup.
+extern OSThread D_800D7920_D8520;
+extern OSMesgQueue D_800D7B08_D8708;
+extern u8 D_800D7B40_D8740[];
+void func_8009EAEC_9F6EC(void* synth);
+void func_80016734_17334(void* scheduler, s32 off);
+
+#define SOUND_END func_80016190_16D90
+#define SOUND_THREAD D_800D7920_D8520
+#define SOUND_DONE D_800D7B08_D8708
+#define SOUND_SYNTH D_800D7B40_D8740
+#define SOUND_SYNTH_CLOSE func_8009EAEC_9F6EC
+#define SOUND_RETRACES func_80016734_17334
+#define SOUND_SCHEDULER 0x64
+
 #endif

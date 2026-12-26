@@ -27,6 +27,7 @@
 #define osCreateThread osCreateThread_recomp
 #define osStartThread osStartThread_recomp
 #define osGetThreadId osGetThreadId_recomp
+#define osDestroyThread osDestroyThread_recomp
 
 // libultra's gu functions the decomp leaves unnamed, by the names lib/mario-party-engine's patches call them.
 #define guMtxF2L func_800A4010_A4C10
