@@ -151,6 +151,8 @@ c81049d9 00980c3f fc1197ff fffffe38 0ccb540e
 # Recorded by tools/record_shaders.sh --add at main 48f1a5c.
 0c087009 00008cff fcffffff fffcf279 0ccb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Missed by plays of chrome commit 1f5ec86.
+005049d9 00888c3f fc327e64 fffff7fb 0800000c
 section RulesBoard
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
 00404241 00000cff fcffffff fffdf2f9 0ccb540b
