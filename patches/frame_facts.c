@@ -99,7 +99,8 @@ f32 play_aspect_ratio(void) {
 
 // The sound players. func_800100FC_10CFC's has the song players and a busy byte; func_80014AFC_156FC's is the sound
 // effects' manager: +0x8 its voices (0xFC bytes each: +0x4 their state, 0 free, 1 ending, 2 and up playing; +0xE the
-// sound's number), +0x14 how many, +0x18 a busy word and +0x33 a flag it holds while it stops voices.
+// sound's number; +0x10 its latest start's number, counted over all sounds), +0x14 how many, +0x18 a busy word and
+// +0x33 a flag it holds while it stops voices.
 extern u8* func_800100FC_10CFC(void);
 extern u8* func_80014AFC_156FC(void);
 extern void func_80014A60_15660(void);
@@ -114,6 +115,7 @@ extern s16 D_800CD530_CE130; // how many voices the game uses
 
 #define VOICE(m, i) (*(u8**)((m) + 0x8) + (i) * 0xFC)
 #define VOICE_STATE(m, i) (*(s32*)(VOICE(m, i) + 0x4))
+#define VOICE_START(m, i) (*(u32*)(VOICE(m, i) + 0x10))
 
 static u32 sound_busy_here(void) {
     u8* a = func_800100FC_10CFC();
@@ -248,10 +250,20 @@ RECOMP_PATCH void func_80109988_331348_name_4E(void) { cursor_sound(&D_8010D7A0_
 // take one. (Bowser Slots asks func_800153CC_15FCC, which finds a sound's real voice, only whether its loop has
 // stopped, and hands the answer to none of these; nothing calls func_80079884_7A484, which stops a sound by its
 // number.)
+//
+// A sound started again while it plays starts again in the same voice: the console gave the game that voice's number
+// once more, and here a new stand-in for it. The older stand-ins still reach the voice, as the console's numbers did,
+// but are no longer in use: only the latest start on a voice counts in the facts. Were they all in use, sounds started
+// over and over would fill every stand-in, and the next taken in turn would be one the game still keeps. Quicksand
+// Cache keeps the stand-in of its sand's loop from its first frame to its last, and fades it out as "Finish" shows: the
+// sounds of play had filled the stand-ins by then and the sand's was handed to one of them, so the sand played on at
+// its full volume, and when the one it went to was the "Finish" call, the call faded away instead. (Mario Party 3's
+// Game Guy's Roulette lost its shell's spin the same way.)
 static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-// The real voices are this PC's (the sound thread gave them); the stand-ins' sounds and starts, and the next taken, are
-// game state (PATCH_STATE).
+static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
+// The real voices and their starts are this PC's (the sound thread gave them); the stand-ins' sounds, the frames they
+// started in and the next taken are game state (PATCH_STATE).
 PATCH_STATE static s16 sound_of[VOICES];
 PATCH_STATE static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
@@ -282,6 +294,7 @@ static s32 real_voice(s32 v) {
 
 static u32 facts_here(void) {
     u32 f = sound_busy_here() ? FACT_SOUND_BUSY : 0;
+    u8* m = func_80014AFC_156FC();
     s32 i, n = voice_count();
     for (i = 0; i < SONG_PLAYERS; i++) {
         if (song_state_here(i) != 0) {
@@ -289,7 +302,8 @@ static u32 facts_here(void) {
         }
     }
     for (i = 0; i < n; i++) {
-        if (real_voice(i) >= 0) {
+        s32 r = real_voice(i);
+        if (r >= 0 && VOICE_START(m, r) == start_of[i]) { // a stand-in for its voice's latest start
             f |= FACT_VOICE(i);
         }
     }
@@ -303,6 +317,7 @@ static s32 voice_in_use(s32 v) {
 }
 
 static s32 voice_new(s32 real, s32 id) {
+    u8* m = func_80014AFC_156FC();
     s32 v, n = voice_count();
     if (n == 0) {
         return real;
@@ -315,6 +330,7 @@ static s32 voice_new(s32 real, s32 id) {
     }
     real_of[v] = real;
     sound_of[v] = id;
+    start_of[v] = real >= 0 && m != NULL ? VOICE_START(m, real) : 0;
     started[v] = frame_now;
     return v;
 }
