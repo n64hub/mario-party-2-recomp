@@ -831,6 +831,64 @@ func = "func_80102850_126030_DayAtTheRaces"
 before_vram = 0x80102850
 text = "{ void widescreen_races_lawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_races_lawn(rdram, ctx); *ctx = saved; }"
 
+# Platform Peril's pieces shown and hidden past a wide window's edges (patches/widescreen.c, widescreen_peril_ahead,
+# widescreen_peril_behind and widescreen_peril_platform_behind): the distance the game is about to compare a piece's
+# with, in f0 (ahead) or f2 (behind, a double). First the platforms' (func_801037F0: shown ahead, the start's and
+# finish's shown ahead, gone behind, with its type at 0x4C of the object in s0), then the obstacles' and the enemies'.
+# The game's other registers are kept.
+[[patches.hook]]
+func = "func_801037F0_206B90_PlatformPeril"
+before_vram = 0x80103864
+text = "{ void widescreen_peril_ahead(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f0.fl; c.r5 = 0; widescreen_peril_ahead(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801037F0_206B90_PlatformPeril"
+before_vram = 0x801038D0
+text = "{ void widescreen_peril_ahead(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f0.fl; c.r5 = 1; widescreen_peril_ahead(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_801037F0_206B90_PlatformPeril"
+before_vram = 0x80103984
+text = "{ void widescreen_peril_platform_behind(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = (float)ctx->f2.d; c.r5 = MEM_BU(0x4C, ctx->r16); widescreen_peril_platform_behind(rdram, &c); ctx->f2.d = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105434_2087D4_PlatformPeril"
+before_vram = 0x80105490
+text = "{ void widescreen_peril_ahead(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f0.fl; c.r5 = 2; widescreen_peril_ahead(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105434_2087D4_PlatformPeril"
+before_vram = 0x801055A4
+text = "{ void widescreen_peril_behind(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = (float)ctx->f2.d; c.r5 = 2; widescreen_peril_behind(rdram, &c); ctx->f2.d = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105D74_209114_PlatformPeril"
+before_vram = 0x80105DE0
+text = "{ void widescreen_peril_ahead(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f2.fl; c.r5 = 3; widescreen_peril_ahead(rdram, &c); ctx->f2.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80105D74_209114_PlatformPeril"
+before_vram = 0x80105F28
+text = "{ void widescreen_peril_behind(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = (float)ctx->f2.d; c.r5 = 3; widescreen_peril_behind(rdram, &c); ctx->f2.d = c.f0.fl; }"
+
+# And its clouds (widescreen_peril_sky), in func_80102970's loop: the x one is gone at, in f2 as it is compared; the
+# least x one comes back above the screen at in f4 and the most in f2, before their difference is taken; and the x one
+# comes back beside the screen at, in f0.
+[[patches.hook]]
+func = "func_80102970_205D10_PlatformPeril"
+before_vram = 0x80102A38
+text = "{ void widescreen_peril_sky(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_peril_sky(rdram, &c); ctx->f2.fl -= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80102970_205D10_PlatformPeril"
+before_vram = 0x80102AE0
+text = "{ void widescreen_peril_sky(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_peril_sky(rdram, &c); ctx->f4.fl -= c.f0.fl; ctx->f2.fl += c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_80102970_205D10_PlatformPeril"
+before_vram = 0x80102B64
+text = "{ void widescreen_peril_sky(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_peril_sky(rdram, &c); ctx->f0.fl += c.f0.fl; }"
+
 # Mecha-Marathon's frame cleared to its far grass's colour in a wide window (patches/widescreen.c,
 # widescreen_mecha_marathon_clear): the stage's frame function, each frame it plays. The game's registers are kept.
 [[patches.hook]]

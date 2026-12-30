@@ -2140,6 +2140,59 @@ void widescreen_cake_items(omObjData* object) {
     cake_place(object, belt, was, CAKE_LAST_MODEL, last);
 }
 
+// Platform Peril's course (overlay 0x28), seen from the side and above as the camera moves along it. Each piece of it
+// (the platforms, what stands on them and what comes at the players) shows once the camera's place is near enough and
+// goes once it is far enough past, at distances along the course that were just off a 4:3 screen. A wide window showed
+// both: the green platform the race starts on and the wooden ones after it went while a part of them was still in the
+// picture's bottom left corner, and the next ones came out of nothing at its top right
+// (n64hub/mario-party-trinity-recomp#910). In a wide window each kind's distances are these. The screen's bottom ends
+// what is behind and its top what is ahead, so past 32:9 no window asks for more.
+//
+// A piece that has gone is put down again as the next of its kind further on, so the two distances together must be no
+// more than the least way between a piece and the one it becomes, or that one would come late: 4000 for the platforms
+// (z -6300 and -10300), 3400 for what comes at the players (-2400 and -5800). The start's platform is the finish's too,
+// 13700 on, and reaches from 400 before its place to 1700 past it.
+//
+// By the shape the game plays by, as when a piece is put down again stays in the game's memory. us.toml's hooks call
+// this where the game compares the two, with the game's own distance.
+typedef enum {
+    PERIL_PLATFORM,
+    PERIL_ENDS,     // the start's and the finish's
+    PERIL_OBSTACLE, // on a platform
+    PERIL_ENEMY
+} PerilPiece;
+
+#define PERIL_ENDS_TYPE 8
+
+static const struct {
+    f32 ahead;
+    f32 behind;
+} peril_reach[] = {
+    [PERIL_PLATFORM] = { 2200.0f, 1800.0f },
+    [PERIL_ENDS] = { 3800.0f, 2200.0f },
+    [PERIL_OBSTACLE] = { 1900.0f, 1700.0f },
+    [PERIL_ENEMY] = { 1800.0f, 1600.0f },
+};
+
+static s32 peril_wide(void) { return play_aspect_ratio() > 4.0f / 3.0f + 0.01f; }
+
+f32 widescreen_peril_ahead(f32 game, s32 piece) { return peril_wide() ? peril_reach[piece].ahead : game; }
+
+f32 widescreen_peril_behind(f32 game, s32 piece) { return peril_wide() ? peril_reach[piece].behind : game; }
+
+// The platforms' one compare for all their types (their object's 0x4C).
+f32 widescreen_peril_platform_behind(f32 game, s32 type) {
+    return widescreen_peril_behind(game, (type == PERIL_ENDS_TYPE) ? PERIL_ENDS : PERIL_PLATFORM);
+}
+
+// And its clouds, sprites that drift down to the left: one wholly past x 0 is put back above the screen, between x 40
+// and 320, or past x 320, which a wide window showed. How far past 4:3's sides the picture goes, in the game's pixels,
+// for the hooks to move those places out by. It is the match's shape too: where a cloud comes back takes the game's
+// random numbers.
+f32 widescreen_peril_sky(void) {
+    return peril_wide() ? SCREEN_HEIGHT / 2 * play_aspect_ratio() - SCREEN_WIDTH / 2 : 0.0f;
+}
+
 // Mecha-Marathon's grass (overlay 0x25), seen from above at a slant past the track: the stage's three tiles of ground
 // (file 0x350000, each 1500 long, side by side along the track and moved back by 4500 as the runners pass,
 // func_80102D60_1F1AA0_MechaMarathon), its track and grass one model, end in a straight far edge just past 4:3's top
