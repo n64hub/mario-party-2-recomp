@@ -86,7 +86,8 @@ extern "C" void mp2_character_models_setup(uint8_t* rdram) {
 
 // The file id (dir << 16 | file) DataRead or DataReadTemp reads in place of the one asked for.
 extern "C" uint32_t mp2_character_model_file(uint8_t* rdram, uint32_t file) {
-    if (!set) {
+    // The first file read, or a match's first: it plays by the host's option.
+    if (mp_character_models::match_began() || !set) {
         set = true;
         swapping = mp_character_models::high();
     }

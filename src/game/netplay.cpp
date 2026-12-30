@@ -6,9 +6,9 @@
 //   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
 // - The dynamic noise, worked out each frame from game memory: background tiles on their way, the drawing lists with
 //   their matrices and vertices, which a window's shape changes, the cameras' viewports, and the heaps' free blocks.
-// - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
+// - The settings a match plays the host's of, on every PC, to stay in step: Board Movement, Map Scrolling and Character Models change what
 //   the game does, 2D Backgrounds what the zoomed scenes write and Message Box Text what a message box writes of its
-//   sprites (a PC whose differ is refused).
+//   sprites. What reads them asks the engine's src/match_settings.h.
 // - The natives patches/netplay.c calls, and the play widening us.toml's hooks that move what stays in game memory
 //   read (mp2_play_widening).
 //
@@ -24,9 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "recomp.h"
@@ -38,7 +36,6 @@ float play_aspect();  // the engine's src/aspect_ratio.cpp: the match's shape, o
 
 #ifndef __EMSCRIPTEN__
 
-#include "recompui/config.h"
 #include "engine_native.h"
 
 namespace {
@@ -69,6 +66,14 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800d91c0, 0x800db5c0, -1, "the graphics thread's stack (func_8001CB00_1D700)"),
         noise(0x800dff48, 0x800e12c0, -1,
               "the board picture's threads 0x65 and 0x64 and their stacks (func_800513FC_51FFC): real-time loading"),
+        // A tile sent on one frame is taken back on the next (patches/background.c), so at the pad flush between them each
+        // PC's threads have come a different way with it. The game's own drain waits for every tile, so what it reads
+        // is the same. Two copies on Pirate Land: only 0x800E12C0 differed, one's thread 0x64 not back at its queue yet.
+        noise(0x800dfe68, 0x800dfe80, -1, "D_800DFE68_E0A68, the tiles to read: its count, its waiting thread (0x65)"),
+        noise(0x800e12c0, 0x800e12d8, -1,
+              "D_800E12C0_E1EC0, the tiles to unpack: its count, its waiting thread (0x64)"),
+        noise(0x800e13a0, 0x800e13b8, -1, "D_800E13A0_E1FA0, the tiles unpacked, which the game's drain waits for"),
+        noise(0x800df9d0, 0x800df9d4, -1, "D_800DF9D0, the tile thread 0x64 (func_800512F8_51EF8) has in hand, its own"),
         noise(0x800f9058, 0x800f9208, -1, "the graphics thread's OSThread"),
         noise(0x800eb910, 0x800ed608, -1,
               "the scheduler's clients, queues, threads 0x11-0x13 and counters (func_8007E2A0_7EEA0), the SI manager's "
@@ -263,21 +268,6 @@ void free_blocks(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
-std::string value_text(const recomp::config::ConfigValueVariant& value) {
-    return std::visit(
-        [](const auto& v) -> std::string {
-            using T = std::decay_t<decltype(v)>;
-            if constexpr (std::is_same_v<T, std::string>) {
-                return v;
-            } else if constexpr (std::is_arithmetic_v<T>) {
-                return std::to_string(v);
-            } else {
-                return "?";
-            }
-        },
-        value);
-}
-
 bool in_match() {
     netplay::Session* s = mp_netplay::session();
     return s != nullptr && s->error().empty();
@@ -386,18 +376,17 @@ void marioparty2::init_netplay() {
         viewports(m, dynamic);
         free_blocks(m, dynamic);
     };
-    h.settings = []() {
-        std::vector<std::pair<std::string, std::string>> out;
-        auto& general = recompui::config::get_general_config();
+    h.options = []() {
+        std::vector<mp_netplay::Option> out;
         for (const char* key : {"board_movement", "map_scrolling", "character_detail"}) {
-            out.emplace_back(key, value_text(general.get_option_value(key)));
+            out.push_back(mp_netplay::setting_option(key));
         }
         // 2D Backgrounds: Zoom to Fill zooms a scene's camera and moves its sprites (patches/widescreen.c's
         // scene_zoom, patches/background.c's zoom_to_fill), which stay in the game's memory.
-        out.emplace_back("bg_zoom_2d", value_text(recompui::config::get_graphics_config().get_option_value("bg_zoom_2d")));
+        out.push_back(mp_netplay::setting_option("bg_zoom_2d"));
         // Message Box Text: Hide During Animation hides a box's text by writing its sprites' attributes
         // (patches/window_text.c), which stay in the game's memory.
-        out.emplace_back("window_text", value_text(general.get_option_value("window_text")));
+        out.push_back(mp_netplay::setting_option("window_text"));
         return out;
     };
 }
@@ -433,6 +422,15 @@ bool match_on_now() {
 }
 }  // namespace mp_netplay
 
+// src/match_settings.h, whose own is the netplay's: no match, so the player's own.
+uint32_t mp_match_setting(const std::string&, uint32_t own) {
+    return own;
+}
+
+uint32_t mp_match_number() {
+    return 0;
+}
+
 void marioparty2::init_netplay() {}
 
 extern "C" void mp_netplay_flush(uint8_t* rdram, recomp_context* ctx) {
@@ -455,30 +453,22 @@ extern "C" void mp2_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-// The room's natives (the engine's src/netplay/room_natives.cpp), for patches/online.c: Online is not on the sign.
-extern "C" void mp_room_on(uint8_t* rdram, recomp_context* ctx) {
+// Online play's screen (the engine's src/netplay/room_natives.cpp), for patches/online.c: Online is not on the sign.
+extern "C" void mp_online_on(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = 0;
 }
-extern "C" void mp_room_open(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    (void)ctx;
-}
-extern "C" void mp_room_update(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void mp_online_show(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = 0;
 }
-extern "C" void mp_room_version(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void mp_online_showing(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = 0;
 }
-extern "C" void mp_room_page(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void mp_online_sound(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    (void)ctx;
-}
-extern "C" void mp_room_press(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    (void)ctx;
+    ctx->r2 = 0;
 }
 
 // The engine's native (src/netplay/engine_native.cpp, not in the web build): the window's shape, with no match.
