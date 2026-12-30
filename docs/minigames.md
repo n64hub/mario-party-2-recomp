@@ -41,7 +41,7 @@ issues.
 | Rakin' 'em In (0x0A) | zoomed to 1.6: trees above, the stumps' feet | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rakin%27+%27em+In%22) |
 | Day at the Races (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Day+at+the+Races%22) |
 | Hot Rope Jump (0x0C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
-| Hot Bob-omb (0x0D) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
+| Hot Bob-omb (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
 | Bowl Over (0x0E) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowl+Over%22) |
 | Rainbow Run (0x0F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rainbow+Run%22) |
 | Crane Game (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
