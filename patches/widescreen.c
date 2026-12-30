@@ -1903,6 +1903,59 @@ static void tipsy_line_place(void) {
     }
 }
 
+// Hot Rope Jump (overlay 0x0C): the four players wait on one spot, x and z -800, running in place, while the camera is
+// close on the ring of flames (the game's state 0, 50 frames once the fade is over), then run in to their places by the
+// rope (state 1). The spot is past a 4:3 picture's left side throughout; a wider one showed the four of them there, one
+// inside the other. us.toml's hook calls this at the end of a player's frame function (func_80104518_130108_HotRopeJump),
+// with the player's object and the place they run to: their model and its shadow, the object's first two, are hidden
+// while they wait, as nobody is seen at 4:3 until they run in. By then the camera has moved, and the spot is past the
+// side of a picture up to 2.45 wide. In a wider one still they are drawn further back along their way, as many times
+// as it takes for the way to start past the window's side, and nearer their own place the further they get, on it from
+// where the game slows them down. Only what is drawn moves: the game's places, speeds and frames are its own.
+#define ROPE_WAIT -800.0f
+#define ROPE_SLOWS 70.0f
+#define ROPE_FILLS 2.45f
+#define ROPE_WIDTH_A_TIME 2.2f
+#define ROPE_STATE (*(s32*)0x8010C114)
+
+// The player just placed further back, and where: from their frame function to omMain's write after it.
+static omObjData* rope_drawn;
+static f32 rope_x;
+static f32 rope_z;
+
+void widescreen_rope_players(omObjData* player, f32* to) {
+    f32 aspect = play_aspect_ratio();
+    s32 hidden = (ROPE_STATE == 0) && (aspect > 4.0f / 3.0f + 0.01f);
+    f32 left;
+    f32 back;
+    s32 i;
+
+    if (ROPE_STATE > 1) {
+        return;
+    }
+    for (i = 0; i < 2; i++) {
+        func_800298A4_2A4A4(player->model[i], MODEL_HIDDEN, hidden ? MODEL_HIDDEN : 0);
+    }
+    left = (to[0] - player->trans.x) - ROPE_SLOWS;
+    if ((ROPE_STATE != 1) || (aspect <= ROPE_FILLS) || (left <= 0.0f)) {
+        return;
+    }
+    back = (aspect - ROPE_FILLS) / ROPE_WIDTH_A_TIME * left / (to[0] - ROPE_WAIT - ROPE_SLOWS);
+    rope_drawn = player;
+    rope_x = player->trans.x + (ROPE_WAIT - to[0]) * back;
+    rope_z = player->trans.z + (ROPE_WAIT - to[2]) * back;
+    func_80029714_2A314(player->model[1], rope_x, 0.0f, rope_z);
+}
+
+// The body's place: omMain sets an object's first model to the object's own place right after its frame function, and
+// us.toml's hook just after that calls this with the object.
+void widescreen_rope_player_drawn(omObjData* player) {
+    if (rope_drawn == player) {
+        func_80029714_2A314(player->model[0], rope_x, player->trans.y, rope_z);
+    }
+    rope_drawn = NULL;
+}
+
 // Cake Factory's wall (overlay 0x1E): four sprites side by side across 4:3, each the same 80x240 picture (0x2E0005,
 // its loaded data at 0x80107FA8) at x 40, 120, 200 and 280 (func_8010518C_1BB77C_CakeFactory, the setup's loop), so
 // the wall stopped at 4:3's edges while the belts in front of it went on to 1.95 (short_scenes). Here one more copy
