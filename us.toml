@@ -1421,6 +1421,21 @@ func = "func_80107424_133014_HotRopeJump"
 before_vram = 0x80107708
 text = "{ gpr mp_effect_pop(uint8_t*, gpr); ctx->r18 = mp_effect_pop(rdram, ctx->r18); }"
 
+# Hot Rope Jump's four players hidden while they wait to run in, and run in from past a wide window's side
+# (patches/widescreen.c, widescreen_rope_players): the end of their frame function, once the game has placed their
+# models, with the player's object in s3 and the minigame's own record of them in s0, whose 0x14 is where they run to.
+[[patches.hook]]
+func = "func_80104518_130108_HotRopeJump"
+before_vram = 0x80105118
+text = "{ void widescreen_rope_players(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r19; ctx->r5 = ADD32(ctx->r16, 0x14); widescreen_rope_players(rdram, ctx); *ctx = saved; }"
+
+# And their body, which omMain then sets to the object's (s0) own place: here, right after that, the turn and the scale,
+# to where it is drawn. Only an object whose frame function (0x14) is the players' goes on.
+[[patches.hook]]
+func = "omMain"
+before_vram = 0x80077E5C
+text = "{ if ((uint32_t)MEM_W(0x14, ctx->r16) == 0x80104518u) { void widescreen_rope_player_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; widescreen_rope_player_drawn(rdram, &c); } }"
+
 # Crane Game's beam lights the pipe with a decal over the pipe's whole model (src/game/crane_game_wash.cpp):
 # func_801082F4_151E14_CraneGame writes the decal's render mode with the command at 0x80108408, then draws each thing the
 # beam lights with func_8010887C in the loop that ends at 0x80108804, all into the list whose next command's place is at
