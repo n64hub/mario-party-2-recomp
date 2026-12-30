@@ -220,6 +220,142 @@ func = "func_800888A8_894A8"
 before_vram = 0x80088C48
 text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); int32_t o = (int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C); int16_t g = (int16_t)ctx->r19; if ((g >= 0) && ((o == 0x19) || (o == 0x1C))) mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC); }"
 
+# Boo at the panel of the player he steals from (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group). The boards put
+# him at hardcoded 4:3 places (a table of floats, 76 or 244 in x, and his step to where he rests, 60 or 260), so in a
+# wide window, whose panels are at its sides, he and the hand pulling at him stood inside their panel's end. Each group
+# is drawn at the side its player's panel is on (odd players right) from where the board makes it, its index back in v0.
+# Each of the six boards has its own copy of the star's theft (from everyone, the player in s1, or from one, in s3) and
+# the coins' (the player in s4: Boo, then the hand), and overlay 0x43 has the coins' from everyone too (in s3).
+[[patches.hook]]
+func = "func_8010A27C_29F54C_name_3E"
+before_vram = 0x8010A340
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r17 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_8010A27C_29F54C_name_3E"
+before_vram = 0x8010A78C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_8010AB7C_29FE4C_name_3E"
+before_vram = 0x8010ABC8
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_8010AB7C_29FE4C_name_3E"
+before_vram = 0x8010ACB4
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801089E4_2B72A4_name_41"
+before_vram = 0x80108AA8
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r17 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801089E4_2B72A4_name_41"
+before_vram = 0x80108EF4
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801092E4_2B7BA4_name_41"
+before_vram = 0x80109330
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801092E4_2B7BA4_name_41"
+before_vram = 0x8010941C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109374_2CE864_name_43"
+before_vram = 0x80109438
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r17 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109374_2CE864_name_43"
+before_vram = 0x80109884
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109C74_2CF164_name_43"
+before_vram = 0x80109CC0
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109C74_2CF164_name_43"
+before_vram = 0x80109DAC
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80108F58_2E7688_name_45"
+before_vram = 0x8010901C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r17 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80108F58_2E7688_name_45"
+before_vram = 0x80109468
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109858_2E7F88_name_45"
+before_vram = 0x801098A4
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109858_2E7F88_name_45"
+before_vram = 0x80109990
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80108DA0_2FD6A0_name_47"
+before_vram = 0x80108E64
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r17 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80108DA0_2FD6A0_name_47"
+before_vram = 0x801092B0
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801096A0_2FDFA0_name_47"
+before_vram = 0x801096EC
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801096A0_2FDFA0_name_47"
+before_vram = 0x801097D8
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801093F4_3138A4_name_49"
+before_vram = 0x801094B8
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r17 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_801093F4_3138A4_name_49"
+before_vram = 0x80109904
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109CF4_3141A4_name_49"
+before_vram = 0x80109D40
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_80109CF4_3141A4_name_49"
+before_vram = 0x80109E2C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r20 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_8010A9B0_2CFEA0_name_43"
+before_vram = 0x8010AA74
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
+[[patches.hook]]
+func = "func_8010A9B0_2CFEA0_name_43"
+before_vram = 0x8010AB3C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, ((int32_t)ctx->r19 & 1) ? 244 : 76); }"
+
 # Slot Car Derby's corner HUD at the window's sides (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group): each
 # player's name, speed and mph (or MAX) is one sprite group of six that func_8010D6DC_2435BC_SlotCarDerby(?, slot) makes
 # for the corner slot in a1 (s6; an odd slot is a right corner), its index an s16 at 0x801109C0 + slot * 2, each sprite
