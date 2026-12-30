@@ -68,7 +68,7 @@ issues.
 | Mecha-Marathon (0x25) | narrower: 2.05 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mecha-Marathon%22) |
 | Roll Call (0x26) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Call%22) |
 | Abandon Ship (0x27) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Abandon+Ship%22) |
-| Platform Peril (0x28) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Platform+Peril%22) |
+| Platform Peril (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Platform+Peril%22) |
 | Totem Pole Pound (0x29) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Totem+Pole+Pound%22) |
 | Bumper Balls (0x2A) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
 | Bombs Away (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
