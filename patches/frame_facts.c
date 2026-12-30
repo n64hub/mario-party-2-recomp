@@ -13,7 +13,8 @@
 // - A screen change waits for the sound (func_8000E930_F530), a song's end (func_80011018_11C18) and "is this sound
 //   effect playing?" (func_80015388_15F88) answer from the facts.
 // - A new sound effect's voice (func_80014B14_15714, func_8007975C_7A35C) is a stand-in number the game keeps, chosen
-//   from the facts, and the functions that take a voice number translate it back to the one the sound thread gave.
+//   from the facts by the game's own rule, and the functions that take a voice number translate it back to the one the
+//   sound thread gave.
 // - The random helper overlay 4E seeds itself with from the frame count instead of the CPU's clock, and the three
 //   copies of the cursor sound's timer count game frames instead of screen refreshes.
 // - The sound thread rolls its random numbers from a seed of its own, not from the game's.
@@ -244,21 +245,26 @@ RECOMP_PATCH void func_80109988_331348_name_4E(void) { cursor_sound(&D_8010D7A0_
 // gives the number of the voice it got, which the game keeps to change or stop it, and indexes its own tables by (the
 // fades func_8007BB74_7C774 runs each frame while func_80015388_15F88 says it plays). Which voice is free depends on
 // which sounds the sound thread has already ended. Here the game gets a stand-in number from 0 to D_800CD530_CE130-1,
-// the lowest not in use: playing at the frame's start (the facts), or started since. The real voice is kept with it,
-// and each function that takes a voice number gives the real one to the sound thread. A stand-in whose sound has
-// ended, or never got a voice, is passed over; -1 still means every voice. These are all the game's functions that
-// take one. (Bowser Slots asks func_800153CC_15FCC, which finds a sound's real voice, only whether its loop has
-// stopped, and hands the answer to none of these; nothing calls func_80079884_7A484, which stops a sound by its
-// number.)
+// chosen as the game chooses the voice (voice_choose) but by what is in use by the facts: playing at the frame's start,
+// or started since. The real voice is kept with it, and each function that takes a voice number gives the real one to
+// the sound thread. A stand-in whose sound has ended, or never got a voice, is passed over; -1 still means every voice.
+// These are all the game's functions that take one. (Bowser Slots asks func_800153CC_15FCC, which finds a sound's real
+// voice, only whether its loop has stopped, and hands the answer to none of these; nothing calls func_80079884_7A484,
+// which stops a sound by its number.)
+//
+// The choice is the game's own because the game counts on it. Each sound may only have some of the voices, so a number
+// kept after its sound has ended is safe as long as no sound that shares its voices starts. When a new sound got the
+// lowest number not in use, it could get one the game still kept for an ended sound and went on setting: Mario Party
+// 3's Motor Rooter set the winner's line to its motors' volume that way, and the line was faint or not heard.
 //
 // A sound started again while it plays starts again in the same voice: the console gave the game that voice's number
-// once more, and here a new stand-in for it. The older stand-ins still reach the voice, as the console's numbers did,
-// but are no longer in use: only the latest start on a voice counts in the facts. Were they all in use, sounds started
-// over and over would fill every stand-in, and the next taken in turn would be one the game still keeps. Quicksand
-// Cache keeps the stand-in of its sand's loop from its first frame to its last, and fades it out as "Finish" shows: the
-// sounds of play had filled the stand-ins by then and the sand's was handed to one of them, so the sand played on at
-// its full volume, and when the one it went to was the "Finish" call, the call faded away instead. (Mario Party 3's
-// Game Guy's Roulette lost its shell's spin the same way.)
+// once more, and here the same stand-in, or a new one if the sound may have more voices. The older stand-ins still
+// reach the voice, as the console's numbers did, but are no longer in use: only the latest start on a voice counts in
+// the facts. Were they all in use, sounds started over and over would fill every stand-in, and the next taken in turn
+// would be one the game still keeps. Quicksand Cache keeps the stand-in of its sand's loop from its first frame to its
+// last, and fades it out as "Finish" shows: the sounds of play had filled the stand-ins by then and the sand's was
+// handed to one of them, so the sand played on at its full volume, and when the one it went to was the "Finish" call,
+// the call faded away instead. (Mario Party 3's Game Guy's Roulette lost its shell's spin the same way.)
 static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
@@ -267,7 +273,7 @@ static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was
 PATCH_STATE static s16 sound_of[VOICES];
 PATCH_STATE static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
-// With every stand-in in use, the next is taken in turn.
+// With no stand-in to choose, the next is taken in turn.
 PATCH_STATE static s32 next_taken;
 
 static s32 voice_count(void) {
@@ -316,21 +322,76 @@ static s32 voice_in_use(s32 v) {
     return (facts & FACT_VOICE(v)) || (started[v] != NEVER && facts_from <= started[v] + 1);
 }
 
-static s32 voice_new(s32 real, s32 id) {
+// Sound id's entry in the sound effects' table, NULL for none: +0x1 its rank, +0x9 how many voices on each player's are
+// from the last player's (the low four bits), +0xA the voices it may have, a bit each. The table is the ROM's.
+static u8* sound_entry(s32 id) {
+    u8* m = func_80014AFC_156FC();
+    return m == NULL || id < 0 || id >= *(s16*)(m + 0x28) ? NULL : (*(u8***)(m + 0xC))[id];
+}
+
+// The stand-in for sound id, started for player (from 1, 0 for none), as func_80014D34_15934 chooses a voice: of those
+// the sound may have, the lowest not in use, else the one of another sound no higher in rank that started first, else
+// the one of the same sound that started first. When the game would find none, any stand-in not in use, else the next
+// in turn: the facts can be a frame late, and the sound may have got a voice after all.
+static s32 voice_choose(s32 id, s32 player, s32 n) {
+    u8* sound = sound_entry(id);
+    u32 may = 0;
+    s32 v, other = -1, same = -1;
+
+    if (sound != NULL) {
+        may = *(u16*)(sound + 0xA);
+        if (player != 0) {
+            may <<= ((player - 1) * (sound[0x9] & 0xF)) & 31;
+        }
+    }
+    for (v = 0; v < n; v++) {
+        if (!(may & (1u << v))) {
+            continue;
+        }
+        if (!voice_in_use(v)) {
+            return v;
+        }
+        if (sound_of[v] == id) {
+            if (same < 0 || started[v] < started[same]) {
+                same = v;
+            }
+        } else {
+            u8* playing = sound_entry(sound_of[v]);
+            if ((playing == NULL || sound[0x1] >= playing[0x1]) && (other < 0 || started[v] < started[other])) {
+                other = v;
+            }
+        }
+    }
+    if (other >= 0) {
+        return other;
+    }
+    if (same >= 0) {
+        return same;
+    }
+    for (v = 0; v < n; v++) {
+        if (!voice_in_use(v)) {
+            return v;
+        }
+    }
+    v = next_taken;
+    next_taken = (next_taken + 1) % n;
+    return v;
+}
+
+static s32 voice_new(s32 real, s32 id, s32 player) {
     u8* m = func_80014AFC_156FC();
     s32 v, n = voice_count();
+
     if (n == 0) {
         return real;
     }
-    for (v = 0; v < n && voice_in_use(v); v++) {
+    v = voice_choose(id, player, n);
+    // A sound that got no voice as it was already playing in this one leaves the stand-in to the one that plays.
+    if (real >= 0 || sound_of[v] != id) {
+        real_of[v] = real;
+        start_of[v] = real >= 0 && m != NULL ? VOICE_START(m, real) : 0;
     }
-    if (v == n) {
-        v = next_taken;
-        next_taken = (next_taken + 1) % n;
-    }
-    real_of[v] = real;
     sound_of[v] = id;
-    start_of[v] = real >= 0 && m != NULL ? VOICE_START(m, real) : 0;
     started[v] = frame_now;
     return v;
 }
@@ -355,8 +416,8 @@ extern u32 prc_zero_dead_stack;
 CLEAR_STACK_BELOW(clear_below_start, 0xE0)
 CLEAR_STACK_BELOW(clear_below_message, 0x28)
 
-static s32 voice_start(s32 id, void* options) {
-    s32 v = voice_new(func_80014B30_15730(id, options), id);
+static s32 voice_start(s32 id, void* options, s32 player) {
+    s32 v = voice_new(func_80014B30_15730(id, options), id, player);
     if (prc_zero_dead_stack) {
         clear_below_start();
     }
@@ -373,7 +434,7 @@ static void message_done(void) {
 
 // @recomp The stand-in for the voice it got.
 RECOMP_PATCH s32 func_80014B14_15714(s32 id) {
-    return voice_start(id, NULL);
+    return voice_start(id, NULL, 0);
 }
 
 // @recomp The stand-in for the voice it got. The options: flags, a word, and the player (Mario Party 3's
@@ -386,7 +447,7 @@ RECOMP_PATCH s32 func_8007975C_7A35C(s16 id, s16 player) {
     } options;
     options.flags = 0x200;
     options.player = player + 1;
-    return voice_start(id, &options);
+    return voice_start(id, &options, options.player);
 }
 
 // @recomp Whether the stand-in plays, from the facts. The game's gave the real voice's state; its callers only test it

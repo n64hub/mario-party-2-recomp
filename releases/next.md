@@ -1,3 +1,4 @@
 **Fixed:**
 
 - **Quicksand Cache's "Finish" keeps its volume** ([mario-party-trinity-recomp#785](https://github.com/n64hub/mario-party-trinity-recomp/issues/785)): as the minigame ends the game fades out the sound of the running sand. That fade often missed it, and now and then faded the "Finish" call instead, which was then barely heard. Now the sand fades and the call plays in full, as on the console. Other long sounds that the game fades or stops could go wrong the same way. Reported by elcanadiano.
+- **A new sound no longer takes on an ended one's volume** ([mario-party-trinity-recomp#809](https://github.com/n64hub/mario-party-trinity-recomp/issues/809)): when the game went on setting the volume of a sound that had ended, a new sound could get it instead. It was found in Mario Party 3, where a winner's line went silent; this game picks a sound's channel the same way.
