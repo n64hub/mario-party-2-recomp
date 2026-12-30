@@ -25,6 +25,7 @@
 #include "../../lib/mario-party-engine/src/default_controls.h"
 #include "../../lib/mario-party-engine/src/fast_forward.h"
 #include "../../lib/mario-party-engine/src/rewind.h"
+#include "../../lib/mario-party-engine/src/match_settings.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty2.h"
@@ -61,12 +62,14 @@ static const std::vector<recomp::config::ConfigOptionEnumOption> bg_zoom_2d_opti
     { BgZoom2D::Zoom, "Zoom", "Zoom to Fill" },
 };
 // Read by the game's thread each frame, as see_through_smooth is.
-static std::atomic<bool> bg_zoom_2d{true};
+static std::atomic<BgZoom2D> bg_zoom_2d{BgZoom2D::Zoom};
 
-// The native patches/background.c and patches/widescreen.c call: 1 when 2D Backgrounds is Zoom to Fill.
+// The native patches/background.c and patches/widescreen.c call: 1 when 2D Backgrounds is Zoom to Fill, the host's in
+// an online match, as the zoom writes game memory (src/game/netplay.cpp).
 extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    ctx->r2 = bg_zoom_2d.load(std::memory_order_relaxed) ? 1 : 0;
+    uint32_t mode = mp_match_setting(bg_zoom_2d_option, uint32_t(bg_zoom_2d.load(std::memory_order_relaxed)));
+    ctx->r2 = mode == uint32_t(BgZoom2D::Zoom) ? 1 : 0;
 }
 
 // The native patches/sea_filter.c calls: 1 when Texture Filtering is Original (the N64's 3-point filter).
@@ -139,7 +142,7 @@ void marioparty2::init_config() {
            recomp::config::OptionChangeContext change_context) {
             if (change_context != recomp::config::OptionChangeContext::Temporary) {
                 bg_zoom_2d.store(
-                    static_cast<BgZoom2D>(std::get<uint32_t>(cur_value)) == BgZoom2D::Zoom,
+                    static_cast<BgZoom2D>(std::get<uint32_t>(cur_value)),
                     std::memory_order_relaxed);
             }
         });
