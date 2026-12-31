@@ -1,2 +1,3 @@
 - **An online match no longer stops for good when the games go out of step as a board loads.** Each player could be left on "Waiting for the other players..." with nobody missing. The match now carries on after a short pause. If it can't, it starts again from the last turn's save at once, or ends with a message when no turn was saved yet.
 - **Everyone needs this version to play together online**, as with every release that changes online play.
+- **Sky Pilots: the sky fills an ultrawide window.** In a window much wider than 21:9 the sky ended short of both sides, and what had been drawn there earlier stayed: roofs, snow and clouds, and a trail of old heads at the left end of the progress bar. Both views now show sky to the edges.
