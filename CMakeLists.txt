@@ -149,6 +149,10 @@ set(RT64_SUBPIXEL_TEXRECTS ON)
 # its workloads ran two game frames behind the game one always was: Coffin Congestion on Direct3D 12 at 120 Hz dropped
 # every present and showed nothing for 18 s, then one picture for 27 s, while the minigame went on.
 set(RT64_DROP_FOR_DRAWN_PRESENTS ON)
+# A draw's render indices and tiles are read once a vertex and handed to its pixels (RT64_FLAT_DRAW_PARAMS), where every
+# pixel read them from the buffers itself: the same picture, and in Tile Driver 9% less of the graphics card's work a
+# picture on Direct3D 12 and 5% less on Vulkan (RTX 2070).
+set(RT64_FLAT_DRAW_PARAMS ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
