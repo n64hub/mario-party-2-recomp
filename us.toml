@@ -1731,3 +1731,16 @@ value = 0x24060000 # addiu $a2, $zero, 0
 func = "func_80103AB8_F51C8_CoffinCongestion"
 before_vram = 0x80103BBC
 text = "{ void mp_model_leapt(int32_t); gpr models = (gpr)MEM_W(0x40, ctx->r18); mp_model_leapt(MEM_H(0, models)); mp_model_leapt(MEM_H(2, models)); }"
+
+# Lights Out: a player's bulb is two models, one shown while the room is lit and one in the dark, and the dark has a
+# camera of its own, which draws the dark and then the stars of a hit over what the room's camera drew. The bulb's load
+# (func_8010A4C0) keeps the lit model to the room's camera (func_80029EDC, 1) and leaves the dark one with every camera,
+# so in the dark each bulb is drawn a second time, over the dark. At the game's own frames the second lies exactly on the
+# first, and the depth test leaves nothing of it. The frames RT64 draws between them move each camera's parts by what
+# most of that camera's do, and the dark's camera has the bulbs alone: a bulb knocked off by a hammer, turning 60 degrees
+# a frame, was somewhere else in it and flashed bright in the dark. So the dark model is kept to the room's camera too.
+# s0 is the bulb's object, whose models' slots are listed at +0x40: the one shown, the dark one and the lit one.
+[[patches.hook]]
+func = "func_8010A4C0_177E50_LightsOut"
+before_vram = 0x8010A5B4
+text = "{ recomp_context saved = *ctx; ctx->r4 = MEM_H(2, (gpr)(int32_t)MEM_W(0x40, ctx->r16)); ctx->r5 = 1; func_80029EDC_2AADC(rdram, ctx); *ctx = saved; }"
