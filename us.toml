@@ -189,6 +189,15 @@ func = "func_80107EAC_1B153C_SkyPilots"
 before_vram = 0x801082A4
 text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)ctx->r16, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
 
+# The heads over that strip kept on their carts: the engine moves each sprite over it out across a wider picture by its
+# own x, so the second head, 8 left of its cart, came out further left. Once func_80102D68_1AC3F8_SkyPilots has placed
+# a team's cart (its index an s16 at 0x8010B2CC, 2 bytes a team, the team in s3) and its two heads (bytes at 0x108 and
+# 0x109 of the team's data in s4), they are said to go with the cart (mp_hud_bar_follow), each frame.
+[[patches.hook]]
+func = "func_80102D68_1AC3F8_SkyPilots"
+before_vram = 0x80102E8C
+text = "{ void mp_hud_bar_follow(uint8_t*, int32_t, int32_t, gpr, gpr); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC); gpr groups = (gpr)(int32_t)0x800FA1B0; int32_t cart = (int16_t)MEM_H((int32_t)ctx->r19 * 2, (gpr)(int32_t)0x8010B2CC); mp_hud_bar_follow(rdram, MEM_BU(0x108, ctx->r20), cart, basic, groups); mp_hud_bar_follow(rdram, MEM_BU(0x109, ctx->r20), cart, basic, groups); }"
+
 # Bowl Over's black line between its two views, over the window as Sky Pilots' strip is: func_80102800_13CB90_BowlOver
 # makes it, 40 basic sprites of one picture 8 wide (their indexes s16s at 0x80109EF8), each at x 8 times its place, from
 # the screen's left edge to 4 short of its right, and moves them down with the top view's bottom edge as it opens. The
@@ -208,6 +217,14 @@ text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, i
 func = "func_80104084_192C24_BobsledRun"
 before_vram = 0x80104478
 text = "{ void mp_hud_bar_floats(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_floats(rdram, (gpr)(int32_t)0x8010C9F0, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
+
+# The heads over that bar kept on their sleds, as Sky Pilots' are on their carts: each frame
+# func_80102EE0_191A80_BobsledRun places the two sleds (s16s at 0x8010CC3E and 0x8010CB40), then each team's heads, one
+# at its sled's x and one 10 left of it (s16s at 0x24 and 0x26 of its 0x44 at 0x8010C048). The hook is after the last.
+[[patches.hook]]
+func = "func_80102EE0_191A80_BobsledRun"
+before_vram = 0x80103814
+text = "{ void mp_hud_bar_follow(uint8_t*, int32_t, int32_t, gpr, gpr); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC); gpr groups = (gpr)(int32_t)0x800FA1B0; gpr team = (gpr)(int32_t)0x8010C048; int32_t sleds[2] = { (int16_t)MEM_H(0, (gpr)(int32_t)0x8010CC3E), (int16_t)MEM_H(0, (gpr)(int32_t)0x8010CB40) }; for (int32_t i = 0; i < 2; i++, team += 0x44) { mp_hud_bar_follow(rdram, (int16_t)MEM_H(0x24, team), sleds[i], basic, groups); mp_hud_bar_follow(rdram, (int16_t)MEM_H(0x26, team), sleds[i], basic, groups); } }"
 
 # The pause box of the two minigames with a bar over the whole window, Sky Pilots (overlay 0x1C, its number at
 # 0x800FA63C) and Bobsled Run (0x19): a text window's sprites, its text and its buttons' icons, are made a message's
