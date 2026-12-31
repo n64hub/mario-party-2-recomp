@@ -1341,6 +1341,21 @@ void widescreen_hexagon_lava(omObjData* stage) {
     stage->scale.x = (play_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : stage_widened(1.35f);
 }
 
+// Sky Pilots' sky (overlay 0x1C, file 0x2C0014), a flat picture twice as wide as it is high, one model for each of its two
+// views (func_80107EAC_1B153C_SkyPilots makes them, their numbers bytes at 0x8010B354), which the game hangs 200 short of
+// the camera's far end and turns with it each frame. The minigame turns the frame's clear off as it starts, the sky being
+// all that is behind it, so past the sky's sides a wide window kept what earlier frames had drawn there: the start's
+// roofs, clouds gone by and a trail of the progress bar's heads. The sky ends at 2.75 as the craft fly level and about
+// 2.5 along a view's bottom with the camera looking down as far as it goes (20 degrees); the camera's roll in a turn, 5
+// degrees or so, stays inside its top and bottom at 32:9. Its blue reads the same wider. Its own scale is widened, which
+// nothing writes; us.toml's hook calls this each frame as the game places a view's sky.
+#define SKY_PILOTS_SKY_MODELS 0x8010B354
+
+void widescreen_sky_pilots_sky(s32 view) {
+    D_800FC834_FD434[((u8*)SKY_PILOTS_SKY_MODELS)[view]].scale.x =
+        (play_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : stage_widened(2.5f);
+}
+
 // Bombs Away's sea (overlay 0x2B, file 0x3B0005), a model of no object's (func_80102800_218BF0_BombsAway makes it and
 // keeps its number at 0x8010DB24): its far corners, where it meets the horizon, end at 1.85, and a wider window showed
 // black past them beside the sky's picture. Its water reads the same wider, and the island, the ship and the players are
