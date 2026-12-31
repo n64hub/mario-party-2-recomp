@@ -440,7 +440,7 @@ static s32 voice_new(s32 real, s32 id, s32 player) {
 // Land, a sound played right before a space's event). So in a match (the engine's prc_zero_dead_stack, on when
 // patches/netplay.c is in one) the stack those calls use is set to 0 as the patch is done with them, and no deeper than
 // they went, a process's stack being small: 0xE0 bytes for func_80014B30_15730, 0x28 for func_80014768_15368. Neither
-// may be inlined: their own frame is the stack they clear.
+// may be inlined: their own frame is the stack they clear. Nor may voice_started, which holds the real voice.
 extern u32 prc_zero_dead_stack;
 
 #define CLEAR_STACK_BELOW(name, size)                 \
@@ -451,11 +451,16 @@ extern u32 prc_zero_dead_stack;
             below[i] = 0;                             \
         }                                             \
     }
-CLEAR_STACK_BELOW(clear_below_start, 0xE0)
+// voice_started's own frame too (0x48 bytes), which keeps the voice across voice_new.
+CLEAR_STACK_BELOW(clear_below_start, 0x48 + 0xE0)
 CLEAR_STACK_BELOW(clear_below_message, 0x28)
 
+static __attribute__((noinline)) s32 voice_started(s32 id, void* options, s32 player) {
+    return voice_new(func_80014B30_15730(id, options), id, player);
+}
+
 static s32 voice_start(s32 id, void* options, s32 player) {
-    s32 v = voice_new(func_80014B30_15730(id, options), id, player);
+    s32 v = voice_started(id, options, player);
     if (prc_zero_dead_stack) {
         clear_below_start();
     }
