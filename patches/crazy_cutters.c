@@ -32,6 +32,8 @@
 // from the window's side as 4:3's is from the screen's; the pieces are pictures of 32x32 packed into a load of the
 // wire's own, made after the wire, so drawn over it, the posts last, over the bar under them. The wire itself is a
 // picture in front of the 3D at 4:3 (widescreen.c's recomp_hud_front_pictures), not stretched over the window.
+//
+// And one flaw of the game's put right: a computer player that failed as soon as it began (cutters_cpu_turning).
 #include "patches.h"
 
 #define CUTTERS_STATE (*(s32*)0x801099F4)
@@ -384,4 +386,27 @@ void widescreen_cutters_reset(void) {
     cutters_stones = 0;
     cutters_piece_count = 0;
     cutters_first = -1;
+}
+
+// A computer player steers for one point of its route after another, about 0.4 pixels a frame, so on a sharp turn it
+// stays on one pixel for five frames or more. The game counts the frames in a row (0x801099D8, a word a player) a cut
+// takes nothing new from the paper, but for a place among the player's last ones (func_80104FF4_1E4444_CrazyCutters:
+// the last 19 of a computer player, x from +0x38 and y from +0x128 of its state). That check leaves out the newest,
+// the place it stands on, so each such frame counts as cutting over its old line. At five of them (three within 5
+// pixels of the start), within 20 pixels of the start and before the round's time for finishing (0x801093E4, seconds
+// left by the figure), the game fails the player: a computer player whose route's first point, moved at random as each
+// round begins, lies at a sharp turn was out within its first second, in a few rounds of a hundred, whoever it was.
+//
+// From us.toml's hook where the game has asked that check whether to count, with the player's state and the cut's
+// point (x first, s16): TRUE for a computer player still on its last place before that time, which then doesn't count,
+// as its other last places don't. After that time the count is what finishes a player back at its start, and is left as
+// the game has it, as a person's is throughout.
+#define CUTTERS_TIME (*(u16*)0x8010957E)
+#define CUTTERS_FINISH_TIMES ((s32*)0x801093E4)
+
+s32 cutters_cpu_turning(u8* state, s16* point) {
+    s32 player = *(s32*)(state + 0x30);
+
+    return (gPlayers[player].flags & 1) && (CUTTERS_TIME >= CUTTERS_FINISH_TIMES[CUTTERS_ROUND]) &&
+        (*(s32*)(state + 0x38) == point[0]) && (*(s32*)(state + 0x128) == point[1]);
 }
