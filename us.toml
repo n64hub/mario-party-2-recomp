@@ -215,6 +215,13 @@ func = "func_80102D68_1AC3F8_SkyPilots"
 before_vram = 0x80102E8C
 text = "{ void mp_hud_bar_follow(uint8_t*, int32_t, int32_t, gpr, gpr); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC); gpr groups = (gpr)(int32_t)0x800FA1B0; int32_t cart = (int16_t)MEM_H((int32_t)ctx->r19 * 2, (gpr)(int32_t)0x8010B2CC); mp_hud_bar_follow(rdram, MEM_BU(0x108, ctx->r20), cart, basic, groups); mp_hud_bar_follow(rdram, MEM_BU(0x109, ctx->r20), cart, basic, groups); }"
 
+# Sky Pilots' sky widened to a wide window's edges (patches/widescreen.c, widescreen_sky_pilots_sky): the function that
+# hangs a view's sky before its camera each frame, called with the view's number (0 the top one, 1 the bottom one).
+[[patches.hook]]
+func = "func_80103CA8_1AD338_SkyPilots"
+before_vram = 0x80103CA8
+text = "{ void widescreen_sky_pilots_sky(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_sky_pilots_sky(rdram, ctx); *ctx = saved; }"
+
 # Bowl Over's black line between its two views, over the window as Sky Pilots' strip is: func_80102800_13CB90_BowlOver
 # makes it, 40 basic sprites of one picture 8 wide (their indexes s16s at 0x80109EF8), each at x 8 times its place, from
 # the screen's left edge to 4 short of its right, and moves them down with the top view's bottom edge as it opens. The
