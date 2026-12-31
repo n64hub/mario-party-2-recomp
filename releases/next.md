@@ -1,3 +1,0 @@
-- **Dropped out of an online match? You can come back.** If a player's game closes, the others see who is missing and wait a minute and a half for them; the host can stop waiting. That player opens the game again and picks "Return to your match", with no code to type. Everyone gets their own place back, and the party goes on from the start of its latest turn, or starts again if that was its first. It works for the host's PC too, in the Windows and Linux builds; a web page can't come back yet.
-- **Everyone needs this version to play together online**, as with every release that changes online play.
-- **Not checked yet:** a return to an online match between two real homes, played by people.
