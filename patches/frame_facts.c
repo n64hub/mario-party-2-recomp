@@ -12,6 +12,7 @@
 //   its profiler's frame start; Mario Party 2's runs at every screen refresh, a game frame being two or more of them.)
 // - A screen change waits for the sound (func_8000E930_F530), a song's end (func_80011018_11C18) and "is this sound
 //   effect playing?" (func_80015388_15F88) answer from the facts.
+// - A song's volume (func_80011308_11F08) answers with what the game asked for, not what the sound thread has set yet.
 // - A new sound effect's voice (func_80014B14_15714, func_8007975C_7A35C) is a stand-in number the game keeps, chosen
 //   from the facts by the game's own rule, and the functions that take a voice number translate it back to the one the
 //   sound thread gave.
@@ -176,6 +177,42 @@ RECOMP_PATCH u32 func_80011018_11C18(s32 h) {
         return local != 0 ? local : 1;
     }
     return local;
+}
+
+// ---- How loud is the song? ----
+// Song player h's volume. The game sets it on its own thread: as it starts a song with a volume of its own
+// (func_80010E74_11A74) and with func_8001122C_11E2C. A song started without one is set to full by the sound thread,
+// when it gets to it, and until then the volume is whatever that memory held. The game asks in four places, a board as
+// it opens among them, and fades a song in that is below full, so that fade could run on one PC and not on another.
+// Mario Party 3 was seen to part so as a match went on after its host's return. Here the answer is the volume the game
+// asked for, full for a song it started without one.
+#define FULL_VOLUME 0x7F
+#define SONG_HAS_VOLUME 4u // in a song's options (+0x0): start at the volume at +0xC
+PATCH_STATE static s8 song_volume[SONG_PLAYERS] = { FULL_VOLUME, FULL_VOLUME, FULL_VOLUME, FULL_VOLUME };
+
+// From us.toml's hook in func_80010E74_11A74, once it has started a song on player h.
+void frame_facts_song_started(s32 h, u32* options) {
+    if (h >= 0 && h < SONG_PLAYERS) {
+        song_volume[h] = (options != NULL && (options[0] & SONG_HAS_VOLUME)) ? (s8)options[3] : FULL_VOLUME;
+    }
+}
+
+// From us.toml's hook at func_8001122C_11E2C's start: player h's, every player's with h < 0.
+void frame_facts_song_volume(s32 h, s32 volume) {
+    s32 i;
+    for (i = 0; i < SONG_PLAYERS; i++) {
+        if (h < 0 || h == i) {
+            song_volume[i] = (s8)volume;
+        }
+    }
+}
+
+// @recomp
+RECOMP_PATCH s32 func_80011308_11F08(s32 h) {
+    if (func_800100FC_10CFC() == NULL) {
+        return 0;
+    }
+    return (h >= 0 && h < SONG_PLAYERS) ? song_volume[h] : FULL_VOLUME;
 }
 
 // ---- The random helper ----
