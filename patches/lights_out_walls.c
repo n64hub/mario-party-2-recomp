@@ -129,6 +129,11 @@ static void make_panels(s32 side, u8* texels, u16* palette) {
                 sum[c] += (v << 3) | (v >> 2);
             }
         }
+        // The upper seam's two darkest pixels at the picture's left are purple, a line of it over a whole wall: brown,
+        // as at its right.
+        if ((columns == 1) && (sum[2] > sum[0] / 3)) {
+            sum[2] = sum[0] / 3;
+        }
         for (x = 0; x < PANEL; x++) {
             s32 light = (y < WALL_ROWS) ? relief(x, y) : 256;
             u32 texel = 0xFF;
