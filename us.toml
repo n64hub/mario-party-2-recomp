@@ -1323,6 +1323,15 @@ func = "func_8010454C_1E399C_CrazyCutters"
 before_vram = 0x80104784
 text = "{ void widescreen_cutters_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x30; ctx->r5 = ctx->r20; widescreen_cutters_cut(rdram, ctx); *ctx = saved; }"
 
+# A computer player turning on the spot as it starts isn't failed for it (patches/crazy_cutters.c,
+# cutters_cpu_turning): func_8010454C_1E399C_CrazyCutters has asked whether the place it cuts is one of the player's last
+# ones (v0), which don't count towards failing; its state is in s2 and the place at sp + 0x30. The game's registers are
+# kept around the call, but for that answer.
+[[patches.hook]]
+func = "func_8010454C_1E399C_CrazyCutters"
+before_vram = 0x801047E8
+text = "if (ctx->r2 == 0) { void cutters_cpu_turning(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r18; ctx->r5 = ctx->r29 + 0x30; cutters_cpu_turning(rdram, ctx); gpr turning = ctx->r2; *ctx = saved; ctx->r2 = turning; }"
+
 # Tile Driver's dim as it starts, a dark plane as wide as 4:3's view, as wide as the window (patches/widescreen.c,
 # widescreen_tile_driver_dim): as func_8010339C_275ACC_TileDriver has made the model and placed it, its object in s0.
 # The game's registers are kept around the call.

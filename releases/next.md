@@ -1,0 +1,1 @@
+- **Crazy Cutters: a computer player no longer loses as soon as the minigame starts.** One that had to turn sharply right after the start stood still for a moment, and the game counted that as cutting over its own line. It could happen to any character. Reported by EmotionalDaisy ([#954](https://github.com/n64hub/mario-party-trinity-recomp/issues/954)).
