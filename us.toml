@@ -68,6 +68,23 @@ func = "func_800409E0_415E0"
 before_vram = 0x80040C40
 text = "{ void frame_facts_take(uint8_t*, recomp_context*); recomp_context saved = *ctx; frame_facts_take(rdram, ctx); *ctx = saved; }"
 
+# A song's start (the same file, "How loud is the song?"): func_80010E74_11A74(song, options) picks the song player (s0)
+# and has just set its state to 3 here; the sound thread, once it loads the song, plays it at volume 127. After this the
+# function only clears the busy word through s2 and returns s0, so a0 and the patch's own use of the other caller-saved
+# registers change nothing.
+[[patches.hook]]
+func = "func_80010E74_11A74"
+before_vram = 0x80010FEC
+text = "{ void frame_facts_song_started(uint8_t*, recomp_context*); ctx->r4 = ctx->r16; frame_facts_song_started(rdram, ctx); }"
+
+# A song's volume (the same file, "How loud is the song?"): func_8001122C_11E2C(h, volume) sets song player h's, every
+# player's with h < 0. frame_facts_song_volume keeps it for the game to read back. Hooked at the function's first
+# instruction, so only a0 and a1, which the function still reads, are kept across the call.
+[[patches.hook]]
+func = "func_8001122C_11E2C"
+before_vram = 0x8001122C
+text = "{ void frame_facts_song_volume(uint8_t*, recomp_context*); gpr h = ctx->r4, volume = ctx->r5; frame_facts_song_volume(rdram, ctx); ctx->r4 = h; ctx->r5 = volume; }"
+
 # The scissor func_8007CA0C_7D60C (Mario Party's pfDrawFonts) sets for the text it draws, and leaves set for what is
 # drawn after it, reaches row 339 of a 240-line picture: (0, 0, 319, 339) in place of (0, 0, 319, 240). A board's
 # objects that the camera has at the picture's bottom then draw past it, which on a console writes a few pixels into the

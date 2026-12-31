@@ -178,6 +178,44 @@ RECOMP_PATCH u32 func_80011018_11C18(s32 h) {
     return local;
 }
 
+// ---- How loud is the song? ----
+// Song player h's volume, 0 to 127. The game sets it (func_8001122C_11E2C), but the sound thread sets it too: to 127 as it
+// comes to load a song the game started, unless the game has set one since. Until then the game read the volume of the
+// song before. A board's start runs its song's fade in only when it reads less than 127, and the fades in and out start
+// from what they read, so the game went on differently by how soon this PC's sound thread got to the song. Here the
+// volume is what it comes to once the sound thread has: 127 from the song's start (us.toml's hook in
+// func_80010E74_11A74), then what the game sets (its hook in func_8001122C_11E2C, every player with h < 0).
+PATCH_STATE static s8 song_volume[SONG_PLAYERS] = { 127, 127, 127, 127 };
+
+// From us.toml's hook in func_8001122C_11E2C.
+void frame_facts_song_volume(s32 h, s32 volume) {
+    s32 i;
+    for (i = 0; i < SONG_PLAYERS; i++) {
+        if (h < 0 || h == i) {
+            song_volume[i] = volume;
+        }
+    }
+}
+
+// From us.toml's hook in func_80010E74_11A74, once it has set player h's state to 3.
+void frame_facts_song_started(s32 h) {
+    if (h >= 0 && h < SONG_PLAYERS) {
+        song_volume[h] = 127;
+    }
+}
+
+// @recomp
+RECOMP_PATCH s32 func_80011308_11F08(s16 h) {
+    u8* a = func_800100FC_10CFC();
+    if (a == NULL) {
+        return 0;
+    }
+    if (h < 0 || h >= SONG_PLAYERS) {
+        return *(s8*)(*(u8**)a + h * 0x34 + 0x2F);
+    }
+    return song_volume[h];
+}
+
 // ---- The random helper ----
 // A Park-Miller step in overlay 4E: seed 0 asks for a new seed, which it made from rand8, the CPU's clock (osGetCount)
 // and a constant. Here the frame count stands in for the clock, spread over the word. (Mario Party 3 has five copies;
