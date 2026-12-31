@@ -1091,9 +1091,10 @@ typedef struct {
 } ShortScene;
 
 // The minigames that draw pictures as wide as the screen in front of their widened 3D (recomp_hud_front_pictures):
-// - 0x15, Lights Out, its room's front railing and dark lower corners, a sprite. Stretched across a 16:9 window the
-//   railing was wider than the room's 3D, a grey copy of it at 4:3's width showing through below it. (Its dark, around
-//   the players' lights, lights_out.c draws as wide as the window.)
+// - 0x15, Lights Out, its room (a sprite behind the 3D) and the platform's front railing. Stretched across a 16:9
+//   window the railing was wider than the room's 3D, a grey copy of it at 4:3's width showing through below it.
+//   lights_out_walls.c draws more of the room's wall past its sides, and lights_out.c the dark, around the players'
+//   lights, as wide as the window.
 // - 0x23, Crazy Cutters, its barbed wire, a picture of the screen's size; stretched, its barbs and posts were wider
 //   than they are; at its own width its bar goes on in pieces to the window's sides (crazy_cutters.c).
 static s32 front_pictures(s32 overlay) {
