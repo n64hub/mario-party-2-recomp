@@ -138,6 +138,11 @@ set(RT64_DRAW_PAST_SIDES ON)
 # tree to the next they move farther a game frame than their own size, so without it each held still in the frames
 # between and stepped once a game frame against the tree turning under it (rt64 fccca93).
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A split screen's views and the lines between them move in the frames between the game's own with
+# RT64_INTERPOLATE_SCISSORS, as with Emscripten: Shell Shocked ends with the winner's view growing over the others, and
+# on a 120 Hz display the lines beside it stood still for the frames between and then jumped, while the world in the
+# view moved on each (issue 978 of mario-party-trinity-recomp).
+set(RT64_INTERPOLATE_SCISSORS ON)
 # A sprite the game glides by less than a pixel a frame is drawn between whole pixels (lib/mario-party-engine/src/hud.cpp
 # says how, mp_hud_sprite_fraction): RT64_SUBPIXEL_TEXRECTS draws a texture rect at its quarter-pixel corners, its texture
 # from its top. Without it, Mini-Game Land's cloud panels, character select and the tree room's apples, thought bubble
