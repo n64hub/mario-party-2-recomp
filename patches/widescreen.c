@@ -1081,7 +1081,6 @@ static const ZoomedScene zoomed_scenes[] = {
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
 //   it is made, the scene's widest with it from the minigame's load; the walls' feet and the ground's near corners
 //   moved out past the window's bottom corners (widescreen_totem_canyon).
-// - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x31, Shy Guy Says: its near clouds, a flat picture widened to the window's edges up to 2.0, as far as they are
 //   stretched (widescreen_shy_guy_clouds).
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey; zoomed in to reach a 16:9
@@ -1110,7 +1109,7 @@ static s32 front_pictures(s32 overlay) {
 
 static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
-    { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },
+    { 0x29, 1.8f }, { 0x31, 2.0f }, { 0x32, 1.45f }, { 0x3A, 1.8f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
@@ -3182,7 +3181,18 @@ static void widescreen_salvage_shafts(ModelVtx* vertices) {
     }
 }
 
+// Skateboard Scamper (0x2F): a block that rises and sinks in the floor hides its model and stops for good once it is 500
+// units behind the players, past a 4:3 picture's side. A wider one still has its place in view, a black hole in the
+// floor, so there the model stays, as it stood when it stopped. us.toml's hooks call this right after each has hidden
+// its own. Only what is drawn: the block has stopped, and its floor no longer carries anyone, as in the game.
+void scamper_block_passed(s16 model) {
+    if (!board_back_4x3() && (play_aspect_ratio() > (4.0f / 3.0f) * 1.0075f)) {
+        func_800298A4_2A4A4(model, MODEL_HIDDEN, 0);
+    }
+}
+
 void shock_room_queued(u8* data, s32 on);
+void scamper_hall_queued(u8* data, s32 on);
 
 void widescreen_model_queued(u8* data) {
     f32 times = play_aspect_ratio() / (4.0f / 3.0f);
@@ -3192,6 +3202,10 @@ void widescreen_model_queued(u8* data) {
 
     if (current_overlay == 0x14) {
         shock_room_queued(data, !board_back_4x3() && (times > 1.0f + 0.0075f));
+        return;
+    }
+    if (current_overlay == 0x2F) {
+        scamper_hall_queued(data, !board_back_4x3() && (times > 1.0f + 0.0075f));
         return;
     }
     if ((current_overlay == 0x38) && (data != NULL) && (*(u16*)(data + 0x14) == CAVE_VERTICES)) {
