@@ -1083,7 +1083,6 @@ static const ZoomedScene zoomed_scenes[] = {
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
 // - 0x1E, Cake Factory: its conveyor belts' far ends, 1.95; its wall goes on past them (widescreen_cake_wall).
-// - 0x14, Shock, Drop or Roll: the room's corners as the camera turns, 2.35.
 // - 0x23, Crazy Cutters: its paper and wire, sprites laid out to the window (crazy_cutters.c), as far as DispCheck
 //   draws a sprite, 2.66.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
@@ -1119,7 +1118,7 @@ static s32 front_pictures(s32 overlay) {
 }
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x14, 2.35f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
+    { 0x02, 2.1f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
     { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },
 };
 
@@ -3044,12 +3043,18 @@ static void widescreen_cave_wall(ModelVtx* vertices) {
     }
 }
 
+void shock_room_queued(u8* data, s32 on);
+
 void widescreen_model_queued(u8* data) {
     f32 times = play_aspect_ratio() / (4.0f / 3.0f);
     ModelVtx* vertices;
     s32 out;
     u32 i;
 
+    if (current_overlay == 0x14) {
+        shock_room_queued(data, !board_back_4x3() && (times > 1.0f + 0.0075f));
+        return;
+    }
     if ((current_overlay == 0x38) && (data != NULL) && (*(u16*)(data + 0x14) == CAVE_VERTICES)) {
         widescreen_cave_wall(*(ModelVtx**)(data + 0x40));
         return;
