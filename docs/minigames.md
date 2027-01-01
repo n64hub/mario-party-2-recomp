@@ -9,7 +9,8 @@ issues.
   `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
   in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or pieces of it
+    carried on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -38,7 +39,7 @@ issues.
 | Grab Bag (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
 | Lava Tile Isle (0x08) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lava+Tile+Isle%22) |
 | Bumper Balloon Cars (0x09) | zoomed to 1.6: the stands, the fence's foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balloon+Cars%22) |
-| Rakin' 'em In (0x0A) | zoomed to 1.6: trees above, the stumps' feet | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rakin%27+%27em+In%22) |
+| Rakin' 'em In (0x0A) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rakin%27+%27em+In%22) |
 | Day at the Races (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Day+at+the+Races%22) |
 | Hot Rope Jump (0x0C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
 | Hot Bob-omb (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |

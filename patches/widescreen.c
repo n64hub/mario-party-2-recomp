@@ -120,6 +120,7 @@ void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_centre(s32 line);
 void recomp_hud_scene_sides(s32 mirror, s32 floor_top, const s32* floor_rows, Gfx* floor_lists);
 void recomp_hud_panels_kept(s32 on);
+void rakin_em_in_sides(void);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
@@ -900,8 +901,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   mallet below them is still in view.
 // - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
 //   is still in view.
-// - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
-//   stumps are still in view.
 // - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
 //   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
 //   zoomed by its hooks in us.toml.
@@ -988,6 +987,15 @@ typedef struct {
 
 static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 
+// The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
+// window's sides at its own, the picture going on past its sides in pieces of itself by a table of the scene's own: the
+// engine's recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times, and recomp_hud_scene_patches. At 2D
+// Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
+// - 0x0A, Rakin' 'em In (rakin_em_in.c): the trees' leaves, the hedge and the grass go on. Zoomed to 1.6 it lost the
+//   crane's arms, the HUD's top and the near players' stumps, with black beside it in a wider window
+//   (n64hub/mario-party-trinity-recomp#1037).
+static const u8 held_scenes[] = { 0x0A };
+
 // Toad in the Box's floor, a checker in perspective, from its row 188 at the picture's sides (above, the curtains' hems)
 // to the screen's bottom: for each row, in sixteenths of a pixel, where the square its first pixel is in ends and how
 // wide the squares are there, and where the one its last pixel is in starts and how wide those are, for the engine to
@@ -1054,7 +1062,7 @@ static const s32 toad_box_floor[SCREEN_HEIGHT - TOAD_BOX_FLOOR_TOP][4] = {
 static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
+    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },
     { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
     { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x3F, 1.78f },
     { 0x42, 1.78f }, { 0x44, 1.78f, 240 }, { 0x46, 1.78f, 30 }, { 0x48, 1.78f, 60 }, { 0x4A, 1.78f, 180 },
@@ -1251,6 +1259,12 @@ void widescreen_overlay(s32 overlay) {
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
         }
     }
+    for (i = 0; i < sizeof(held_scenes); i++) {
+        if (held_scenes[i] == overlay) {
+            scene_zoomed = recomp_bg_zoom_2d() ? 4.0f / 3.0f : 0.0f;
+            widest = recomp_bg_zoom_2d() ? 0.0f : 4.0f / 3.0f;
+        }
+    }
     pattern = 0;
     for (i = 0; i < sizeof(scene_patterns) / sizeof(scene_patterns[0]); i++) {
         if ((scene_patterns[i].overlay == overlay) && (scene_zoomed > 0.0f)) {
@@ -1265,6 +1279,9 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
     recomp_hud_scene_centre(scene_centre);
+    if ((overlay == 0x0A) && (scene_zoomed > 0.0f)) {
+        rakin_em_in_sides();
+    }
     recomp_hud_panels_kept(overlay == 0x40); // Last 5 Turns: the places down the left stay there (zoomed_scenes)
     if ((overlay == 0x24) && (pattern > 0)) {
         recomp_hud_scene_sides(TRUE, TOAD_BOX_FLOOR_TOP, &toad_box_floor[0][0], &toad_box_floor_lists[0][0]);
