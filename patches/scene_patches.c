@@ -1,8 +1,8 @@
 // What goes on past the sides of a minigame's painted picture held at its own 4:3 size (widescreen.c's held_scenes) in a
 // wider window: blocks of the picture itself, as they are, never stretched and never turned over, drawn again side by
-// side out to the window's (the engine's recomp_hud_scene_patches). Each block was picked from the part of the picture
-// that has nothing of the arena in it, and where its edges meet the picture's, its own next copy's and the block's
-// above it with the least step in color.
+// side out to the window's (the engine's recomp_hud_scene_patches). The blocks were picked from the part of the
+// picture that has nothing of the arena in it, and cut where they meet each other, their next copies and the picture
+// with the least step in color. Some lap over the picture's own edge, so that no straight line shows there.
 
 #include "patches.h"
 
@@ -23,8 +23,8 @@ typedef struct {
 
 void recomp_hud_scene_patches(const ScenePatch* patches, s32 count, Gfx* lists, s32 commands);
 
-// Grab Bag (0x07): the crowd of Shy Guys around the ring, a row of blocks for each height. They are in the picture's own
-// pixels and move with it as the camera closes in on the players (mp2_grab_bag_picture).
+// Grab Bag (0x07): the crowd of Shy Guys around the ring. Its blocks are in the picture's own pixels
+// and move with it as the camera closes in on the players (mp2_grab_bag_picture).
 static const ScenePatch grab_bag_sides[] = {
     { 240, 292, 20, 12, 5, 304, 0, 0 }, { 240, 113, 0, 4, 5, 316, 0, 0 }, { 240, 117, 0, 4, 5, 320, 0, 136 },
     { 240, 5, 5, 28, 15, 324, 0, 136 }, { 240, 4, 10, 20, 10, 352, 0, 136 }, { 240, 8, 0, 48, 5, 372, 0, 136 },
@@ -232,7 +232,7 @@ static const ScenePatch grab_bag_sides[] = {
     { 240, 270, 230, 48, 10, -100, 230, -136 }, { 240, 303, 230, 12, 10, -136, 230, -136 },
 };
 
-// Hot Bob-omb (0x0D): the crowd of Bob-ombs around the ring, a row of blocks for each height, and the row of black
+// Hot Bob-omb (0x0D): the crowd of Bob-ombs around the ring, and the row of black
 // Bob-ombs along the bottom, a picture of its own drawn over the players (112 rows from line 144 on, its last 16
 // below the screen).
 static const ScenePatch hot_bob_omb_sides[] = {
