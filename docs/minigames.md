@@ -5,9 +5,9 @@ issues.
 
 - **Widescreen**, with Aspect Ratio Expand, as played in a 32:9 window from a plan `tools/wide_plan.mjs` prints. Work
   that changes what a minigame draws at the sides plays it that way again and corrects its row in the same commit.
-  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower*, *zoomed to* and *4:3* to
-  `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
-  in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
+  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower*, *zoomed to*, *curtains* and *4:3* to
+  `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes`, `curtain_scenes` and `overlays_4x3`, whose comments give
+  each one's reason in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
     a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or blocks of its own
     picture carried on past it.
@@ -20,6 +20,8 @@ issues.
     black past it, a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
     on still show. Where the picture's sides are a pattern (a brick wall), the pattern goes on past N to the window's
     sides instead of black, and the cell says so. At 2D Backgrounds' Original it is drawn at 4:3.
+  - *curtains: why*: drawn at 4:3 whole, with red stage curtains pulled back over the window's sides past it, at any
+    width (`patches/stage_curtains.c`). At 2D Backgrounds' Original the sides are black.
   - *4:3: why*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
     which a stretch would distort and the 3D stands on.
   - *not seen: why*: nobody has looked at it in a wide window.
@@ -33,7 +35,7 @@ issues.
 | Bowser Slots (0x01) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
 | Roll Out the Barrels (0x02) | narrower: 2.1 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Out+the+Barrels%22) |
 | Coffin Congestion (0x03) | zoomed to 2.0: the lamps' tops, the lower coffins' feet | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Coffin+Congestion%22) |
-| Hammer Slammer (0x04) | zoomed to 1.55: space above the tower's light, below its seesaw | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
+| Hammer Slammer (0x04) | curtains: its painted space ends at 4:3's sides, drawn whole | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
 | Give Me a Brake! (0x05) | zoomed to 1.45: desert past the ring of carts | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Give+Me+a+Brake%21%22) |
 | Mallet-Go-Round (0x06) | zoomed to 1.7: ruins above the blocks, below the mallet | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mallet-Go-Round%22) |
 | Grab Bag (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
