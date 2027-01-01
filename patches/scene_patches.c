@@ -26,7 +26,8 @@ void recomp_hud_scene_patches(const ScenePatch* patches, s32 count, Gfx* lists, 
 // Balloon Burst (0x1B): the sky behind Bowser's balloons, then the soft mountains under it. The sky goes on by the
 // picture's first 80 columns, which have no cloud in them. The mountains have no pattern to repeat: they go on in
 // columns of their own, each picked as the one that follows on best from the last, its ridge never more than a pixel
-// higher or lower, so no piece of them as wide as a shape in them comes twice side by side.
+// higher or lower, so no piece of them as wide as a shape in them comes twice side by side. No piece takes
+// the picture's first or last column: the game draws the picture grown at the start, and rounds those two edges there.
 static const ScenePatch balloon_burst_patches[] = {
     { 240, 1, 0, 81, 92, 319, 0, 80 }, { 240, 1, 0, 81, 92, -80, 0, -80 }, { 240, 312, 81, 2, 29, -1, 92, 0 },
     { 240, 311, 81.25, 1, 29, -2, 92, 0 }, { 240, 309, 81.5, 2, 29, -4, 92, 0 }, { 240, 308, 81.75, 1, 29, -5, 92, 0 },
