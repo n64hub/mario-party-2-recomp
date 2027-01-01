@@ -1466,6 +1466,34 @@ func = "func_800322BC_32EBC"
 before_vram = 0x800327C4
 text = "{ void mp_model_pop(uint8_t*, gpr); void mp2_faded_draw_end(uint8_t*); void mp2_toad_flower_end(uint8_t*); mp2_toad_flower_end(rdram); mp2_faded_draw_end(rdram); mp_model_pop(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
+# A model's texture scrolled (lib/mario-party-engine's src/model_ids.cpp, mp_model_scrolled, says why):
+# func_8002BCA8_2C8A8(model, u, v, width, height) moves the texture coordinates of the model in slot a0 (the same slot
+# as func_800286FC_292FC's s2) on by u and v, wrapped at the texture's width (a3) and height (at 0x10 of the stack), in
+# texels: Bob-omb Barrage, Cake Factory, Platform Peril and Bombs Away.
+[[patches.hook]]
+func = "func_8002BCA8_2C8A8"
+before_vram = 0x8002BCA8
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
+# func_8002BED4_2CAD4(model, u, v, width, height, part name, reset) scrolls one part of a model the same way, the part
+# named (at 0x14 of the stack). The slot is tagged whole, as above: the model's other parts keep their coordinates, so
+# they are drawn as they were. Bumper Balls' lava goes with it, and Quicksand Cache, Bowser's Big Blast, Torpedo
+# Targets, Deep Sea Salvage, Lava Tile Isle and Hexagon Heat. Every caller of the two slides its texture a little each
+# frame, none flips it from picture to picture. Without them the frames between the game's drew the texture where the
+# game frame before had it: Bumper Balls' lava stepped once a game frame while the balls above it moved smoothly.
+[[patches.hook]]
+func = "func_8002BED4_2CAD4"
+before_vram = 0x8002BED4
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
+# Bumper Balls' sea, round its island, is scrolled by the minigame itself: func_80109868_218208_BumperBalls writes the
+# heights and the texture coordinates of the model whose slot is the word at 0x8010A558 each frame, wrapped at its
+# texture's 32x32 texels. The sea stepped once a game frame while the balls on the island moved smoothly.
+[[patches.hook]]
+func = "func_80109868_218208_BumperBalls"
+before_vram = 0x80109868
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int32_t)MEM_W(0, (gpr)(int32_t)0x8010A558), 32, 32); }"
+
 # A course's parts tagged too (n64hub/mario-party-2-recomp#112): func_800286FC_292FC hands a slot whose object has a
 # word at 0x38 to the scene's draw at 0xA8 of the word at 0x800FD2A8 (from 0x80028BA4, with the word at 0xAC and the
 # slot's object), instead of walking its model, and goes on to the next slot. Bobsled Run draws its course so, its
