@@ -9,8 +9,8 @@ issues.
   `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
   in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or pieces of it
-    carried on past it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or blocks of its own
+    picture carried on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
