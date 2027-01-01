@@ -158,8 +158,8 @@ namespace {
     }
 
     // The part's G_DL, the last command func_800319EC_325EC wrote, replaced with its list's commands for this pass: the
-    // depth pass's after gEXEnable and gEXPushDepth, the colour pass's with gEXPopDepth after them,
-    // then, where the part has materials that write depth, the commands that write it again.
+    // depth pass's after gEXEnable and gEXPushDepth, the colour pass's with gEXPopDepth after them and,
+    // where the part has materials that write depth, the commands that write theirs again.
     bool copy(uint8_t* rdram) {
         uint32_t gfx = (uint32_t)MEM_W(0, GFX);
         if ((gfx < start + 8) || ((uint32_t)MEM_W(-8, (gpr)(int32_t)gfx) != CALL) ||
