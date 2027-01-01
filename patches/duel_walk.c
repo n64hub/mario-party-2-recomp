@@ -83,7 +83,9 @@ static void widen_walk(Walk* walk) {
         model->place.x = game_x * times;
     }
     before = distance(game_x, &model->place, target);
-    left->model = NULL;
+    if (left->model == model) {
+        left->model = NULL;
+    }
     if (size_of(target->x) > OUTSIDE) {
         left = &left_by[target->x > 0.0f];
         left->model = model;
@@ -116,7 +118,12 @@ RECOMP_PATCH void* func_8005A718_5B318(Walker* model, f32 speed, s32 count, Vec*
 // Time Bomb's: the two at x -450 and 450, each with its bomb (and the bomb's own timer 20 further out), go 320 in 15
 // steps, to -130 and 130. From us.toml's hook in func_80102D0C_2F1C3C_name_46, as the loop starts: all but the last of
 // them placed, whose x the hook sets, as it does the step. Returns how many times further out they start.
+//
+// Once both have pressed, a loop like it takes them out again by the same step until the first bomb is past -450, which
+// the hook moves out too, and then the two walk back in without their bombs, with func_8005A718_5B318. So that walk is
+// told here where they will stand: 15 steps out.
 #define BOMBS_START 450.0f
+#define BOMBS_END 130.0f
 #define PLAYER_MODEL(p) (*(Walker**)((u8*)gPlayers + (p) * 0x34 + 0x24))
 
 f32 duel_bombs_walk(s32 first, s32 second, Walker** bombs) {
@@ -128,7 +135,28 @@ f32 duel_bombs_walk(s32 first, s32 second, Walker** bombs) {
     bombs[0]->place.x -= out;
     bombs[1]->place.x += out;
     bombs[2]->place.x -= out;
+    if (times > 1.0f) {
+        f32 gone = BOMBS_END + (BOMBS_START * times - BOMBS_END) * STEP_ROOM;
+
+        left_by[0].model = PLAYER_MODEL(first);
+        left_by[0].game_x = -BOMBS_START;
+        left_by[0].target.x = -gone;
+        left_by[1].model = PLAYER_MODEL(second);
+        left_by[1].game_x = BOMBS_START;
+        left_by[1].target.x = gone;
+    }
     return times;
+}
+
+// The same bombs (two, and the two timers) as the duel is set up, long before that walk: all four at x -450, where a
+// wider window showed them at its left edge while the Goomba came down.
+void duel_bombs_wait(Walker** bombs) {
+    f32 times = wider();
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        bombs[i]->place.x *= times;
+    }
 }
 
 // Psychic Safari's two relics, before they clash: from x -250 and 250 they draw back 30 a frame for 25 frames, to
