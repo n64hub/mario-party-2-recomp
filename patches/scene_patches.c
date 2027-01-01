@@ -30,11 +30,12 @@ void recomp_hud_scene_patches(const ScenePatch* patches, s32 count, Gfx* lists, 
 // grown at the start and pulls back from it, so:
 // - no piece takes the picture's first or last column, or its last row, whose edges are rounded there;
 // - none near the bottom is from lower down than it is drawn, as what is under the screen's bottom isn't drawn then;
-// - each reaches a pixel or two under the next where the two match, and the first two blocks are under them all: in a
+// - each reaches a pixel or two under the next where the two match, and the last four blocks are under them all: in a
 //   frame between two of the game's a piece can be a step ahead of the one beside it, and white showed between them.
-//   Those two are from 17 rows further up, so that the picture's strips they are in are drawn before the pieces' are.
+//   The game draws the whole picture at one depth, so of two blocks the one drawn first is the one that shows: those
+//   four are from 10 rows further down, in strips of the picture drawn after the pieces', or, near the bottom, where
+//   they can't be, from the rows they are drawn at, after the pieces in this table.
 static const ScenePatch balloon_burst_patches[] = {
-    { 240, 293, 75, 26, 148, 320, 92, 26 }, { 240, 293, 75, 26, 148, -26, 92, -26 },
     { 240, 43, 92, 218, 29, -270, 92, 0 }, { 240, 24, 122, 7, 33, -270, 121, 0 },
     { 240, 299, 151, 7, 88, -270, 152, 0 }, { 240, 27, 121, 15, 32, -267, 121, 0 },
     { 240, 302, 150, 5, 88, -267, 152, 0 }, { 240, 303, 149, 4, 88, -266, 152, 0 },
@@ -178,6 +179,8 @@ static const ScenePatch balloon_burst_patches[] = {
     { 240, 17, 118, 1, 33, 580, 121, 0 }, { 240, 15, 149, 5, 88, 578, 152, 0 }, { 240, 18, 119, 1, 33, 581, 121, 0 },
     { 240, 16, 150, 5, 88, 579, 152, 0 }, { 240, 19, 120, 3, 33, 582, 121, 0 }, { 240, 18, 151, 4, 88, 581, 152, 0 },
     { 240, 20, 121, 7, 67, 583, 121, 0 }, { 240, 18, 152, 9, 86, 581, 152, 0 }, { 240, 18, 185, 9, 54, 581, 186, 0 },
+    { 240, 293, 102, 26, 120, 320, 92, 26 }, { 240, 293, 102, 26, 120, -26, 92, -26 },
+    { 240, 293, 212, 26, 28, 320, 212, 26 }, { 240, 293, 212, 26, 28, -26, 212, -26 },
 };
 
 // Deep Sea Salvage (0x3C): the sky over the sea from between its clouds (x 131 to 203), which so aren't repeated, and
