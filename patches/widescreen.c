@@ -3053,7 +3053,7 @@ static void widescreen_cave_wall(ModelVtx* vertices) {
 #define CLIFF_TILE 1024
 #define CLIFF_TILE_ACROSS 100
 // The size of a model's part record.
-#define MODEL_PART_SIZE 0x70
+#define MODEL_PART_SIZE 0x68
 
 typedef struct {
     u8 vertex;
