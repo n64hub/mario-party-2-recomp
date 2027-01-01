@@ -1,0 +1,236 @@
+#include "duel_sides.h"
+
+// A piece: `width` x `height` of the canvas from (x, y), painted from column to_x on, and count - 1 times more, each
+// `step` further along. Places are the map's, its own picture x 0 to 319, which is never painted on; a piece may also be
+// taken from what was painted before it. Its first column goes to rows `top` to `top` + `tall`, its last to `top_end` to
+// `top_end` + `tall_end`: a wall that comes nearer stands taller. It is blended in over soft_x columns at its sides and
+// soft_y rows at its top and bottom, where something is there already. `match`: over how many columns from its side
+// nearest the map its colours go from those of the column it meets there to its own, so that no join shows.
+typedef struct {
+    s16 x, y, width, height;
+    s16 to_x, step, count;
+    s16 top, tall, top_end, tall_end;
+    u8 soft_x, soft_y, match;
+} Piece;
+
+// One that stands as tall as it was taken.
+#define FLAT(x, y, width, height, to_x, to_y, step, count, soft_x, soft_y, match) \
+    { x, y, width, height, to_x, step, count, to_y, height, to_y, height, soft_x, soft_y, match }
+
+// A duel's pieces, and how its sides darken: from nothing at the picture's edge to `dark` of 256 left at `dark_at`
+// pixels past it and further.
+typedef struct {
+    s32 overlay;
+    const Piece* pieces;
+    s32 count;
+    s32 dark, dark_at;
+} DuelSides;
+
+#include "duel_sides_pieces.inc"
+
+static const DuelSides* duel_of(s32 overlay) {
+    u32 i;
+
+    for (i = 0; i < sizeof(duels) / sizeof(duels[0]); i++) {
+        if (duels[i].overlay == overlay) {
+            return &duels[i];
+        }
+    }
+    return NULL;
+}
+
+s32 duel_sides_overlay(s32 overlay) {
+    return duel_of(overlay) != NULL;
+}
+
+static s32 channel(u32 pixel, s32 shift) {
+    return (pixel >> shift) & 0xFF;
+}
+
+static s32 clamp(s32 value, s32 low, s32 high) {
+    return (value < low) ? low : (value > high) ? high : value;
+}
+
+// How much of 256 a pixel `at` from a piece's end is there, blended in over `soft`.
+static s32 soft_at(s32 at, s32 soft) {
+    return (at >= soft) ? 256 : ((at + 1) * 256 / (soft + 1));
+}
+
+// `over` blended in over `under`, `much` of 256.
+static u32 blend(u32 under, u32 over, s32 much) {
+    u32 pixel = 0xFF;
+    s32 shift;
+
+    for (shift = 8; shift <= 24; shift += 8) {
+        pixel |= (u32)((channel(under, shift) * (256 - much) + channel(over, shift) * much) >> 8) << shift;
+    }
+    return pixel;
+}
+
+// The canvas at a column and a row in 256ths, or 0 where nothing is painted.
+static u32 pixel_at(u32 (*canvas)[DUEL_CANVAS_W], s32 x, s32 y) {
+    s32 row = y >> 8;
+    u32 first, second;
+
+    if ((x < -DUEL_SIDE) || (x >= DUEL_MAP_W + DUEL_SIDE)) {
+        return 0;
+    }
+    first = canvas[clamp(row, 0, DUEL_MAP_H - 1)][x + DUEL_SIDE];
+    second = canvas[clamp(row + 1, 0, DUEL_MAP_H - 1)][x + DUEL_SIDE];
+    return (((y & 0xFF) == 0) || (first == 0) || (second == 0)) ? first : blend(first, second, y & 0xFF);
+}
+
+// A piece's row, in 256ths, that is painted at row y of its column i, or -1 where it has none there; how far the row is
+// from its nearer end, top or bottom, in *from_end.
+static s32 row_at(const Piece* p, s32 i, s32 y, s32* from_end) {
+    s32 top = p->top * 256 + (p->top_end - p->top) * 256 * i / p->width;
+    s32 tall = (p->tall * 256 + (p->tall_end - p->tall) * 256 * i / p->width) >> 4;
+    s32 from_top = (y * 256 - top) >> 4;
+    s32 down = from_top * p->height;
+    s32 above, below;
+
+    if ((y * 256 < top) || (from_top >= tall)) {
+        return -1;
+    }
+    above = from_top >> 4;
+    below = (tall - 16 - from_top) >> 4;
+    *from_end = (below < 0) ? 0 : (above < below) ? above : below;
+    return p->y * 256 + down / tall * 256 + down % tall * 256 / tall;
+}
+
+// How far a piece's colours are from those of the column it meets on the map's side (`there`, its own `own` and its
+// `i`), for each row and channel: the row's own, and its light, the mean of the rows around it.
+#define LIGHT_ROWS 5
+static s16 row_off[DUEL_MAP_H][3];
+static s16 light_off[DUEL_MAP_H][3];
+static void meet(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p, s32 there, s32 own, s32 i) {
+    static u8 met[DUEL_MAP_H];
+    s32 y, k, c, from_end;
+
+    for (y = 0; y < DUEL_MAP_H; y++) {
+        s32 row = row_at(p, i, y, &from_end);
+        u32 to = (row >= 0) ? pixel_at(canvas, there, y * 256) : 0;
+        u32 from = (row >= 0) ? pixel_at(canvas, own, row) : 0;
+
+        met[y] = (to != 0) && (from != 0);
+        for (c = 0; c < 3; c++) {
+            row_off[y][c] = met[y] ? (channel(to, 8 + c * 8) - channel(from, 8 + c * 8)) : 0;
+        }
+    }
+    for (y = 0; y < DUEL_MAP_H; y++) {
+        for (c = 0; c < 3; c++) {
+            s32 sum = 0;
+            s32 rows = 0;
+
+            for (k = clamp(y - LIGHT_ROWS, 0, y); (k <= y + LIGHT_ROWS) && (k < DUEL_MAP_H); k++) {
+                if (met[k]) {
+                    sum += row_off[k][c];
+                    rows++;
+                }
+            }
+            light_off[y][c] = (rows > 0) ? (sum / rows) : 0;
+        }
+    }
+}
+
+// Over how many columns a row's own difference from its light goes.
+#define MATCH_ROW 6
+
+static void paint(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p) {
+    s32 n, i, y, c;
+
+    for (n = 0; n < p->count; n++) {
+        s32 to = p->to_x + p->step * n;
+        s32 left = to + p->width / 2 < DUEL_MAP_W / 2;
+        s32 meets = left ? (to + p->width) : (to - 1);
+        // It starts whole where it meets the picture itself.
+        s32 soft_near = ((meets >= 0) && (meets < DUEL_MAP_W)) ? 0 : p->soft_x;
+        s32 match_row = (p->match < MATCH_ROW) ? p->match : MATCH_ROW;
+
+        if (p->match > 0) {
+            meet(canvas, p, meets, left ? (p->x + p->width) : (p->x - 1), left ? (p->width - 1) : 0);
+        }
+        for (i = 0; i < p->width; i++) {
+            s32 x = to + i;
+            s32 from_near = left ? (p->width - 1 - i) : i;
+            s32 across = soft_at(from_near, soft_near) * soft_at(p->width - 1 - from_near, p->soft_x) >> 8;
+
+            if ((x < -DUEL_SIDE) || (x >= DUEL_MAP_W + DUEL_SIDE) || ((x >= 0) && (x < DUEL_MAP_W))) {
+                continue;
+            }
+            for (y = 0; y < DUEL_MAP_H; y++) {
+                s32 from_end;
+                s32 row = row_at(p, i, y, &from_end);
+                u32 over = (row >= 0) ? pixel_at(canvas, p->x + i, row) : 0;
+                u32* at = &canvas[y][x + DUEL_SIDE];
+                s32 much;
+
+                if (over == 0) {
+                    continue;
+                }
+                if (from_near < p->match) {
+                    u32 pixel = 0xFF;
+
+                    for (c = 0; c < 3; c++) {
+                        s32 off = light_off[y][c] * (p->match - from_near) / p->match;
+
+                        if (from_near < match_row) {
+                            off += (row_off[y][c] - light_off[y][c]) * (match_row - from_near) / match_row;
+                        }
+                        pixel |= (u32)clamp(channel(over, 8 + c * 8) + off, 0, 255) << (8 + c * 8);
+                    }
+                    over = pixel;
+                }
+                much = across * soft_at(from_end, p->soft_y) >> 8;
+                *at = ((*at == 0) || (much >= 256)) ? over : blend(*at, over, much);
+            }
+        }
+    }
+}
+
+static void darken(u32 (*canvas)[DUEL_CANVAS_W], s32 dark, s32 dark_at) {
+    s32 x, y, shift;
+
+    for (x = 0; x < DUEL_SIDE; x++) {
+        s32 t = (x + 1 >= dark_at) ? 256 : ((x + 1) * 256 / dark_at);
+        // Smoothly in and out: 3t^2 - 2t^3.
+        s32 keep = 256 - (((256 - dark) * ((t * t * (768 - 2 * t)) >> 16)) >> 8);
+
+        for (y = 0; y < DUEL_MAP_H; y++) {
+            u32* ends[2];
+            s32 k;
+
+            ends[0] = &canvas[y][DUEL_SIDE - 1 - x];
+            ends[1] = &canvas[y][DUEL_SIDE + DUEL_MAP_W + x];
+            for (k = 0; k < 2; k++) {
+                u32 pixel = 0xFF;
+
+                for (shift = 8; shift <= 24; shift += 8) {
+                    pixel |= (u32)((channel(*ends[k], shift) * keep) >> 8) << shift;
+                }
+                *ends[k] = pixel;
+            }
+        }
+    }
+}
+
+void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W]) {
+    const DuelSides* duel = duel_of(overlay);
+    s32 i, y;
+
+    if (duel == NULL) {
+        return;
+    }
+    for (y = 0; y < DUEL_MAP_H; y++) {
+        for (i = 0; i < DUEL_SIDE; i++) {
+            canvas[y][i] = 0;
+            canvas[y][DUEL_SIDE + DUEL_MAP_W + i] = 0;
+        }
+    }
+    for (i = 0; i < duel->count; i++) {
+        paint(canvas, &duel->pieces[i]);
+    }
+    if (duel->dark_at > 0) {
+        darken(canvas, duel->dark, duel->dark_at);
+    }
+}
