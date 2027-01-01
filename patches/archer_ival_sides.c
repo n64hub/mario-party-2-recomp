@@ -206,14 +206,18 @@ static void make_list(void) {
                     v[i].v.ob[1] = y;
                     v[i].v.ob[2] = 0;
                     v[i].v.flag = 0;
-                    v[i].v.tc[0] = (column + x) << 5;
-                    v[i].v.tc[1] = y << 5;
+                    v[i].v.tc[0] = (x + 1) << 5;
+                    v[i].v.tc[1] = (y - first) << 5;
                     v[i].v.cn[0] = v[i].v.cn[1] = v[i].v.cn[2] = v[i].v.cn[3] = 0xFF;
                 }
                 gDPPipeSync(list++);
                 gDPLoadTextureTile(list++, yard, G_IM_FMT_RGBA, G_IM_SIZ_16b, YARD_W, SCREEN_H, column - 1, first,
                                    column + LOAD_W - 2, last, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP,
                                    G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+                // Coordinates from the load's own corner: from column 254 on, the yard's own came out short by part
+                // of a texel, the first pixel of each the texel before's.
+                gDPSetTileSize(list++, G_TX_RENDERTILE, 0, 0, (LOAD_W - 1) << G_TEXTURE_IMAGE_FRAC,
+                               (last - first) << G_TEXTURE_IMAGE_FRAC);
                 gSPVertex(list++, v, 4, 0);
                 gSP2Triangles(list++, 0, 2, 3, 0, 0, 3, 1, 0);
             }
