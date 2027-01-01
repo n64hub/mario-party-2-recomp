@@ -23,7 +23,13 @@ typedef struct {
     s16 top, level, left, right;
 } Planks;
 
-// A duel's pieces and planks, and how its sides darken: from nothing at the picture's edge to `dark` of 256 left at
+// A planet the map's right edge cuts near its rim, down to row `bottom`: what is missing is the planet itself turned an
+// eighth round its middle (x, y), its rim `radius` away from that and its glow gone `glow` past it. None where 0.
+typedef struct {
+    s16 x, y, radius, glow, bottom;
+} Planet;
+
+// A duel's pieces, planks and planet, and how its sides darken: from nothing at the picture's edge to `dark` of 256 left at
 // `dark_at` pixels past it and further.
 typedef struct {
     s32 overlay;
@@ -31,6 +37,7 @@ typedef struct {
     s32 count;
     s32 dark, dark_at;
     Planks planks;
+    Planet planet;
 } DuelSides;
 
 #include "duel_sides_pieces.inc"
@@ -146,7 +153,13 @@ static void meet(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p, s32 there, s32 ow
 
     for (y = 0; y < DUEL_MAP_H; y++) {
         s32 row = row_at(p, i, y, &from_end);
-        row_meets(y, (row >= 0) ? pixel_at(canvas, there, y * 256) : 0, (row >= 0) ? pixel_at(canvas, own, row) : 0);
+        u32 from = (row >= 0) ? pixel_at(canvas, own, row) : 0;
+
+        // Nothing is next to a piece taken from the map's own edge: its end column itself, then.
+        if ((row >= 0) && (from == 0)) {
+            from = pixel_at(canvas, p->x + i, row);
+        }
+        row_meets(y, (row >= 0) ? pixel_at(canvas, there, y * 256) : 0, from);
     }
     lights_meet();
 }
@@ -241,6 +254,101 @@ static void lay_planks(u32 (*canvas)[DUEL_CANVAS_W], const Planks* planks, s32 w
     }
 }
 
+// Over how many columns the planet's light goes from the map's edge to what is turned there.
+#define PLANET_MATCH 16
+// How far in and out from the planet's radius its rim goes.
+#define RIM 3
+// cos 45, of 256.
+#define EIGHTH 181
+
+// The canvas where a place on the planet, x and y from its middle, was before it was turned.
+static u32 turned(u32 (*canvas)[DUEL_CANVAS_W], const Planet* planet, s32 x, s32 y) {
+    s32 from_x = planet->x * 256 + (x + y) * EIGHTH;
+    s32 from_y = planet->y * 256 + (y - x) * EIGHTH;
+
+    return blend(pixel_at(canvas, from_x >> 8, from_y), pixel_at(canvas, (from_x >> 8) + 1, from_y), from_x & 0xFF);
+}
+
+// What lies `out` from the planet's middle, squared: itself, the glow round it, or neither.
+typedef enum { BEYOND, PLANET, GLOW } PlanetPart;
+
+static PlanetPart part_at(const Planet* planet, s32 x, s32 y, s32* out) {
+    s32 gone = planet->radius + planet->glow;
+
+    *out = (x - planet->x) * (x - planet->x) + (y - planet->y) * (y - planet->y);
+    return ((y >= planet->bottom) || (*out >= gone * gone)) ? BEYOND
+           : (*out > planet->radius * planet->radius)       ? GLOW
+                                                            : PLANET;
+}
+
+// How bright the map's last column is in the rows around each, in 256ths of what is turned there. The planet and its
+// glow each by their own, as the one is far brighter than the other, and by a share, so that neither goes black.
+static s16 planet_light[DUEL_MAP_H][3];
+
+// The last row above the planet on which that column is its glow.
+static s32 light_planet(u32 (*canvas)[DUEL_CANVAS_W], const Planet* planet) {
+    s32 y, k, c, out;
+    s32 last = 0;
+
+    for (y = 0; y < planet->bottom; y++) {
+        PlanetPart part = part_at(planet, DUEL_MAP_W - 1, y, &out);
+        s32 there[3] = { 1, 1, 1 };
+        s32 own[3] = { 1, 1, 1 };
+
+        if ((part == GLOW) && (y < planet->y)) {
+            last = y;
+        }
+        for (k = clamp(y - LIGHT_ROWS, 0, y); k <= y + LIGHT_ROWS; k++) {
+            if ((part != BEYOND) && (part_at(planet, DUEL_MAP_W - 1, k, &out) == part)) {
+                u32 from = turned(canvas, planet, DUEL_MAP_W - 1 - planet->x, k - planet->y);
+
+                for (c = 0; c < 3; c++) {
+                    there[c] += channel(canvas[k][DUEL_SIDE + DUEL_MAP_W - 1], 8 + c * 8);
+                    own[c] += channel(from, 8 + c * 8);
+                }
+            }
+        }
+        for (c = 0; c < 3; c++) {
+            planet_light[y][c] = clamp(there[c] * 256 / own[c], 0, 512);
+        }
+    }
+    return last;
+}
+
+static void round_planet(u32 (*canvas)[DUEL_CANVAS_W], const Planet* planet, s32 reach) {
+    s32 fades = (planet->radius + planet->glow / 2) * (planet->radius + planet->glow / 2);
+    s32 gone = (planet->radius + planet->glow) * (planet->radius + planet->glow);
+    s32 inner = (planet->radius - RIM) * (planet->radius - RIM);
+    s32 outer = (planet->radius + RIM) * (planet->radius + RIM);
+    s32 last = light_planet(canvas, planet);
+    s32 x, y, c, out;
+
+    for (x = DUEL_MAP_W; (x < DUEL_MAP_W + reach) && (x < planet->x + planet->radius + planet->glow); x++) {
+        s32 near = clamp(PLANET_MATCH - (x - DUEL_MAP_W), 0, PLANET_MATCH);
+
+        for (y = 0; y < planet->bottom; y++) {
+            u32* at = &canvas[y][x + DUEL_SIDE];
+
+            if (part_at(planet, x, y, &out) != BEYOND) {
+                // The glow beside the planet goes on from the glow above it, and across the rim one goes into the other.
+                const s16* own = planet_light[y];
+                const s16* glow = planet_light[(y > last) ? last : y];
+                s32 past = clamp((out - inner) * 256 / (outer - inner), 0, 256);
+                u32 from = turned(canvas, planet, x - planet->x, y - planet->y);
+                u32 over = 0xFF;
+
+                for (c = 0; c < 3; c++) {
+                    s32 light = (own[c] * (256 - past) + glow[c] * past) >> 8;
+
+                    light = 256 + (light - 256) * near / PLANET_MATCH;
+                    over |= (u32)clamp(channel(from, 8 + c * 8) * light >> 8, 0, 255) << (8 + c * 8);
+                }
+                *at = blend(*at, over, (out <= fades) ? 256 : ((gone - out) * 256 / (gone - fades)));
+            }
+        }
+    }
+}
+
 static void darken(u32 (*canvas)[DUEL_CANVAS_W], s32 dark, s32 dark_at, s32 reach) {
     s32 x, y, shift;
 
@@ -286,6 +394,9 @@ void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W], s32 reach) {
     if (duel->planks.left > 0) {
         lay_planks(canvas, &duel->planks, -1, reach);
         lay_planks(canvas, &duel->planks, 1, reach);
+    }
+    if (duel->planet.radius > 0) {
+        round_planet(canvas, &duel->planet, reach);
     }
     if (duel->dark_at > 0) {
         darken(canvas, duel->dark, duel->dark_at, reach);
