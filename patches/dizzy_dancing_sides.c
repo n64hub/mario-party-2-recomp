@@ -9,7 +9,8 @@
 //   planks, turned across and along in turn, seen from above at a slant. The blocks are laid on at the picture's own
 //   size, place and slant, each from one of the picture's whole blocks.
 // - The box, whose gold edge the picture's sides cut two thirds down: the edge runs on along its own line to the
-//   window's bottom, the box's wood inside it.
+//   window's bottom, the box's wood inside it. From FRONT_ROW down that wood isn't in the picture, which is blue there,
+//   but in a second one of the box's front, which the game draws over the 3D.
 //
 // The rows at the top and bottom that the zoom cuts are painted from the nearest the picture has; no window shows them.
 
@@ -54,6 +55,16 @@ static f32 box_edge(f32 y) {
 #define EDGE_SHADOW -2.0f
 #define EDGE_WOOD 7.0f
 #define EDGE_FADE 4.0f
+
+// The picture of the box's front: as wide as the screen, from this row down. The game loads it as the minigame starts.
+#define FRONT_ROW 160
+#define FRONT (*(FrontPicture**)0x80107868)
+
+typedef struct {
+    s32 unknown[2];
+    u8* texels;
+    u16* palette;
+} FrontPicture;
 
 // How far past the picture the floor comes to its own colours from the picture's.
 #define MEET 12
@@ -218,13 +229,24 @@ static void meet_floor(const Picture* p, s32 side) {
 }
 
 static void make_box(const Picture* p, s32 side) {
+    const FrontPicture* loaded = FRONT;
+    Picture front = *p;
     s32 x;
     s32 y;
     s32 i;
 
+    if (loaded != NULL) {
+        // Counted from the screen's top, as the picture's rows.
+        front.texels = loaded->texels - FRONT_ROW * SCREEN_W;
+        front.palette = loaded->palette;
+    }
     for (y = EDGE_FROM; y < SCREEN_H; y++) {
+        const Picture* wooden = (y < FRONT_ROW) ? p : &front;
         f32 edge = box_edge(y);
         s32 times = (y - EDGE_FROM) / EDGE_ROWS;
+
+        // What the filter meets the sides' first column with.
+        put(side, -1, y, inside(wooden, side, 0, y));
 
         for (x = 0; x < SIDE_W; x++) {
             f32 in = -1 - x - edge;
@@ -238,7 +260,7 @@ static void make_box(const Picture* p, s32 side) {
             wood = (wood < 0.0f) ? 0.0f : ((wood > 1.0f) ? 1.0f : wood);
             gold = inside(p, side, times * EDGE_COLUMNS_IN - 1 - x, y - times * EDGE_ROWS);
             // The wood's grain runs across: the picture's own beside it, in a mirror.
-            grain_beside = inside(p, side, x, y);
+            grain_beside = inside(wooden, side, x, y);
             for (i = 0; i < 3; i++) {
                 gold.c[i] += (s32)((grain_beside.c[i] - gold.c[i]) * wood);
             }

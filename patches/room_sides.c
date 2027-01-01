@@ -540,9 +540,11 @@ static void make_sides(const Picture* p, void (*make_side)(const Picture*, s32))
     s32 y;
 
     for (side = 0; side < 2; side++) {
-        make_side(p, side);
         for (y = 0; y < SCREEN_H; y++) {
             put(side, -1, y, colour_of(texel(p, side, SCREEN_W - 1, y)));
+        }
+        make_side(p, side);
+        for (y = 0; y < SCREEN_H; y++) {
             room_sides_painted[side][y][SIDE_W + 1] = room_sides_painted[side][y][SIDE_W - TILE + 1];
         }
     }
