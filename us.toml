@@ -667,11 +667,18 @@ text = "{ gpr mp2_character_face_name(uint8_t*, gpr); ctx->r7 = mp2_character_fa
 
 # A model the game reads mended before it is built (src/game/model_fixes.cpp: Crazy Cutters' drill, whose quad reached
 # past its frame of the picture, a thin dark line under each drill at a higher resolution). At DataRead's return, where
-# both ways out meet, with the file's number in its directory in s0 and what was decoded in v0 (0 if nothing).
+# both ways out meet, with the file's number in its directory in s0 and what was decoded in v0 (0 if nothing). The
+# rooms of Bowser's Big Blast and Destruction Duet are built on at both sides there too (src/game/room_walls.cpp), in the
+# room DataDecode asks for with their sizes: a0, the size and one, before it is made even and passed on.
 [[patches.hook]]
 func = "DataRead"
 before_vram = 0x800176D4
-text = "{ void mp2_data_read(uint8_t*, int32_t, gpr); mp2_data_read(rdram, (int32_t)(ctx->r16 & 0xFFFF), ctx->r2); }"
+text = "{ void mp2_data_read(uint8_t*, int32_t, gpr); mp2_data_read(rdram, (int32_t)(ctx->r16 & 0xFFFF), ctx->r2); void mp2_room_walls_read(uint8_t*, gpr); mp2_room_walls_read(rdram, ctx->r2); }"
+
+[[patches.hook]]
+func = "DataDecode"
+before_vram = 0x80017768
+text = "{ int32_t mp2_room_walls_size(int32_t); ctx->r4 = mp2_room_walls_size((int32_t)ctx->r4); }"
 
 [[patches.hook]]
 func = "SprAnimSet"
