@@ -501,7 +501,18 @@ text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr
 # an image set at its own first row, grown up to five times its size as the camera zooms in. func_80104D8C_10E39C_GrabBag
 # draws it through the display list's pointer at 0x800FDBCC and returns at 0x801054CC, and
 # func_801054D4_10EAE4_GrabBag the ring's front rows again in front of the players, returning at 0x80105D3C. At any size
-# but its own a thin dark line ran across the window at many of its strips' edges; the engine joins them.
+# but its own a thin dark line ran across the window at many of its strips' edges; the engine joins them. The picture is
+# held at its 4:3 proportions, the crowd going on past it to the window's sides (held_scenes in patches/widescreen.c,
+# patches/scene_patches.c), by mp_hud_wide_strips_picture_start, and mp2_grab_bag_picture (src/game/grab_bag.cpp) tells
+# the engine where the camera has the picture, so its crowd moves with it.
+# The game stops at the first strip below the screen (960.0, in quarter pixels), but the crowd beside the strips above
+# is copied from the strips below them too, and as the camera closes in those are past the screen's bottom: it goes on
+# to 3840.0, short of the 4096 a rectangle's coordinates hold.
+[[patches.instruction]]
+func = "func_80104D8C_10E39C_GrabBag"
+vram = 0x80105028
+value = 0x3C014570 # lui $at, 0x4570
+
 # Toad Bandstand's jungle drawn smoothly in the frames between the game's as its opening shot pulls back
 # (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start and mp_hud_uncut_end). The jungle behind the stage is a grid
 # of texture rectangles the minigame draws in its own code through the display list's pointer at 0x800FDBCC:
@@ -541,7 +552,7 @@ text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram
 [[patches.hook]]
 func = "func_80104D8C_10E39C_GrabBag"
 before_vram = 0x80104D8C
-text = "{ void mp_hud_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80104D8C); }"
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80104D8C); void mp2_grab_bag_picture(uint8_t*, uint32_t, int32_t, float); mp2_grab_bag_picture(rdram, (uint32_t)ctx->r5, (int32_t)ctx->r6, 240.0f); }"
 
 [[patches.hook]]
 func = "func_80104D8C_10E39C_GrabBag"
@@ -551,7 +562,7 @@ text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(r
 [[patches.hook]]
 func = "func_801054D4_10EAE4_GrabBag"
 before_vram = 0x801054D4
-text = "{ void mp_hud_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x801054D4); }"
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x801054D4); void mp2_grab_bag_picture(uint8_t*, uint32_t, int32_t, float); mp2_grab_bag_picture(rdram, (uint32_t)ctx->r5, (int32_t)ctx->r6, 1.0f); }"
 
 [[patches.hook]]
 func = "func_801054D4_10EAE4_GrabBag"
