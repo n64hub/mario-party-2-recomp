@@ -1,5 +1,7 @@
 #include "room_sides.h"
 
+s32 recomp_bg_zoom_2d(void);
+
 // Dizzy Dancing's (overlay 0x36) music box and the floor it stands on past 4:3's sides
 // (n64hub/mario-party-trinity-recomp#1113).
 //
@@ -279,4 +281,20 @@ Gfx* dizzy_dancing_sides(u8* texels, u16* palette) {
     Picture picture = { texels, palette };
 
     return room_sides(&picture, make_music_box, parquet_falloff, ZOOM);
+}
+
+// The box's front (func_8010311C_2707FC_DizzyDancing, us.toml's hooks at its start and its end), in rectangles as wide as
+// the screen, which are stretched over a wide window: at 2D Backgrounds' Original, where the scene isn't zoomed, kept at
+// the scene's own size.
+void dizzy_dancing_front(Gfx** gfx) {
+    if (!recomp_bg_zoom_2d()) {
+        gEXEnable((*gfx)++);
+        gEXSetRectAspect((*gfx)++, G_EX_ASPECT_ADJUST);
+    }
+}
+
+void dizzy_dancing_front_drawn(Gfx** gfx) {
+    if (!recomp_bg_zoom_2d()) {
+        gEXSetRectAspect((*gfx)++, G_EX_ASPECT_AUTO);
+    }
 }
