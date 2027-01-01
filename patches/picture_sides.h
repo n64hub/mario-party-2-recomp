@@ -21,5 +21,7 @@ Gfx* picture_sides_end(Gfx* list);
 // Each minigame's: its sides made from the picture's texels (CI8) and palette, and the list that draws them.
 Gfx* lights_out_sides(u8* texels, u16* palette);
 Gfx* archer_ival_sides(u8* texels, u16* palette);
+Gfx* arena_sides(u8* texels, u16* palette);
+Gfx* vault_sides(u8* texels, u16* palette);
 
 #endif

@@ -1,25 +1,35 @@
 #include "picture_sides.h"
 
 // The minigames whose room is one 320x240 picture behind the 3D, a CI8 sprite, and that go on past 4:3's sides in a
-// wide window with more of the same room: Lights Out (lights_out_walls.c) and Archer-ival (archer_ival_sides.c).
+// wide window with more of the same room: Lights Out (lights_out_walls.c), Archer-ival (archer_ival_sides.c), and
+// Bumper Balloon Cars and Magnet Carta (room_sides.c).
 // Without it the picture's first and last columns, carried out there (lib/mario-party-engine's
 // recomp_hud_front_pictures, widescreen.c's front_pictures), are flat bands of one colour a row.
 //
 // It's drawn over those as SprDisp ends the picture (us.toml's hooks on it), so everything the game draws after it,
 // the 3D and what stands in front of that, is in front of it. At 4:3 all of it is outside the window.
 
-#define LIGHTS_OUT 0x15
-#define ARCHER_IVAL 0x17
 #define CI8_COLOURS 256
 #define PROJECTION_SCALE 480.0f
 
 s32 widescreen_current_overlay(void);
 void guOrtho(Mtx* m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
 
+static const struct {
+    s32 overlay;
+    Gfx* (*make)(u8* texels, u16* palette);
+} rooms[] = {
+    { 0x09, arena_sides },
+    { 0x15, lights_out_sides },
+    { 0x17, archer_ival_sides },
+    { 0x20, vault_sides },
+};
+
 static Mtx projection;
 static Mtx identity;
 static Vp viewport = { { { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 }, { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 } } };
 static u8* room = NULL;
+static Gfx* (*make_sides)(u8* texels, u16* palette);
 // The picture the sides were made from: its minigame, texels, palette and a sum of its sides' columns; and their list.
 static u32 made_from[4];
 static Gfx* sides = NULL;
@@ -80,10 +90,17 @@ void picture_sides_sprite(Gfx** gfx, u8* sprite) {
     s32 overlay = widescreen_current_overlay();
     u8* data;
     u8* frame;
+    u32 i;
 
     (void)gfx;
     room = NULL;
-    if ((overlay != LIGHTS_OUT) && (overlay != ARCHER_IVAL)) {
+    make_sides = NULL;
+    for (i = 0; i < sizeof(rooms) / sizeof(rooms[0]); i++) {
+        if (rooms[i].overlay == overlay) {
+            make_sides = rooms[i].make;
+        }
+    }
+    if (make_sides == NULL) {
         return;
     }
     data = *(u8**)(sprite + 0x84);
@@ -121,7 +138,7 @@ void picture_sides_sprite_drawn(Gfx** gfx) {
     }
     if ((sides == NULL) || (made_from[0] != overlay) || (made_from[1] != (u32)texels) ||
         (made_from[2] != (u32)palette) || (made_from[3] != sum)) {
-        sides = (overlay == LIGHTS_OUT) ? lights_out_sides(texels, palette) : archer_ival_sides(texels, palette);
+        sides = make_sides(texels, palette);
         made_from[0] = overlay;
         made_from[1] = (u32)texels;
         made_from[2] = (u32)palette;

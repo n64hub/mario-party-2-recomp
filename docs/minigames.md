@@ -37,7 +37,7 @@ issues.
 | Mallet-Go-Round (0x06) | zoomed to 1.7: ruins above the blocks, below the mallet | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mallet-Go-Round%22) |
 | Grab Bag (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
 | Lava Tile Isle (0x08) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lava+Tile+Isle%22) |
-| Bumper Balloon Cars (0x09) | zoomed to 1.6: the stands, the fence's foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balloon+Cars%22) |
+| Bumper Balloon Cars (0x09) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balloon+Cars%22) |
 | Rakin' 'em In (0x0A) | zoomed to 1.6: trees above, the stumps' feet | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rakin%27+%27em+In%22) |
 | Day at the Races (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Day+at+the+Races%22) |
 | Hot Rope Jump (0x0C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
@@ -60,7 +60,7 @@ issues.
 | Speed Hockey (0x1D) | zoomed to 1.55: the walls above the lights and below the rink; past it the brick walls go on to the window's sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
 | Cake Factory (0x1E) | narrower: 1.95 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Cake+Factory%22) |
 | Dungeon Dash (0x1F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dungeon+Dash%22) |
-| Magnet Carta (0x20) | zoomed to 1.7: the room's arch, the coins at the foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Magnet+Carta%22) |
+| Magnet Carta (0x20) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Magnet+Carta%22) |
 | Face Lift (0x21) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Face+Lift%22) |
 | Shell Shocked (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shell+Shocked%22) |
 | Crazy Cutters (0x23) | narrower: 2.66 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crazy+Cutters%22) |
@@ -84,9 +84,9 @@ issues.
 | Dizzy Dancing (0x36) | zoomed to 1.8: the box's lid, its front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |
 | Tile Driver (0x37) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tile+Driver%22) |
 | Quicksand Cache (0x38) | zoomed to 1.6: the rocks above and below the sand; past it the cave's rock wall goes on up to the window's sides; the four coin counters at the window's corners | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Quicksand+Cache%22) |
-| Bowser's Big Blast (0x39) | zoomed to 1.55: the room's top, the floor's front | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser%27s+Big+Blast%22) |
+| Bowser's Big Blast (0x39) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser%27s+Big+Blast%22) |
 | Torpedo Targets (0x3A) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
-| Destruction Duet (0x3B) | narrower: 1.5 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
+| Destruction Duet (0x3B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
 | Deep Sea Salvage (0x3C) | zoomed to 1.6: sky, the sea floor's front (3D 2% wider) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Deep+Sea+Salvage%22) |
 | Western Land duel (0x3F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Western+Land%22) |
 | Pirate Land duel (0x42) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Pirate+Land%22) |
