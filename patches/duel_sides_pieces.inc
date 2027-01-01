@@ -53,12 +53,47 @@ static const Piece pirate_duel[] = {
     FLAT(256, 112, 64, 39, 320, 112, 64, 5, 0, 0, 20),
 };
 
+// Mushroom Brew (0x44): the picture cuts both outer pillars in half, so each one's other half is the other's, and whole
+// ones stand on past them; the floor is the strip before the ring.
+static const Piece mushroom_brew[] = {
+    FLAT(150, 221, 150, 19, -150, 173, -140, 3, 10, 4, 24),
+    FLAT(90, 221, 150, 19, -150, 188, -140, 3, 10, 4, 24),
+    FLAT(30, 221, 150, 19, -150, 204, -140, 3, 10, 4, 24),
+    FLAT(0, 221, 150, 19, -150, 221, -140, 3, 10, 4, 24),
+    FLAT(20, 221, 150, 19, 320, 173, 140, 3, 10, 4, 24),
+    FLAT(80, 221, 150, 19, 320, 188, 140, 3, 10, 4, 24),
+    FLAT(140, 221, 150, 19, 320, 204, 140, 3, 10, 4, 24),
+    FLAT(170, 221, 150, 19, 320, 221, 140, 3, 10, 4, 24),
+    FLAT(295, 0, 25, 175, -25, 0, 0, 1, 0, 3, 16),
+    FLAT(0, 0, 24, 175, 320, 0, 0, 1, 0, 3, 16),
+    FLAT(-25, 0, 49, 175, -74, 0, -49, 6, 0, 3, 0),
+    FLAT(295, 0, 49, 175, 344, 0, 49, 6, 0, 3, 0),
+};
+
+// Time Bomb (0x46): the stars left of the brown planet, and the deck. The blue planet's rim is cut by the right edge
+// just before it meets the deck: it goes on down to the deck, its glow beside it, from the same rim a little higher up.
+static const Piece time_bomb[] = {
+    FLAT(0, 0, 77, 150, -77, 0, -67, 5, 10, 0, 24),
+    FLAT(0, 0, 77, 150, 320, 0, 67, 5, 10, 0, 0),
+    FLAT(0, 0, 77, 100, 320, 0, 67, 1, 10, 16, 40),
+    FLAT(301, 62, 19, 60, 320, 84, 0, 1, 12, 16, 0),
+    { 301, 95, 19, 10, 320, 0, 1, 116, 26, 116, 26, 12, 12, 0 },
+    { 301, 100, 19, 4, 320, 0, 1, 129, 21, 129, 21, 12, 0, 0 },
+    FLAT(301, 62, 8, 60, 320, 84, 0, 1, 0, 16, 5),
+    { 301, 95, 8, 10, 320, 0, 1, 116, 26, 116, 26, 0, 12, 2 },
+    { 301, 100, 8, 4, 320, 0, 1, 129, 21, 129, 21, 0, 0, 2 },
+    FLAT(120, 150, 140, 90, -140, 150, -130, 3, 10, 0, 16),
+    FLAT(59, 150, 140, 90, 320, 150, 130, 3, 10, 0, 16),
+};
+
 #define DUEL_PLANKS(overlay, pieces, dark, dark_at, top, level, left, right) \
     { overlay, pieces, sizeof(pieces) / sizeof(pieces[0]), dark, dark_at, { top, level, left, right } }
 #define DUEL(overlay, pieces, dark, dark_at) DUEL_PLANKS(overlay, pieces, dark, dark_at, 0, 0, 0, 0)
 static const DuelSides duels[] = {
     DUEL(0x3F, desert_duel, 256, 0),
     DUEL_PLANKS(0x42, pirate_duel, 256, 0, 151, 99, 184, 192),
+    DUEL(0x44, mushroom_brew, 130, 110),
+    DUEL(0x46, time_bomb, 256, 0),
     DUEL(0x48, psychic_safari, 256, 0),
     DUEL(0x4A, rock_paper_mario, 0, 110),
 };
