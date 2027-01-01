@@ -9,7 +9,7 @@ issues.
   `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
   in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern carried on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -55,7 +55,7 @@ issues.
 | Toad Bandstand (0x18) | zoomed to 2.0: the flowers' petals, the grass at the foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Toad+Bandstand%22) |
 | Bobsled Run (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bobsled+Run%22) |
 | Handcar Havoc (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
-| Balloon Burst (0x1B) | zoomed to 1.78: the top of the sky (zoomed about line 180, so the gauges stay in view) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
+| Balloon Burst (0x1B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
 | Sky Pilots (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sky+Pilots%22) |
 | Speed Hockey (0x1D) | zoomed to 1.55: the walls above the lights and below the rink; past it the brick walls go on to the window's sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
 | Cake Factory (0x1E) | narrower: 1.95 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Cake+Factory%22) |
@@ -87,7 +87,7 @@ issues.
 | Bowser's Big Blast (0x39) | zoomed to 1.55: the room's top, the floor's front | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser%27s+Big+Blast%22) |
 | Torpedo Targets (0x3A) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
 | Destruction Duet (0x3B) | narrower: 1.5 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
-| Deep Sea Salvage (0x3C) | zoomed to 1.6: sky, the sea floor's front (3D 2% wider) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Deep+Sea+Salvage%22) |
+| Deep Sea Salvage (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Deep+Sea+Salvage%22) |
 | Western Land duel (0x3F) | zoomed to 1.78: the sky, the sand at the front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Western+Land%22) |
 | Pirate Land duel (0x42) | zoomed to 1.78: the sky, the pier's front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Pirate+Land%22) |
 | Horror Land duel (0x44) | zoomed to 1.78: the curtains at the top (about its bottom line) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Horror+Land%22) |
