@@ -900,9 +900,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   mallet below them is still in view.
 // - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
 //   stumps are still in view.
-// - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
-//   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
-//   zoomed by its hooks in us.toml.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
 // - 0x1B, Balloon Burst: each team's platform and its gauges, one picture func_8007A7FC_7B3FC draws in its own
 //   rectangles, which the engine's mp_hud_picture_start and mp_hud_picture_end (us.toml's hooks) zoom with the scene;
@@ -1050,7 +1047,7 @@ static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x0A, 1.6f },
-    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x24, 1.5f },
+    { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x24, 1.5f },
     { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x3C, 1.6f },  { 0x3F, 1.78f },
     { 0x42, 1.78f }, { 0x44, 1.78f, 240 }, { 0x46, 1.78f, 30 }, { 0x48, 1.78f, 60 }, { 0x4A, 1.78f, 180 },
     { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
@@ -1091,10 +1088,13 @@ typedef struct {
 //   window the railing was wider than the room's 3D, a grey copy of it at 4:3's width showing through below it.
 //   lights_out_walls.c draws more of the room's wall past its sides, and lights_out.c the dark, around the players'
 //   lights, as wide as the window.
+// - 0x17, Archer-ival, its yard (a sprite behind the 3D) and the bushes and brick wall the targets stand behind, drawn
+//   over it at the same place: stretched, the yard would part from both. archer_ival_sides.c draws more of the yard
+//   past its sides.
 // - 0x23, Crazy Cutters, its barbed wire, a picture of the screen's size; stretched, its barbs and posts were wider
 //   than they are; at its own width its bar goes on in pieces to the window's sides (crazy_cutters.c).
 static s32 front_pictures(s32 overlay) {
-    return (overlay == 0x09) || (overlay == 0x15) || (overlay == 0x20) || (overlay == 0x23);
+    return (overlay == 0x09) || (overlay == 0x15) || (overlay == 0x17) || (overlay == 0x20) || (overlay == 0x23);
 }
 
 static const ShortScene short_scenes[] = {
