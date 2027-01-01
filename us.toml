@@ -1759,3 +1759,10 @@ text = "{ recomp_context saved = *ctx; ctx->r4 = MEM_H(2, (gpr)(int32_t)MEM_W(0x
 func = "func_80102D0C_2F1C3C_name_46"
 before_vram = 0x80103480
 text = "{ void duel_bombs_walk(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = MEM_W(0, (gpr)(int32_t)0x801081F0); c.r5 = MEM_W(0, (gpr)(int32_t)0x801081F4); c.r6 = (gpr)(int32_t)0x80108258; duel_bombs_walk(rdram, &c); const float out = 450.0f * c.f0.fl; if (c.f0.fl > 1.0f) { ctx->f2.fl = out; ctx->f30.fl = (out - 130.0f) / 15.0f * 1.0005f; } }"
+
+# Quick Draw Corks (a board's duel, overlay 0x3F): the tumbleweed's way across, just set (s0: the way, s1: its object,
+# x at +0x18): it ends past the window's side (patches/duel_walk.c).
+[[patches.hook]]
+func = "func_80104DF4_2AAF94_DesertDuel"
+before_vram = 0x80104ED8
+text = "{ void duel_weed_rolls(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; c.r5 = ctx->r17; duel_weed_rolls(rdram, &c); }"

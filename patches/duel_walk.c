@@ -130,3 +130,23 @@ f32 duel_bombs_walk(s32 first, s32 second, Walker** bombs) {
     bombs[2]->place.x -= out;
     return times;
 }
+
+// Quick Draw Corks' tumbleweed, which comes by every 210 frames: from x 700 on one side, 13 a frame, to 300 past the
+// middle on the other, where it stops and stays. 300 is just outside the 4:3 picture there, and inside a wider one. It
+// goes on to as much further out as the picture is wider, and comes from no nearer than that. The widest, 32:9, takes
+// it 124 frames. From us.toml's hook in func_80104DF4_2AAF94_DesertDuel, as it sets out.
+typedef struct {
+    u8 unk_00[0xC];
+    f32 end;
+    f32 speed;
+} Tumbleweed;
+
+void duel_weed_rolls(Tumbleweed* weed, u8* object) {
+    f32 end = weed->end * wider();
+    f32* x = (f32*)(object + 0x18);
+
+    weed->end = end;
+    if (size_of(*x) < size_of(end)) {
+        *x = -end;
+    }
+}
