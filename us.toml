@@ -434,6 +434,16 @@ func = "func_80107074_27EBA4_QuicksandCache"
 before_vram = 0x80107110
 text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); int16_t g = (int16_t)MEM_H(4, ctx->r19); mp_hud_side_member(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r16, ((int32_t)ctx->r17) >> 16); }"
 
+# Deep Sea Salvage's coin counters at the window's corners: one sprite group of 24 as Quicksand Cache's above, its index
+# an s16 at 0x80108EC4, each member put through func_80105804_294874_DeepSeaSalvage(hud, member, picture, x, y), which
+# keeps hud in s1, the member in s0 and x in s2's upper half by its SprPosSet. The hook is after that call. They sat at
+# their 4:3 places in the sea of a wide window (n64hub/mario-party-trinity-recomp#1035). The timer in the top's middle
+# stays.
+[[patches.hook]]
+func = "func_80105804_294874_DeepSeaSalvage"
+before_vram = 0x80105874
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); int16_t g = (int16_t)MEM_H(4, ctx->r17); mp_hud_side_member(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r16, ((int32_t)ctx->r18) >> 16); }"
+
 # Mini-Game Coaster's counters at the window's sides (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group): the lives in
 # the top left and the coins in the top right, each made of three sprite groups (the icon at x 34 or 240, the "x" and the
 # digits beside it), whose indexes these two functions keep in the s16s read here once they have made all three. The nine
@@ -495,6 +505,14 @@ text = "{ void mp_hud_picture_start(uint8_t*, gpr); mp_hud_picture_start(rdram, 
 func = "func_8007A7FC_7B3FC"
 before_vram = 0x8007AFD4
 text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
+# Balloon Burst draws that picture grown at the start, about 1.17 times, and pulls back from it: its pieces past 4:3's
+# sides (patches/scene_patches.c) are in the picture's own pixels, and mp_hud_patches_picture says where those are this
+# frame. At the hook f18 is the picture's left on the screen, f14 its top, f16 its right and t4 its width in pixels.
+[[patches.hook]]
+func = "func_8007A7FC_7B3FC"
+before_vram = 0x8007AB14
+text = "{ void mp_hud_patches_picture(uint8_t*, float, float, float, float); mp_hud_patches_picture(rdram, 240.0f, ctx->f18.fl, ctx->f14.fl, (ctx->f16.fl - ctx->f18.fl) / (float)(uint16_t)ctx->r12); }"
 
 # A picture drawn behind the scene in strips (lib/mario-party-engine/src/hud.cpp, mp_hud_strips_picture_start): Grab
 # Bag's arena, the crowd, the ring and its floor, is a 320 by 240 picture of 48 strips five rows high, each loaded from

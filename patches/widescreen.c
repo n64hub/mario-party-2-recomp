@@ -94,14 +94,6 @@ _Static_assert(sizeof(Camera) == 0x2B8, "Camera's size");
 
 extern Camera* D_800C9B80_CA780;
 
-// How much wider than the game draws it the scene playing draws its 3D, about the screen's middle (widescreen_overlay):
-// Deep Sea Salvage's (overlay 0x3C) rocks, at both sides of its sea, are 3D that ends about 2 pixels short of 4:3's
-// edges, where a TV's overscan hid it, and the 2D sea behind them showed in strips 3 to 6 of a 1280x720 window's
-// pixels wide beside them, down the whole height of the rocks. 2% wider reaches 4:3's edges with a pixel to spare,
-// and what goes past them is under the black at its sides; the sea's 3D and the subs in it are drawn as much wider.
-#define DEEP_SEA_WIDER 1.02f
-static f32 scene_wider = 1.0f;
-
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
 // The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre), the middle for none.
@@ -746,10 +738,10 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
         centre = snore_centre(&matrices->modelview);
     }
 
-    // @recomp The scene's 3D as much wider as it is drawn (scene_wider), and zoomed as it is (scene_zoom) about the
+    // @recomp The scene's 3D zoomed as it is (scene_zoom) about the
     // screen's middle (across; down, the line its picture is, scene_centre), as the bank is: its viewport's middle too, which Looney Lumberjacks' winners' close-up moves
     // onto them (x 277, y 65 for two at the left), so the window shows what the game shows at 4:3 and no more.
-    viewport->vp.vscale[0] = (s16)(camera->viewport_scale[0] * scene_wider * zoom);
+    viewport->vp.vscale[0] = (s16)(camera->viewport_scale[0] * zoom);
     viewport->vp.vscale[1] = (s16)(camera->viewport_scale[1] * zoom);
     viewport->vp.vscale[2] = (s16)camera->viewport_scale[2];
     viewport->vp.vtrans[0] = (s16)(SCREEN_WIDTH * 2 + (camera->viewport_trans[0] - SCREEN_WIDTH * 2) * zoom);
@@ -909,13 +901,10 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   of its own by func_80104BC8_108388_MalletGoRound and zoomed by its hooks in us.toml; 1.7, where the player with the
 //   mallet below them is still in view.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
-// - 0x1B, Balloon Burst: each team's platform and its gauges, one picture func_8007A7FC_7B3FC draws in its own
-//   rectangles, which the engine's mp_hud_picture_start and mp_hud_picture_end (us.toml's hooks) zoom with the scene;
-//   1.78, zoomed about line 180 (its centre), where the gauges, on lines 200 to 222, are still in view, the top of
-//   the sky cut. About the middle, 16:9 showed lines 30 to 210 and cut the gauges' lower halves (#349).
 // - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
-//   picture (file 0x2D0003) drawn as Balloon Burst's is and zoomed as it is; 1.55, where the lights along the top wall
-//   are still in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
+//   picture (file 0x2D0003) func_8007A7FC_7B3FC draws in its own rectangles, which the engine's mp_hud_picture_start
+//   and mp_hud_picture_end (us.toml's hooks) zoom with the scene; 1.55, where the lights along the top wall are still
+//   in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
 //   the 3D, are zoomed with it (widescreen_scene_piece). Past 1.55 the window isn't black: the stadium's brick walls at
 //   the picture's sides, columns of slanted bricks 7 pixels wide from its top to its bottom, go on to the window's
 //   sides (scene_patterns, below).
@@ -937,8 +926,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 //   Its rock is a 3D wall, carried on up and out past 1.6 to the window's sides (widescreen_cave_wall), so its scene
 //   is drawn to them (widest 0, as a pattern's) and no black is drawn beside it.
-// - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
-//   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
 // - 0x53, a Bowser Space (his roulette and its events, Bowser's Multiplying Toads among them): Bowser's room, his stone
 //   platform part of its picture (a map, background.c's zoom_to_fill), his 3D standing on it. Zoomed alone, the map
 //   slid the platform down from under him and he hovered over a gap; 2.0, where his tallest pose (arms up, as he
@@ -989,11 +976,17 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 //   crane's arms, the HUD's top and the near players' stumps, with black beside it in a wider window
 //   (n64hub/mario-party-trinity-recomp#1037).
 // - 0x0D, Hot Bob-omb: the ring in a crowd of Bob-ombs, and the black row of them along the bottom, over the players.
-// Left to fill the window, Grab Bag's and Hot Bob-omb's painting alone was stretched, its ring and its crowd 1.33 times
-// as wide at 16:9 and the players no wider, and the ring's edge was not where they stop
-// (n64hub/mario-party-trinity-recomp#1033). Zooming them, as zoomed_scenes are, would cut the players at the ring's
-// near edge.
-static const u8 held_scenes[] = { 0x07, 0x0A, 0x0D };
+//   Left to fill the window, Grab Bag's and Hot Bob-omb's painting alone was stretched, its ring and its crowd 1.33 times
+//   as wide at 16:9 and the players no wider, and the ring's edge was not where they stop
+//   (n64hub/mario-party-trinity-recomp#1033). Zooming them, as zoomed_scenes are, would cut the players at the ring's
+//   near edge.
+// - 0x1B, Balloon Burst: Bowser's balloons, the platforms and their gauges, one picture func_8007A7FC_7B3FC draws in
+//   its own rectangles (us.toml's hooks). Zoomed 1.78 times it lost the top of the sky, a full balloon's head with it,
+//   and a window wider than that was black at its sides (n64hub/mario-party-trinity-recomp#1035).
+// - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off. Zoomed 1.6 times it lost the clouds and the timer's
+//   row of the sky at the top and the sea floor at the bottom, and was black past 1.6 (#1035). The cliffs at its sides,
+//   3D, go on with it (widescreen_salvage_cliffs); the submarines stop where they do at 4:3.
+static const u8 held_scenes[] = { 0x07, 0x0A, 0x0D, 0x1B, 0x3C };
 
 // Toad in the Box's floor, a checker in perspective, from its row 188 at the picture's sides (above, the curtains' hems)
 // to the screen's bottom: for each row, in sixteenths of a pixel, where the square its first pixel is in ends and how
@@ -1062,8 +1055,8 @@ static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },
-    { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x3C, 1.6f },
+    { 0x18, 2.0f },  { 0x1D, 1.55f }, { 0x24, 1.5f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },
     { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
     { 0x64, 1.78f, 100 }, { 0x65, 1.78f, 100 }, { 0x66, 1.78f, 100 },
     { 0x67, 1.78f, 100 }, { 0x68, 1.78f, 100 }, { 0x69, 1.78f, 100 },
@@ -1303,7 +1296,6 @@ void widescreen_overlay(s32 overlay) {
     } else {
         board_back_scene_widest(widest);
     }
-    scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_split = (overlay == 0x16) || (overlay == 0x1A) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C) ||
                   (overlay == 0x37);
@@ -3036,6 +3028,135 @@ static void widescreen_cave_wall(ModelVtx* vertices) {
     }
 }
 
+// Deep Sea Salvage's cliffs (overlay 0x3C, file 0x4C000A), the rock at both sides of its sea: one flat model of 112
+// vertices, each side's rock twelve quads with the rock's texture once across each, whose outer edges end about 2 pixels
+// short of 4:3's, where a TV's overscan hid it, and the sea behind them showed past them. Each side's 12 outer vertices
+// (the right rock's at x 938 to 941; the left's, turned half round, at 134 to 137 in a place of its own) go straight
+// out by CLIFF_SEEN for each time the window is wider than 4:3, and CLIFF_SHORT at 4:3 itself, which closes those 2
+// pixels. Their texture goes on at one rate for all of them, so the quads' shared edges stay joined; the game has it
+// clamped, so the two rocks' tiles (the model's parts 0 and 3; the others are corals) are set to repeat. The submarines
+// stop at 4:3's sides as they do there. The vertices are found as Day at the Races' lawn's are and moved only where they
+// are as the game loads them (the file's scaled by 0.588) or as this leaves them, each time the model is queued, so a
+// window resized mid-minigame follows. At most CLIFF_MOST, for a window of 5:1: a texture coordinate is an s16.
+#define CLIFF_VERTICES 112
+#define CLIFF_SHORT 35
+#define CLIFF_SEEN 1118.0f
+#define CLIFF_MOST 2824
+// The texture's s for 100 of the model's units, about a quad's width.
+#define CLIFF_TILE 1024
+#define CLIFF_TILE_ACROSS 100
+// The size of a model's part record.
+#define MODEL_PART_SIZE 0x68
+
+typedef struct {
+    u8 vertex;
+    s16 x;      // its x, y and s as the game loads it
+    s16 y;
+    s16 s;
+} CliffEdge;
+
+static const CliffEdge cliff_edges[] = {
+    { 10, 941, -464, 1024 }, { 11, 938, -269, 1014 }, { 14, 938, -269, 1008 }, { 15, 938, -134, 1008 },
+    { 18, 938, -134, 1020 }, { 19, 938, 0, 1020 }, { 22, 938, 0, 1014 }, { 23, 938, 134, 1014 },
+    { 26, 938, 134, 1024 }, { 27, 938, 269, 1020 }, { 30, 938, 269, 1027 }, { 31, 938, 415, 1024 },
+    { 64, 134, -207, 1014 }, { 65, 137, -356, 1024 }, { 68, 134, -103, 1008 }, { 69, 134, -207, 1008 },
+    { 72, 134, 0, 1020 }, { 73, 134, -103, 1020 }, { 76, 134, 103, 1014 }, { 77, 134, 0, 1014 },
+    { 80, 134, 207, 1020 }, { 81, 134, 103, 1024 }, { 84, 134, 291, 1024 }, { 85, 134, 207, 1027 },
+};
+#define CLIFF_EDGES (sizeof(cliff_edges) / sizeof(cliff_edges[0]))
+
+static const u8 cliff_rocks[] = { 0, 3 };
+
+static void widescreen_salvage_cliffs(u8* data) {
+    ModelVtx* vertices = *(ModelVtx**)(data + 0x40);
+    u8* parts = *(u8**)(data + MODEL_PARTS);
+    f32 times = play_aspect_ratio() / (4.0f / 3.0f);
+    s32 out = CLIFF_SHORT;
+    u32 i;
+
+    for (i = 0; i < CLIFF_EDGES; i++) {
+        ModelVtx* v = &vertices[cliff_edges[i].vertex];
+
+        if ((v->ob[0] < cliff_edges[i].x) || (v->ob[0] > cliff_edges[i].x + CLIFF_MOST) ||
+            (v->ob[1] != cliff_edges[i].y)) {
+            return;
+        }
+    }
+    if (!bomb_field_in_rdram(parts)) {
+        return;
+    }
+    if ((scene_zoomed > 0.0f) && !board_back_4x3() && (times > 1.0f)) {
+        out += (s32)(CLIFF_SEEN * (times - 1.0f));
+        out = (out > CLIFF_MOST) ? CLIFF_MOST : out;
+    }
+    for (i = 0; i < CLIFF_EDGES; i++) {
+        ModelVtx* v = &vertices[cliff_edges[i].vertex];
+
+        v->ob[0] = cliff_edges[i].x + out;
+        v->tc[0] = cliff_edges[i].s + out * CLIFF_TILE / CLIFF_TILE_ACROSS;
+    }
+    for (i = 0; i < sizeof(cliff_rocks); i++) {
+        u32* texture = *(u32**)(parts + cliff_rocks[i] * MODEL_PART_SIZE + MODEL_PART_TEXTURE);
+
+        if (bomb_field_in_rdram(texture)) {
+            tile_rope_tiles(texture, TILE_ROPE_CLAMP_S, 0);
+        }
+    }
+}
+
+// Deep Sea Salvage's light from the surface (file 0x4C000B), a sheet of shafts over its sea: a flat grid of ten columns
+// 161 wide by five rows, x -807 to 807, its texture wrapping, which the game sways by 34 and scrolls in copies it makes
+// each frame from these vertices. 4:3's sides are 592 out, and past about 1.7:1 the sheet's own ragged end came into
+// view. Its outer vertices (the left column's in 0 to 19, the right's in 20 to 39, each with its partner at the column's
+// inner side, vertex i's being i ^ 3) go out to the window's sides and SHAFT_SWAY more, the texture on at the sheet's own
+// rate. Found and moved as the cliffs are. At most SHAFT_MOST, 5 times 4:3's width.
+#define SHAFT_VERTICES 200
+#define SHAFT_ENDS 40
+#define SHAFT_EDGE 807
+#define SHAFT_INNER 646
+#define SHAFT_SEEN 600.0f
+#define SHAFT_SWAY 60
+#define SHAFT_MOST 3060
+#define SHAFT_TILE 512
+#define SHAFT_COLUMN_S 409
+
+// Whether the sheet's vertex i, of its first 40, is at its end.
+static s32 shaft_outer(s32 i) {
+    return (i < SHAFT_ENDS / 2) == ((i & 3) < 2);
+}
+
+static void widescreen_salvage_shafts(ModelVtx* vertices) {
+    f32 times = play_aspect_ratio() / (4.0f / 3.0f);
+    s32 out = SHAFT_EDGE;
+    s32 i;
+
+    for (i = 0; i < SHAFT_ENDS; i++) {
+        ModelVtx* v = &vertices[i];
+        s32 side = (i < SHAFT_ENDS / 2) ? -1 : 1;
+
+        if (!shaft_outer(i)) {
+            continue;
+        }
+        if ((v->ob[0] * side < SHAFT_EDGE) || (v->ob[0] * side > SHAFT_MOST) ||
+            (vertices[i ^ 3].ob[0] != side * SHAFT_INNER) || (vertices[i ^ 3].ob[1] != v->ob[1])) {
+            return;
+        }
+    }
+    if ((scene_zoomed > 0.0f) && !board_back_4x3() && (times > 1.0f)) {
+        out = (s32)(SHAFT_SEEN * times) + SHAFT_SWAY;
+        out = (out < SHAFT_EDGE) ? SHAFT_EDGE : (out > SHAFT_MOST) ? SHAFT_MOST : out;
+    }
+    for (i = 0; i < SHAFT_ENDS; i++) {
+        s32 side = (i < SHAFT_ENDS / 2) ? -1 : 1;
+
+        if (shaft_outer(i)) {
+            vertices[i].ob[0] = side * out;
+            vertices[i].tc[0] = ((side < 0) ? 0 : SHAFT_TILE) +
+                                side * (out - SHAFT_EDGE) * SHAFT_COLUMN_S / (SHAFT_EDGE - SHAFT_INNER);
+        }
+    }
+}
+
 void shock_room_queued(u8* data, s32 on);
 
 void widescreen_model_queued(u8* data) {
@@ -3050,6 +3171,14 @@ void widescreen_model_queued(u8* data) {
     }
     if ((current_overlay == 0x38) && (data != NULL) && (*(u16*)(data + 0x14) == CAVE_VERTICES)) {
         widescreen_cave_wall(*(ModelVtx**)(data + 0x40));
+        return;
+    }
+    if ((current_overlay == 0x3C) && (data != NULL) && (*(u16*)(data + 0x14) == CLIFF_VERTICES)) {
+        widescreen_salvage_cliffs(data);
+        return;
+    }
+    if ((current_overlay == 0x3C) && (data != NULL) && (*(u16*)(data + 0x14) == SHAFT_VERTICES)) {
+        widescreen_salvage_shafts(*(ModelVtx**)(data + 0x40));
         return;
     }
     if ((current_overlay != 0x01) || (data == NULL) || (*(u16*)(data + 0x14) != HALL_VERTICES)) {
