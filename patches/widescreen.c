@@ -3193,6 +3193,7 @@ void scamper_block_passed(s16 model) {
 
 void shock_room_queued(u8* data, s32 on);
 void scamper_hall_queued(u8* data, s32 on);
+void toad_walkway_queued(u8* data, s32 on);
 
 void widescreen_model_queued(u8* data) {
     f32 times = play_aspect_ratio() / (4.0f / 3.0f);
@@ -3206,6 +3207,10 @@ void widescreen_model_queued(u8* data) {
     }
     if (current_overlay == 0x2F) {
         scamper_hall_queued(data, !board_back_4x3() && (times > 1.0f + 0.0075f));
+        return;
+    }
+    if (current_overlay == 0x2E) {
+        toad_walkway_queued(data, !board_back_4x3() && (times > 1.0f + 0.0075f));
         return;
     }
     if ((current_overlay == 0x38) && (data != NULL) && (*(u16*)(data + 0x14) == CAVE_VERTICES)) {
