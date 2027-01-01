@@ -58,6 +58,15 @@ void widescreen_cutters_reset(void);
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
 
+// stage_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not.
+void stage_curtains_hang(s32 curtains);
+
+// What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
+// the screen with its edges carried out to the window's.
+void recomp_hud_picture_sides(s32 sides);
+#define SIDES_BLACK 0
+#define SIDES_CARRIED 1
+
 #define SCREEN_WIDTH 320
 // A scissor at least this close to both of the screen's sides, in pixels: a cut of the whole screen, not one view of
 // several.
@@ -890,10 +899,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x03, Coffin Congestion: the stone room, the barred arch and the two lamps on its back wall (their flickering glow
 //   three 3D quads in front of them, which a stretch left behind toward the arch); 2.0, the lower row of coffins' feet
 //   cut, what is in them still in view.
-// - 0x04, Hammer Slammer (the space tower the players hit to launch their rockets): its space, planets and a comet, the
-//   engine's tile background (map 0x3D, which background.c's zoom_to_fill zooms as much as the 3D); 1.55, where the
-//   seesaw at the tower's foot and the player swinging at it are still in view. The items in their painted frames,
-//   drawn over the 3D by func_801074B0_FD170_HammerSlammer, are zoomed by its hooks in us.toml.
 // - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, drawn in rectangles of
 //   its own by func_80107608_1045E8_GiveMeABrake and zoomed by its hooks in us.toml; 1.45, as its ring of carts
 //   fills the screen's height and the train runs past its top.
@@ -1054,7 +1059,7 @@ static const s32 toad_box_floor[SCREEN_HEIGHT - TOAD_BOX_FLOOR_TOP][4] = {
 static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },
+    { 0x03, 2.0f },  { 0x05, 1.45f }, { 0x06, 1.7f },
     { 0x18, 2.0f },  { 0x1D, 1.55f }, { 0x24, 1.5f },
     { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },
     { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
@@ -1219,8 +1224,18 @@ static void cake_items_reset(void);
 static void sphinx_reset(void);
 void widescreen_honeycomb_line(void);
 
+// The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (stage_curtains.c): a picture
+// made for 4:3, ending at its sides, with nothing at its top or bottom a zoom can cut. At 2D Backgrounds' Original the
+// sides are black.
+// - 0x04, Hammer Slammer (the space tower the players hit to launch their rockets): its space, planets and a comet, the
+//   engine's tile background (map 0x3D), the tower's light at the top and the seesaw and the player at the bottom.
+//   Zoomed to 1.55 it lost the light's tip and the space under the seesaw, with black beside it in a 16:9 window (Mario
+//   Party Trinity #1099).
+static const u8 curtain_scenes[] = { 0x04 };
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
+    s32 curtains = FALSE;
     s32 pattern;
     u32 i;
 
@@ -1238,6 +1253,12 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {
             widest = 4.0f / 3.0f;
+        }
+    }
+    for (i = 0; i < sizeof(curtain_scenes); i++) {
+        if (curtain_scenes[i] == overlay) {
+            widest = 4.0f / 3.0f;
+            curtains = TRUE;
         }
     }
     scene_zoomed = 0.0f;
@@ -1303,6 +1324,10 @@ void widescreen_overlay(s32 overlay) {
     scene_split_strip = (overlay == 0x1A) ? HANDCAR_STRIP : 0;
     scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(front_pictures(overlay));
+    // The cloth is read whatever 2D Backgrounds says, a setting of this PC's own, so the game's heap is the same on all.
+    stage_curtains_hang(curtains);
+    // A picture as wide as the screen in front of the scene goes on over the curtains.
+    recomp_hud_picture_sides((curtains && recomp_bg_zoom_2d()) ? SIDES_CARRIED : SIDES_BLACK);
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's

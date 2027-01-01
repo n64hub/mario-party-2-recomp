@@ -49,3 +49,4 @@ mp_netplay_go_on = 0x8F0000B4;
 mp_hud_share = 0x8F0000B8;
 recomp_hud_scene_patches = 0x8F0000BC;
 recomp_hud_scene_shade = 0x8F0000C0;
+recomp_hud_picture_sides = 0x8F0000C4;
