@@ -355,11 +355,26 @@ static const struct {
 static const u8 flags[] = { WALL_ROWS, 66, 92, 128, 176, SCREEN_H };
 // Out to here the wall goes over from the picture's left side to its own even dark; at the right a sack is before it.
 #define WALL_BLEND 24
+// The light of the room's crystals on the floor beside the picture: how far out it reaches, and how much of it (of 1)
+// there is at the picture's side from row to row, all of it between its second row and its third.
+#define GLOW_REACH 44
+static const s16 glow_rows[] = { 60, 124, 156, 226 };
+
+static f32 glow_at(s32 y) {
+    if ((y <= glow_rows[0]) || (y >= glow_rows[3])) {
+        return 0.0f;
+    }
+    if (y < glow_rows[1]) {
+        return (f32)(y - glow_rows[0]) / (glow_rows[1] - glow_rows[0]);
+    }
+    return (y <= glow_rows[2]) ? 1.0f : ((f32)(glow_rows[3] - y) / (glow_rows[3] - glow_rows[2]));
+}
 
 static void make_vault(const Picture* p, s32 side) {
     // The floor's own colour down the room, where the picture shows it at its left: a row, and the average there.
     const u8 floor_rows[] = { WALL_ROWS, 120, 180, SCREEN_H };
     Colour floor[4];
+    Colour lit;
     Colour edge[SCREEN_H];
     s32 x;
     s32 y;
@@ -370,6 +385,7 @@ static void make_vault(const Picture* p, s32 side) {
     floor[1] = average(p, 0, SCREEN_W - 6, 120, 6, 25);
     floor[2] = average(p, 0, SCREEN_W - 18, 174, 16, 14);
     floor[3] = average(p, 0, SCREEN_W - 12, 231, 10, 8);
+    lit = average(p, 0, SCREEN_W - 13, 136, 3, 14);
     for (y = 0; y < SCREEN_H; y++) {
         s32 top = (y < 2) ? 0 : ((y > SCREEN_H - 3) ? (SCREEN_H - 5) : (y - 2));
 
@@ -392,6 +408,7 @@ static void make_vault(const Picture* p, s32 side) {
         }
         for (x = 0; x < SIDE_W; x++) {
             f32 light = 1.0f;
+            f32 glow = (x < GLOW_REACH) ? (1.0f - (f32)x / GLOW_REACH) : 0.0f;
 
             if (y < WALL_ROWS) {
                 put_grained(side, x, y, ((side == 0) && (x < WALL_BLEND)) ? between(edge[y], base, (f32)x / WALL_BLEND) : base, 1.0f);
@@ -404,7 +421,7 @@ static void make_vault(const Picture* p, s32 side) {
             } else if ((i == 1) || ((row > 0) && (y == flags[row] + 1))) {
                 light = 1.18f;
             }
-            put_grained(side, x, y, base, light);
+            put_grained(side, x, y, between(base, lit, glow * glow * glow_at(y)), light);
         }
     }
 
