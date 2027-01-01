@@ -398,9 +398,9 @@ static f32 top_edge(void) {
 // curtains, logo and PRESS START are laid out on 4:3. A scene zoomed whole, its 3D with its picture (widescreen.c's
 // zoomed_scenes: minigames, Last 5 Turns (0x40), and past ZOOM_KEPT_LAST a board's ending, 0x4F and 0x50, a Bowser
 // Space, 0x53, and Mini-Game Coaster's worlds, 0x64-0x6C, whose maps zoomed alone slid out from under the 3D standing
-// on them), has its map zoomed as much
-// as its 3D is (widescreen_scene_zoom), up to its widest, about the line it is (widescreen_scene_centre). A sprite that is
-// a piece of the map's picture is zoomed with it (widescreen_map_sprites: Mystery Land's opening).
+// on them), has its map zoomed as much as its 3D is (widescreen_scene_zoom), up to its widest, about the line it is
+// (widescreen_scene_centre). A sprite that is a piece of the map's picture is zoomed with it (widescreen_map_sprites:
+// Mystery Land's opening).
 #define ZOOM_KEPT_LAST 0x4C
 #define BOARDS_FIRST 0x3E
 #define BOARDS_LAST 0x4A

@@ -6,8 +6,8 @@
 //
 // background.c draws the map 320 pixels in on one three times as wide (duel_sides_shift), so that the engine's
 // board_back.c takes the picture as a wide one. As each of the map's tiles is drawn it is copied here in the colours it
-// is drawn in (duel_sides_tile: Background Colors' full ones, or the game's 16-bit ones), and once all are in, the sides
-// are painted beside it, again only when a tile changed. They are drawn in the map's own list and scroll
+// is drawn in (duel_sides_tile: Background Colors' full ones, or the game's 16-bit ones), and once all are in, the
+// sides are painted beside it, again only when a tile changed. They are drawn in the map's own list and scroll
 // (duel_sides_draw), so they shake, fade and cut with it. None of it is the game's state: online, each window has as
 // much of the sides as it shows.
 
@@ -102,8 +102,8 @@ void duel_sides_tile(s32 column, s32 row, const u16* pixels, const u32* picture)
     }
 }
 
-// The canvas from (x, top), the map's places, `width` columns and the one past them and `rows` rows past the first, drawn
-// at row `at` of the map over `height` rows: where that is more than were loaded, the last of them goes on.
+// The canvas from (x, top), the map's places, `width` columns and the one past them and `rows` rows past the first,
+// drawn at row `at` of the map over `height` rows: where that is more than were loaded, the last of them goes on.
 static void draw_part(Gfx** gfx, s32 x, s32 width, s32 top, s32 rows, s32 at, s32 height) {
     s32 from = DUEL_SIDE + x;
     s32 last = (from + width < DUEL_CANVAS_W) ? width : (width - 1);
@@ -148,7 +148,7 @@ void duel_sides_draw(Gfx** gfx, s32 see_through) {
     // with the one past it, it goes over into the side as every other does. Not where it is see-through: over itself it
     // would stand out.
     s32 over = see_through ? 0 : 1;
-    // Only as far out as the window shows, and the column past it (draw_columns): a wide side takes several times as long.
+    // Only as far out as the window shows, and the column past it (draw_part): a wide side takes several times as long.
     s32 reach = (tiles * TILE_WIDTH + 1 < DUEL_SIDE) ? (tiles * TILE_WIDTH + 1) : DUEL_SIDE;
 
     for (y = 0; y < MAP_ROWS; y++) {
