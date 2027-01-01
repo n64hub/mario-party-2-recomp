@@ -291,6 +291,7 @@ target_sources(MarioParty2Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/recomp_api.cpp
     ${CMAKE_SOURCE_DIR}/src/game/survey.cpp
     ${CMAKE_SOURCE_DIR}/src/game/model_fixes.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/room_walls.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/faded_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/crane_game_wash.cpp
