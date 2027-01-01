@@ -131,6 +131,32 @@ f32 duel_bombs_walk(s32 first, s32 second, Walker** bombs) {
     return times;
 }
 
+// Psychic Safari's two relics, before they clash: from x -250 and 250 they draw back 30 a frame for 25 frames, to
+// -1000 and 1000, just outside the 4:3 picture, wait there for 15, in which they are turned to face each other, and
+// charge, 50 a frame for 16, to -200 and 200. A wider window had a strip of each in it as it stopped and turned. From
+// us.toml's hooks in func_80102CB4_307054_name_48, where the game compares the first one's x with the place they draw
+// back to: gives that place, as much further out as the picture is wider, and sets the steps (back, then in, one for
+// each), so that both ways take the frames they took and the two meet where they met.
+#define RELICS_START 250.0f
+#define RELICS_OUT 1000.0f
+#define RELICS_MEET 200.0f
+
+f32 duel_relics_out(f32* steps) {
+    f32 times = wider();
+    f32 out = RELICS_OUT * times;
+
+    if (times > 1.0f) {
+        f32 back = (out - RELICS_START) / 25.0f * STEP_ROOM;
+        f32 in = (out - RELICS_MEET) / 16.0f;
+
+        steps[0] = -back;
+        steps[1] = back;
+        steps[2] = in;
+        steps[3] = -in;
+    }
+    return -out;
+}
+
 // Quick Draw Corks' tumbleweed, which comes by every 210 frames: from x 700 on one side, 13 a frame, to 300 past the
 // middle on the other, where it stops and stays. 300 is just outside the 4:3 picture there, and inside a wider one. It
 // goes on to as much further out as the picture is wider, and comes from no nearer than that. The widest, 32:9, takes
