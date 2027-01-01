@@ -36,6 +36,7 @@
 #include "patches.h"
 #include "game/malloc.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
+#include "duel_sides.h"
 
 #define TILE_WIDTH 64
 #define TILE_HEIGHT 48
@@ -392,9 +393,9 @@ static f32 top_edge(void) {
 // it reaching past 4:3 (board_back_view), so the picture is wide, and what is drawn over the map out to its edges (the
 // board's HUD) goes out to the window's. Left at 4:3, by the overlay playing (widescreen_current_overlay), are the
 // scenes whose 3D stands on the picture, which zoomed would move out from under it: the minigames (0x01-0x3C), the
-// ranking after them (0x3D), the boards (0x3E-0x4A) and Rules Land's board (0x4C); and the boot's
-// logos (0x57) and the title and its opening (0x62), whose curtains, logo and PRESS START are laid out on 4:3. A scene
-// zoomed whole, its 3D with its picture (widescreen.c's zoomed_scenes: minigames, the boards' duels (0x3F-0x4A), Last 5
+// ranking after them (0x3D), the boards and their duels (0x3E-0x4A; the duels' pictures go on past their sides,
+// duel_sides.c) and Rules Land's board (0x4C); and the boot's logos (0x57) and the title and its opening (0x62), whose curtains, logo and PRESS START are laid out on 4:3. A scene
+// zoomed whole, its 3D with its picture (widescreen.c's zoomed_scenes: minigames, Last 5
 // Turns (0x40), and past ZOOM_KEPT_LAST a board's ending, 0x4F and 0x50, a Bowser Space, 0x53, and Mini-Game Coaster's
 // worlds, 0x64-0x6C, whose maps zoomed alone slid out from under the 3D standing on them), has its map zoomed as much
 // as its 3D is (widescreen_scene_zoom), up to its widest, about the line it is (widescreen_scene_centre). A sprite that is
@@ -531,14 +532,17 @@ s32 board_back_pixel(f32 x, f32 y, u16* pixel) {
 u8* recomp_background_colors(void* const* around, BoardBackColors* colors);
 
 // The board_back.c tiles' 32-bit pixels, where Background Colors is Full Color (lib/mario-party-engine's
-// src/background_tiles.cpp).
+// src/background_tiles.cpp), kept for duel_sides.c: last_picture, the last tile's.
+static u8* last_picture;
 static u8* background_colors_of(void* const* around, BoardBackColors* colors) {
-    return recomp_background_colors(around, colors);
+    last_picture = recomp_background_colors(around, colors);
+    return last_picture;
 }
 
 RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s16 saved;
     s32 i, j;
+    s32 shift;
     Gfx** gfx;
 
     if ((arg2 != 0) || !(D_800DF9C0_E05C0 & 4)) {
@@ -577,13 +581,19 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     }
 
     // @recomp The tiles at their places on the map, moved by the scroll, zoomed and mirrored as the game draws them,
-    // and zoomed further to the window's sides where 2D Backgrounds is Zoom to Fill (zoom_to_fill).
+    // and zoomed further to the window's sides where 2D Backgrounds is Zoom to Fill (zoom_to_fill). A duel's stand in the
+    // middle of a wider map, whose sides duel_sides.c draws.
     {
         f32 left = left_edge();
         f32 top = top_edge();
         f32 scale = D_800CC210_CCE10;
         s32 width = D_800CC208_CCE08->unk8 * TILE_WIDTH;
 
+        shift = duel_sides_shift(width);
+        if (shift > 0) {
+            left += shift;
+            width = DUEL_CANVAS_W;
+        }
         zoom_to_fill(width, &left, &top, &scale);
         widescreen_map_sprites(scale / D_800CC210_CCE10);
         cut_with_3d(left, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0);
@@ -601,9 +611,17 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
                 for (k = 0; k < 9; k++) {
                     around[k] = tile_data(j + k % 3 - 1, i + k / 3 - 1);
                 }
-                board_back_tile_around(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, around);
+                last_picture = NULL;
+                board_back_tile_around(gfx, shift + (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT,
+                                       around);
+                if (shift > 0) {
+                    duel_sides_tile(first_column + j, first_row + i, around[4], (u32*)last_picture);
+                }
             }
         }
+    }
+    if (shift > 0) {
+        duel_sides_draw(gfx, D_800CC20C_CCE0C < 0xFF);
     }
     board_back_end(gfx);
     func_80051510_52110();

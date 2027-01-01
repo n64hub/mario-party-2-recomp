@@ -1751,3 +1751,11 @@ text = "{ void mp_model_leapt(int32_t); gpr models = (gpr)MEM_W(0x40, ctx->r18);
 func = "func_8010A4C0_177E50_LightsOut"
 before_vram = 0x8010A5B4
 text = "{ recomp_context saved = *ctx; ctx->r4 = MEM_H(2, (gpr)(int32_t)MEM_W(0x40, ctx->r16)); ctx->r5 = 1; func_80029EDC_2AADC(rdram, ctx); *ctx = saved; }"
+
+# Time Bomb (a board's duel, overlay 0x46): the two duelists and their bombs, just placed past the 4:3 picture's sides
+# (-450 and 450), before the loop that moves them in, f30 a step: placed as much further out as the picture is wider, and
+# moved in the same 15 steps (patches/duel_walk.c). f2 is the last one's place, stored as the loop starts.
+[[patches.hook]]
+func = "func_80102D0C_2F1C3C_name_46"
+before_vram = 0x80103480
+text = "{ void duel_bombs_walk(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = MEM_W(0, (gpr)(int32_t)0x801081F0); c.r5 = MEM_W(0, (gpr)(int32_t)0x801081F4); c.r6 = (gpr)(int32_t)0x80108258; duel_bombs_walk(rdram, &c); const float out = 450.0f * c.f0.fl; if (c.f0.fl > 1.0f) { ctx->f2.fl = out; ctx->f30.fl = (out - 130.0f) / 15.0f * 1.0005f; } }"
