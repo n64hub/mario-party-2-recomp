@@ -45,8 +45,9 @@ static const u8 beside_box[2][ROWS_SEEN] = { { 0, 1, 0, 0 }, { 0, 0, 1, 0 } };
 static f32 box_edge(f32 y) {
     return 26.0f - 0.2717f * (y - 31.0f);
 }
-// Its gold is the picture's rows EDGE_FROM to EDGE_FROM + EDGE_ROWS over again, EDGE_COLUMNS_IN columns further out each
-// time, from its shadow on the floor to where the wood begins.
+
+// Its gold is the picture's rows EDGE_FROM to EDGE_FROM + EDGE_ROWS over again, EDGE_COLUMNS_IN columns further out
+// each time, from its shadow on the floor to where the wood begins.
 #define EDGE_FROM 109
 #define EDGE_ROWS 11
 #define EDGE_COLUMNS_IN 3
