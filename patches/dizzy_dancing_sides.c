@@ -60,7 +60,7 @@ static f32 box_edge(f32 y) {
 
 typedef struct {
     f32 c[3];
-} Light;
+} ColourF;
 
 // A pixel of the picture, `in` columns in from a side.
 static Colour inside(const Picture* p, s32 side, s32 in, s32 y) {
@@ -69,7 +69,7 @@ static Colour inside(const Picture* p, s32 side, s32 in, s32 y) {
 }
 
 // The same between pixels.
-static Light inside_at(const Picture* p, s32 side, f32 in, f32 y) {
+static ColourF inside_at(const Picture* p, s32 side, f32 in, f32 y) {
     s32 column = (s32)in;
     s32 row = (s32)y;
     f32 across = in - column;
@@ -78,7 +78,7 @@ static Light inside_at(const Picture* p, s32 side, f32 in, f32 y) {
     Colour b = inside(p, side, column + 1, row);
     Colour c = inside(p, side, column, row + 1);
     Colour d = inside(p, side, column + 1, row + 1);
-    Light o;
+    ColourF o;
     s32 i;
 
     for (i = 0; i < 3; i++) {
@@ -89,12 +89,12 @@ static Light inside_at(const Picture* p, s32 side, f32 in, f32 y) {
 }
 
 // The floor's light down the picture, the line nearest to each row's average: what it is at row 0, and what a row adds.
-static void floor_light(const Picture* p, Light* start, Light* step) {
+static void floor_light(const Picture* p, ColourF* start, ColourF* step) {
     f32 rows = 0.0f;
     f32 sum_y = 0.0f;
     f32 sum_yy = 0.0f;
-    Light sum = { { 0.0f, 0.0f, 0.0f } };
-    Light sum_by_y = { { 0.0f, 0.0f, 0.0f } };
+    ColourF sum = { { 0.0f, 0.0f, 0.0f } };
+    ColourF sum_by_y = { { 0.0f, 0.0f, 0.0f } };
     s32 i;
     s32 y;
 
@@ -135,8 +135,8 @@ static s32 below(f32 v) {
 }
 
 static void make_floor(const Picture* p, s32 side) {
-    Light start;
-    Light step;
+    ColourF start;
+    ColourF step;
     s32 x;
     s32 y;
     s32 i;
@@ -156,7 +156,7 @@ static void make_floor(const Picture* p, s32 side) {
             f32 from_y;
             f32 clear;
             f32 place;
-            Light colour;
+            ColourF colour;
             Colour painted;
 
             if ((block < 0) && (row >= 0) && (row < ROWS_SEEN)) {
