@@ -110,6 +110,7 @@ static s32 scene_centre = SCREEN_HEIGHT / 2;
 // The window's own shape, for what only draws (a picture's sides, the HUD); what stays in the game's memory reads
 // play_aspect_ratio (frame_facts.c's: the match's agreed shape in online play, the window's out of one).
 f32 mp_aspect_ratio(void);
+f32 mp_hud_share(void);
 f32 play_aspect_ratio(void);
 // A stage model widened for the shape the game plays by (lib/mario-party-engine's board_back.c), its scale in x: its
 // vertices stay in the game's memory, so every window of a match widens it alike.
@@ -817,6 +818,10 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         if (scene_split_cut && (bottom == (SCREEN_HEIGHT - OVERSCAN) * 4)) {
             bottom = SCREEN_HEIGHT * 4;
         }
+        // Its edges inside the screen where they land whether RT64 fits its pass or not, for the HUD placement
+        // (camera_view_hud_share): as the winner's view of Shell Shocked grew, the one beside it stopped 24 pixels of
+        // 1280 short of the line between them for one step of the game (n64hub/mario-party-trinity-recomp#978).
+        camera_view_hud_share(mp_hud_share());
         camera_view_split_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
         return;
     }
@@ -898,13 +903,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks, drawn in rectangles
 //   of its own by func_80104BC8_108388_MalletGoRound and zoomed by its hooks in us.toml; 1.7, where the player with the
 //   mallet below them is still in view.
-// - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
-//   is still in view.
 // - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
 //   stumps are still in view.
-// - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
-//   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
-//   zoomed by its hooks in us.toml.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
 // - 0x1B, Balloon Burst: each team's platform and its gauges, one picture func_8007A7FC_7B3FC draws in its own
 //   rectangles, which the engine's mp_hud_picture_start and mp_hud_picture_end (us.toml's hooks) zoom with the scene;
@@ -916,8 +916,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   the 3D, are zoomed with it (widescreen_scene_piece). Past 1.55 the window isn't black: the stadium's brick walls at
 //   the picture's sides, columns of slanted bricks 7 pixels wide from its top to its bottom, go on to the window's
 //   sides (scene_patterns, below).
-// - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
-//   at the floor's near edge is still in view.
 // - 0x24, Toad in the Box: the stage, its curtains and its floor, with the boxes and the players in front of it and
 //   the sky's clouds and star pieces behind it past its sides; 1.5, where the stage's picture ends. The picture is
 //   drawn in rectangles of its own by func_801097C4_1EF974_ToadInTheBox (the whole stage, then its top again as its
@@ -936,7 +934,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 //   Its rock is a 3D wall, carried on up and out past 1.6 to the window's sides (widescreen_cave_wall), so its scene
 //   is drawn to them (widest 0, as a pattern's) and no black is drawn beside it.
-// - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
 //   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
 // - 0x3F, 0x42, 0x44, 0x46, 0x48 and 0x4A, the boards' duels (Western Land's Quick Draw Corks, Pirate Land's Saber
@@ -1054,9 +1051,9 @@ static const s32 toad_box_floor[SCREEN_HEIGHT - TOAD_BOX_FLOOR_TOP][4] = {
 static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
-    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x3F, 1.78f },
+    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x0A, 1.6f },
+    { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x24, 1.5f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x3C, 1.6f },  { 0x3F, 1.78f },
     { 0x42, 1.78f }, { 0x44, 1.78f, 240 }, { 0x46, 1.78f, 30 }, { 0x48, 1.78f, 60 }, { 0x4A, 1.78f, 180 },
     { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
     { 0x64, 1.78f, 100 }, { 0x65, 1.78f, 100 }, { 0x66, 1.78f, 100 },
@@ -1084,26 +1081,30 @@ static const ZoomedScene zoomed_scenes[] = {
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey; zoomed in to reach a 16:9
 //   window's sides (snore_zoom).
 // - 0x3A, Torpedo Targets: the cave wall's ends behind the targets, 1.8, as a submarine near one turns the view to it.
-// - 0x3B, Destruction Duet: the cave's arch, 1.5.
 typedef struct {
     u8 overlay;
     f32 widest;
 } ShortScene;
 
 // The minigames that draw pictures as wide as the screen in front of their widened 3D (recomp_hud_front_pictures):
+// - 0x09, Bumper Balloon Cars, its arena and the front stands, and 0x20, Magnet Carta, its vault and the picture's
+//   bottom over the carts: both at 4:3's size and whole, room_sides.c drawing more of the room past their sides.
 // - 0x15, Lights Out, its room (a sprite behind the 3D) and the platform's front railing. Stretched across a 16:9
 //   window the railing was wider than the room's 3D, a grey copy of it at 4:3's width showing through below it.
 //   lights_out_walls.c draws more of the room's wall past its sides, and lights_out.c the dark, around the players'
 //   lights, as wide as the window.
+// - 0x17, Archer-ival, its yard (a sprite behind the 3D) and the bushes and brick wall the targets stand behind, drawn
+//   over it at the same place: stretched, the yard would part from both. archer_ival_sides.c draws more of the yard
+//   past its sides.
 // - 0x23, Crazy Cutters, its barbed wire, a picture of the screen's size; stretched, its barbs and posts were wider
 //   than they are; at its own width its bar goes on in pieces to the window's sides (crazy_cutters.c).
 static s32 front_pictures(s32 overlay) {
-    return (overlay == 0x15) || (overlay == 0x23);
+    return (overlay == 0x09) || (overlay == 0x15) || (overlay == 0x17) || (overlay == 0x20) || (overlay == 0x23);
 }
 
 static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x14, 2.35f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
-    { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },  { 0x3B, 1.5f },
+    { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
