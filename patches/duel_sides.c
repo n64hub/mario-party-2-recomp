@@ -102,29 +102,42 @@ void duel_sides_tile(s32 column, s32 row, const u16* pixels, const u32* picture)
     }
 }
 
-// Columns x to x + width of the canvas (the map's places) and the one past them, at the same place on the map, moved
-// along by the shift.
-static void draw_columns(Gfx** gfx, s32 x, s32 width) {
+// The canvas from (x, top), the map's places, `width` columns and the one past them and `rows` rows past the first, drawn
+// at row `at` of the map over `height` rows: where that is more than were loaded, the last of them goes on.
+static void draw_part(Gfx** gfx, s32 x, s32 width, s32 top, s32 rows, s32 at, s32 height) {
     s32 from = DUEL_SIDE + x;
     s32 last = (from + width < DUEL_CANVAS_W) ? width : (width - 1);
+
+    gDPPipeSync((*gfx)++);
+    gDPSetTile((*gfx)++, G_IM_FMT_RGBA, G_IM_SIZ_32b, PART_LINE_WORDS, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+               G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
+    gDPLoadSync((*gfx)++);
+    gDPLoadTile((*gfx)++, G_TX_LOADTILE, from << G_TEXTURE_IMAGE_FRAC, top << G_TEXTURE_IMAGE_FRAC,
+                (from + last) << G_TEXTURE_IMAGE_FRAC, (top + rows) << G_TEXTURE_IMAGE_FRAC);
+    gDPPipeSync((*gfx)++);
+    gDPSetTile((*gfx)++, G_IM_FMT_RGBA, G_IM_SIZ_32b, PART_LINE_WORDS, 0, G_TX_RENDERTILE, 0,
+               G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK,
+               G_TX_NOLOD);
+    gDPSetTileSize((*gfx)++, G_TX_RENDERTILE, 0, 0, last << G_TEXTURE_IMAGE_FRAC, rows << G_TEXTURE_IMAGE_FRAC);
+    board_back_quad(gfx, DUEL_SIDE + x, at, width, height, 0, 0);
+}
+
+static void draw_columns(Gfx** gfx, s32 x, s32 width) {
     s32 top;
 
     for (top = 0; top < DUEL_MAP_H; top += PART_ROWS) {
-        s32 rows = (top + PART_ROWS < DUEL_MAP_H) ? PART_ROWS : (PART_ROWS - 1);
+        draw_part(gfx, x, width, top, (top + PART_ROWS < DUEL_MAP_H) ? PART_ROWS : (PART_ROWS - 1), top, PART_ROWS);
+    }
+}
 
-        gDPPipeSync((*gfx)++);
-        gDPSetTile((*gfx)++, G_IM_FMT_RGBA, G_IM_SIZ_32b, PART_LINE_WORDS, 0, G_TX_LOADTILE, 0,
-                   G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK,
-                   G_TX_NOLOD);
-        gDPLoadSync((*gfx)++);
-        gDPLoadTile((*gfx)++, G_TX_LOADTILE, from << G_TEXTURE_IMAGE_FRAC, top << G_TEXTURE_IMAGE_FRAC,
-                    (from + last) << G_TEXTURE_IMAGE_FRAC, (top + rows) << G_TEXTURE_IMAGE_FRAC);
-        gDPPipeSync((*gfx)++);
-        gDPSetTile((*gfx)++, G_IM_FMT_RGBA, G_IM_SIZ_32b, PART_LINE_WORDS, 0, G_TX_RENDERTILE, 0,
-                   G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK,
-                   G_TX_NOLOD);
-        gDPSetTileSize((*gfx)++, G_TX_RENDERTILE, 0, 0, last << G_TEXTURE_IMAGE_FRAC, rows << G_TEXTURE_IMAGE_FRAC);
-        board_back_quad(gfx, DUEL_SIDE + x, top, width, PART_ROWS, 0, 0);
+// The picture's first row above it and its last below: its shake (Psychic Safari's, as the relics drop) moves it a few
+// rows down or up, which a television's edges hid.
+static void draw_ends(Gfx** gfx, s32 tiles) {
+    s32 i;
+
+    for (i = -tiles; i < MAP_COLUMNS + tiles; i++) {
+        draw_part(gfx, i * TILE_WIDTH, TILE_WIDTH, 0, 0, -SHAKE, SHAKE);
+        draw_part(gfx, i * TILE_WIDTH, TILE_WIDTH, DUEL_MAP_H - 1, 0, DUEL_MAP_H, SHAKE);
     }
 }
 
@@ -155,4 +168,5 @@ void duel_sides_draw(Gfx** gfx, s32 see_through) {
         draw_columns(gfx, -(i + 1) * TILE_WIDTH, TILE_WIDTH);
         draw_columns(gfx, DUEL_MAP_W - over + i * TILE_WIDTH, TILE_WIDTH);
     }
+    draw_ends(gfx, tiles);
 }
