@@ -117,6 +117,7 @@ static f32 stage_widened(f32 widest) { return board_back_stage_widened_at(widest
 void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_pattern(s32 width);
+void scene_patches_overlay(s32 overlay);
 void recomp_hud_scene_centre(s32 line);
 void recomp_hud_scene_sides(s32 mirror, s32 floor_top, const s32* floor_rows, Gfx* floor_lists);
 void recomp_hud_panels_kept(s32 on);
@@ -988,6 +989,18 @@ typedef struct {
 
 static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 
+// The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
+// window's sides at its own, blocks of the picture's crowd drawn again past its sides out to the window's
+// (scene_patches.c): the engine's recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times. At 2D Backgrounds'
+// Original each is drawn at 4:3, as overlays_4x3's are. Left to fill the window the painting alone was stretched, its
+// ring and its crowd 1.33 times as wide at 16:9 and the players no wider, and the ring's edge was not where they stop
+// (n64hub/mario-party-trinity-recomp#1033). Zooming them, as zoomed_scenes are, would cut the players at the ring's
+// near edge.
+// - 0x07, Grab Bag: the six-sided ring in a crowd of Shy Guys, drawn in rectangles of its own
+//   (func_80104D8C_10E39C_GrabBag, us.toml), its front rows again over the players.
+// - 0x0D, Hot Bob-omb: the ring in a crowd of Bob-ombs, and the black row of them along the bottom, over the players.
+static const u8 held_scenes[] = { 0x07, 0x0D };
+
 // Toad in the Box's floor, a checker in perspective, from its row 188 at the picture's sides (above, the curtains' hems)
 // to the screen's bottom: for each row, in sixteenths of a pixel, where the square its first pixel is in ends and how
 // wide the squares are there, and where the one its last pixel is in starts and how wide those are, for the engine to
@@ -1251,6 +1264,15 @@ void widescreen_overlay(s32 overlay) {
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
         }
     }
+    for (i = 0; i < sizeof(held_scenes); i++) {
+        if (held_scenes[i] == overlay) {
+            if (recomp_bg_zoom_2d()) {
+                scene_zoomed = 4.0f / 3.0f;
+            } else {
+                widest = 4.0f / 3.0f;
+            }
+        }
+    }
     pattern = 0;
     for (i = 0; i < sizeof(scene_patterns) / sizeof(scene_patterns[0]); i++) {
         if ((scene_patterns[i].overlay == overlay) && (scene_zoomed > 0.0f)) {
@@ -1264,6 +1286,9 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_sprite_zoom(NULL, 0.0f);
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
+    if (scene_zoomed > 0.0f) {
+        scene_patches_overlay(overlay);
+    }
     recomp_hud_scene_centre(scene_centre);
     recomp_hud_panels_kept(overlay == 0x40); // Last 5 Turns: the places down the left stay there (zoomed_scenes)
     if ((overlay == 0x24) && (pattern > 0)) {
