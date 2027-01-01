@@ -138,17 +138,18 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # chains into the list SprLayerHook draws before the models, as a minigame's backdrop is, or a piece of a zoomed
 # scene's picture drawn over them (patches/widescreen.c, widescreen_scene_piece). Before any of it, and after the end's,
 # Bombs Away's sea (patches/sea_filter.c): sea_filter_sprite, given SprDisp's own arguments (gfx, sprite), and
-# sea_filter_sprite_drawn, given its gfx (s5). And the same for Lights Out's room past 4:3's sides, drawn over the
-# columns mp_hud_sprite_end carries there (patches/lights_out_walls.c): lights_out_sprite and lights_out_sprite_drawn.
+# sea_filter_sprite_drawn, given its gfx (s5). And the same for the rooms of Lights Out, Archer-ival, Bumper Balloon
+# Cars and Magnet Carta past 4:3's sides, drawn over the columns mp_hud_sprite_end carries there
+# (patches/picture_sides.c): picture_sides_sprite and picture_sides_sprite_drawn.
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800849D4
-text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void lights_out_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; lights_out_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; int32_t overlay = (int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C); if (rects && ((overlay == 0x5D) || (overlay == 0x58))) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_hud_sprite_behind(uint8_t*, int32_t); void widescreen_scene_piece(uint8_t*, recomp_context*); recomp_context piece = *ctx; piece.r4 = (gpr)(int32_t)MEM_W(0x24, s); widescreen_scene_piece(rdram, &piece); mp_hud_sprite_behind(rdram, (((uint32_t)MEM_W(0x24, s) & 0x4000) != 0) || (piece.r2 != 0)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
+text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void picture_sides_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; picture_sides_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; int32_t overlay = (int32_t)MEM_W(0, (gpr)(int32_t)0x800FA63C); if (rects && ((overlay == 0x5D) || (overlay == 0x58))) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_hud_sprite_behind(uint8_t*, int32_t); void widescreen_scene_piece(uint8_t*, recomp_context*); recomp_context piece = *ctx; piece.r4 = (gpr)(int32_t)MEM_W(0x24, s); widescreen_scene_piece(rdram, &piece); mp_hud_sprite_behind(rdram, (((uint32_t)MEM_W(0x24, s) & 0x4000) != 0) || (piece.r2 != 0)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
 
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800858E8
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void sea_filter_sprite_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; sea_filter_sprite_drawn(rdram, ctx); *ctx = saved; void lights_out_sprite_drawn(uint8_t*, recomp_context*); ctx->r4 = ctx->r21; lights_out_sprite_drawn(rdram, ctx); *ctx = saved; }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void sea_filter_sprite_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; sea_filter_sprite_drawn(rdram, ctx); *ctx = saved; void picture_sides_sprite_drawn(uint8_t*, recomp_context*); ctx->r4 = ctx->r21; picture_sides_sprite_drawn(rdram, ctx); *ctx = saved; }"
 
 # A sprite SprDisp draws through a matrix (attribute 0x40000000: scaled, turned or flipped, two triangles, which RT64's
 # rectangle alignment doesn't move) moved as far as the alignment moves its rectangles (lib/mario-party-engine/src/hud.cpp,
@@ -433,6 +434,16 @@ func = "func_80107074_27EBA4_QuicksandCache"
 before_vram = 0x80107110
 text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); int16_t g = (int16_t)MEM_H(4, ctx->r19); mp_hud_side_member(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r16, ((int32_t)ctx->r17) >> 16); }"
 
+# Deep Sea Salvage's coin counters at the window's corners: one sprite group of 24 as Quicksand Cache's above, its index
+# an s16 at 0x80108EC4, each member put through func_80105804_294874_DeepSeaSalvage(hud, member, picture, x, y), which
+# keeps hud in s1, the member in s0 and x in s2's upper half by its SprPosSet. The hook is after that call. They sat at
+# their 4:3 places in the sea of a wide window (n64hub/mario-party-trinity-recomp#1035). The timer in the top's middle
+# stays.
+[[patches.hook]]
+func = "func_80105804_294874_DeepSeaSalvage"
+before_vram = 0x80105874
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); int16_t g = (int16_t)MEM_H(4, ctx->r17); mp_hud_side_member(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r16, ((int32_t)ctx->r18) >> 16); }"
+
 # Mini-Game Coaster's counters at the window's sides (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group): the lives in
 # the top left and the coins in the top right, each made of three sprite groups (the icon at x 34 or 240, the "x" and the
 # digits beside it), whose indexes these two functions keep in the s16s read here once they have made all three. The nine
@@ -494,6 +505,14 @@ text = "{ void mp_hud_picture_start(uint8_t*, gpr); mp_hud_picture_start(rdram, 
 func = "func_8007A7FC_7B3FC"
 before_vram = 0x8007AFD4
 text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
+# Balloon Burst draws that picture grown at the start, about 1.17 times, and pulls back from it: its pieces past 4:3's
+# sides (patches/scene_patches.c) are in the picture's own pixels, and mp_hud_patches_picture says where those are this
+# frame. At the hook f18 is the picture's left on the screen, f14 its top, f16 its right and t4 its width in pixels.
+[[patches.hook]]
+func = "func_8007A7FC_7B3FC"
+before_vram = 0x8007AB14
+text = "{ void mp_hud_patches_picture(uint8_t*, float, float, float, float); mp_hud_patches_picture(rdram, 240.0f, ctx->f18.fl, ctx->f14.fl, (ctx->f16.fl - ctx->f18.fl) / (float)(uint16_t)ctx->r12); }"
 
 # A picture drawn behind the scene in strips (lib/mario-party-engine/src/hud.cpp, mp_hud_strips_picture_start): Grab
 # Bag's arena, the crowd, the ring and its floor, is a 320 by 240 picture of 48 strips five rows high, each loaded from
@@ -667,11 +686,18 @@ text = "{ gpr mp2_character_face_name(uint8_t*, gpr); ctx->r7 = mp2_character_fa
 
 # A model the game reads mended before it is built (src/game/model_fixes.cpp: Crazy Cutters' drill, whose quad reached
 # past its frame of the picture, a thin dark line under each drill at a higher resolution). At DataRead's return, where
-# both ways out meet, with the file's number in its directory in s0 and what was decoded in v0 (0 if nothing).
+# both ways out meet, with the file's number in its directory in s0 and what was decoded in v0 (0 if nothing). The
+# rooms of Bowser's Big Blast and Destruction Duet are built on at both sides there too (src/game/room_walls.cpp), in the
+# room DataDecode asks for with their sizes: a0, the size and one, before it is made even and passed on.
 [[patches.hook]]
 func = "DataRead"
 before_vram = 0x800176D4
-text = "{ void mp2_data_read(uint8_t*, int32_t, gpr); mp2_data_read(rdram, (int32_t)(ctx->r16 & 0xFFFF), ctx->r2); }"
+text = "{ void mp2_data_read(uint8_t*, int32_t, gpr); mp2_data_read(rdram, (int32_t)(ctx->r16 & 0xFFFF), ctx->r2); void mp2_room_walls_read(uint8_t*, gpr); mp2_room_walls_read(rdram, ctx->r2); }"
+
+[[patches.hook]]
+func = "DataDecode"
+before_vram = 0x80017768
+text = "{ int32_t mp2_room_walls_size(int32_t); ctx->r4 = mp2_room_walls_size((int32_t)ctx->r4); }"
 
 [[patches.hook]]
 func = "SprAnimSet"
@@ -1146,18 +1172,6 @@ func = "func_80104BC8_108388_MalletGoRound"
 before_vram = 0x801050A4
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
-# Archer-ival's brick wall, drawn over the 3D through the display list pointer in a0, zoomed with the scene the same
-# way; the pointer is still in s4 after its last rectangle.
-[[patches.hook]]
-func = "func_80102BC0_1817E0_Archerival"
-before_vram = 0x80102BC0
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); }"
-
-[[patches.hook]]
-func = "func_80102BC0_1817E0_Archerival"
-before_vram = 0x80102EC8
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r20); }"
-
 # Dizzy Dancing's music box front, the picture's rows 160 to 240 drawn again over the 3D (the players at the clouds'
 # near edge go behind it) by func_8010311C_2707FC_DizzyDancing in rectangles of its own, 4 rows each, through the
 # display list pointer in a0: zoomed with the scene the same way. The pointer is still in s5 once the function has
@@ -1203,6 +1217,30 @@ text = "{ void widescreen_toad_box_column(uint8_t*, recomp_context*); recomp_con
 func = "func_80109568_1EF718_ToadInTheBox"
 before_vram = 0x80109784
 text = "{ void widescreen_toad_box_sides(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; ctx->r5 = ctx->r3; widescreen_toad_box_sides(rdram, ctx); gpr w1 = ctx->r2; *ctx = saved; ctx->r3 = w1; }"
+
+# The near rail of Bumper Balloon Cars' arena and the nearest coins of Magnet Carta's vault, drawn over the 3D in
+# rectangles as wide as the screen, kept at the picture's own size (patches/room_sides.c): each function's start, given
+# the list's pointer (a0), and once its list is written, the pointer kept in s5 and in s4. The game's registers are kept
+# around the calls.
+[[patches.hook]]
+func = "func_80102AFC_11BC0C_BumperBalloonCars"
+before_vram = 0x80102AFC
+text = "{ void room_sides_front(uint8_t*, recomp_context*); recomp_context saved = *ctx; room_sides_front(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102AFC_11BC0C_BumperBalloonCars"
+before_vram = 0x80102E08
+text = "{ void room_sides_front_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; room_sides_front_drawn(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102AF8_1C6EA8_MagnetCarta"
+before_vram = 0x80102AF8
+text = "{ void room_sides_front(uint8_t*, recomp_context*); recomp_context saved = *ctx; room_sides_front(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102AF8_1C6EA8_MagnetCarta"
+before_vram = 0x80102DF8
+text = "{ void room_sides_front_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r20; room_sides_front_drawn(rdram, ctx); *ctx = saved; }"
 
 # Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill, and the
 # scene further where the bank ends short of them (patches/widescreen.c, widescreen_lumberjacks_bank): in the function

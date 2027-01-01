@@ -102,6 +102,7 @@ static s32 scene_centre = SCREEN_HEIGHT / 2;
 // The window's own shape, for what only draws (a picture's sides, the HUD); what stays in the game's memory reads
 // play_aspect_ratio (frame_facts.c's: the match's agreed shape in online play, the window's out of one).
 f32 mp_aspect_ratio(void);
+f32 mp_hud_share(void);
 f32 play_aspect_ratio(void);
 // A stage model widened for the shape the game plays by (lib/mario-party-engine's board_back.c), its scale in x: its
 // vertices stay in the game's memory, so every window of a match widens it alike.
@@ -809,6 +810,10 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         if (scene_split_cut && (bottom == (SCREEN_HEIGHT - OVERSCAN) * 4)) {
             bottom = SCREEN_HEIGHT * 4;
         }
+        // Its edges inside the screen where they land whether RT64 fits its pass or not, for the HUD placement
+        // (camera_view_hud_share): as the winner's view of Shell Shocked grew, the one beside it stopped 24 pixels of
+        // 1280 short of the line between them for one step of the game (n64hub/mario-party-trinity-recomp#978).
+        camera_view_hud_share(mp_hud_share());
         camera_view_split_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
         return;
     }
@@ -890,13 +895,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks, drawn in rectangles
 //   of its own by func_80104BC8_108388_MalletGoRound and zoomed by its hooks in us.toml; 1.7, where the player with the
 //   mallet below them is still in view.
-// - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
-//   is still in view.
 // - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
 //   stumps are still in view.
-// - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
-//   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
-//   zoomed by its hooks in us.toml.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
 // - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
 //   picture (file 0x2D0003) func_8007A7FC_7B3FC draws in its own rectangles, which the engine's
@@ -905,8 +905,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   the 3D, are zoomed with it (widescreen_scene_piece). Past 1.55 the window isn't black: the stadium's brick walls at
 //   the picture's sides, columns of slanted bricks 7 pixels wide from its top to its bottom, go on to the window's
 //   sides (scene_patterns, below).
-// - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
-//   at the floor's near edge is still in view.
 // - 0x24, Toad in the Box: the stage, its curtains and its floor, with the boxes and the players in front of it and
 //   the sky's clouds and star pieces behind it past its sides; 1.5, where the stage's picture ends. The picture is
 //   drawn in rectangles of its own by func_801097C4_1EF974_ToadInTheBox (the whole stage, then its top again as its
@@ -925,7 +923,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 //   Its rock is a 3D wall, carried on up and out past 1.6 to the window's sides (widescreen_cave_wall), so its scene
 //   is drawn to them (widest 0, as a pattern's) and no black is drawn beside it.
-// - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3F, 0x42, 0x44, 0x46, 0x48 and 0x4A, the boards' duels (Western Land's Quick Draw Corks, Pirate Land's Saber
 //   Swipes, Horror Land's Mushroom Brew, Space Land's Time Bomb, Mystery Land's Psychic Safari, Bowser Land's Rock,
 //   Paper, Mario): each a map of the screen's size (background.c's zoom_to_fill), the two duelists, the referee Goomba
@@ -1054,9 +1051,9 @@ static const s32 toad_box_floor[SCREEN_HEIGHT - TOAD_BOX_FLOOR_TOP][4] = {
 static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
-    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3F, 1.78f },
+    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x0A, 1.6f },
+    { 0x18, 2.0f },  { 0x1D, 1.55f }, { 0x24, 1.5f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x3F, 1.78f },
     { 0x42, 1.78f }, { 0x44, 1.78f, 240 }, { 0x46, 1.78f, 30 }, { 0x48, 1.78f, 60 }, { 0x4A, 1.78f, 180 },
     { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
     { 0x64, 1.78f, 100 }, { 0x65, 1.78f, 100 }, { 0x66, 1.78f, 100 },
@@ -1084,26 +1081,30 @@ static const ZoomedScene zoomed_scenes[] = {
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey; zoomed in to reach a 16:9
 //   window's sides (snore_zoom).
 // - 0x3A, Torpedo Targets: the cave wall's ends behind the targets, 1.8, as a submarine near one turns the view to it.
-// - 0x3B, Destruction Duet: the cave's arch, 1.5.
 typedef struct {
     u8 overlay;
     f32 widest;
 } ShortScene;
 
 // The minigames that draw pictures as wide as the screen in front of their widened 3D (recomp_hud_front_pictures):
+// - 0x09, Bumper Balloon Cars, its arena and the front stands, and 0x20, Magnet Carta, its vault and the picture's
+//   bottom over the carts: both at 4:3's size and whole, room_sides.c drawing more of the room past their sides.
 // - 0x15, Lights Out, its room (a sprite behind the 3D) and the platform's front railing. Stretched across a 16:9
 //   window the railing was wider than the room's 3D, a grey copy of it at 4:3's width showing through below it.
 //   lights_out_walls.c draws more of the room's wall past its sides, and lights_out.c the dark, around the players'
 //   lights, as wide as the window.
+// - 0x17, Archer-ival, its yard (a sprite behind the 3D) and the bushes and brick wall the targets stand behind, drawn
+//   over it at the same place: stretched, the yard would part from both. archer_ival_sides.c draws more of the yard
+//   past its sides.
 // - 0x23, Crazy Cutters, its barbed wire, a picture of the screen's size; stretched, its barbs and posts were wider
 //   than they are; at its own width its bar goes on in pieces to the window's sides (crazy_cutters.c).
 static s32 front_pictures(s32 overlay) {
-    return (overlay == 0x15) || (overlay == 0x23);
+    return (overlay == 0x09) || (overlay == 0x15) || (overlay == 0x17) || (overlay == 0x20) || (overlay == 0x23);
 }
 
 static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x14, 2.35f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
-    { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },  { 0x3B, 1.5f },
+    { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },
 };
 
 // The overlay last loaded, which background.c's zoom_to_fill reads.
@@ -3026,20 +3027,22 @@ static void widescreen_cave_wall(ModelVtx* vertices) {
 // Deep Sea Salvage's cliffs (overlay 0x3C, file 0x4C000A), the rock at both sides of its sea: one flat model of 112
 // vertices, each side's rock twelve quads with the rock's texture once across each, whose outer edges end about 2 pixels
 // short of 4:3's, where a TV's overscan hid it, and the sea behind them showed past them. Each side's 12 outer vertices
-// (the right rock's at x 1595 to 1600; the left's, turned half round, at 229 to 233 in a place of its own) go straight
+// (the right rock's at x 938 to 941; the left's, turned half round, at 134 to 137 in a place of its own) go straight
 // out by CLIFF_SEEN for each time the window is wider than 4:3, and CLIFF_SHORT at 4:3 itself, which closes those 2
 // pixels. Their texture goes on at one rate for all of them, so the quads' shared edges stay joined; the game has it
-// clamped, so the rock's tiles are set to repeat. Nothing else of the scene is moved: the submarines stop at 4:3's
-// sides as they do there. The vertices are found as Day at the Races' lawn's are and moved only where they are as the
-// game loads them or as this leaves them, each time the model is queued, so a window resized mid-minigame follows. At
-// most CLIFF_MOST, for a window of 5:1: a texture coordinate is an s16.
+// clamped, so the two rocks' tiles (the model's parts 0 and 3; the others are corals) are set to repeat. The submarines
+// stop at 4:3's sides as they do there. The vertices are found as Day at the Races' lawn's are and moved only where they
+// are as the game loads them (the file's scaled by 0.588) or as this leaves them, each time the model is queued, so a
+// window resized mid-minigame follows. At most CLIFF_MOST, for a window of 5:1: a texture coordinate is an s16.
 #define CLIFF_VERTICES 112
-#define CLIFF_SHORT 60
-#define CLIFF_SEEN 1900.0f
-#define CLIFF_MOST 4800
-// The texture's s for 170 of the model's units, about a quad's width.
+#define CLIFF_SHORT 35
+#define CLIFF_SEEN 1118.0f
+#define CLIFF_MOST 2824
+// The texture's s for 100 of the model's units, about a quad's width.
 #define CLIFF_TILE 1024
-#define CLIFF_TILE_ACROSS 170
+#define CLIFF_TILE_ACROSS 100
+// The size of a model's part record.
+#define MODEL_PART_SIZE 0x70
 
 typedef struct {
     u8 vertex;
@@ -3049,17 +3052,20 @@ typedef struct {
 } CliffEdge;
 
 static const CliffEdge cliff_edges[] = {
-    { 10, 1600, -789, 1024 }, { 11, 1595, -458, 1014 }, { 14, 1595, -458, 1008 }, { 15, 1595, -229, 1008 },
-    { 18, 1595, -229, 1021 }, { 19, 1595, 0, 1021 }, { 22, 1595, 0, 1014 }, { 23, 1595, 229, 1014 },
-    { 26, 1595, 229, 1024 }, { 27, 1595, 458, 1021 }, { 30, 1595, 458, 1027 }, { 31, 1595, 706, 1024 },
-    { 64, 229, -352, 1014 }, { 65, 233, -606, 1024 }, { 68, 229, -176, 1008 }, { 69, 229, -352, 1008 },
-    { 72, 229, 0, 1021 }, { 73, 229, -176, 1021 }, { 76, 229, 176, 1014 }, { 77, 229, 0, 1014 }, { 80, 229, 352, 1021 },
-    { 81, 229, 176, 1024 }, { 84, 229, 496, 1024 }, { 85, 229, 352, 1027 },
+    { 10, 941, -464, 1024 }, { 11, 938, -269, 1014 }, { 14, 938, -269, 1008 }, { 15, 938, -134, 1008 },
+    { 18, 938, -134, 1020 }, { 19, 938, 0, 1020 }, { 22, 938, 0, 1014 }, { 23, 938, 134, 1014 },
+    { 26, 938, 134, 1024 }, { 27, 938, 269, 1020 }, { 30, 938, 269, 1027 }, { 31, 938, 415, 1024 },
+    { 64, 134, -207, 1014 }, { 65, 137, -356, 1024 }, { 68, 134, -103, 1008 }, { 69, 134, -207, 1008 },
+    { 72, 134, 0, 1020 }, { 73, 134, -103, 1020 }, { 76, 134, 103, 1014 }, { 77, 134, 0, 1014 },
+    { 80, 134, 207, 1020 }, { 81, 134, 103, 1024 }, { 84, 134, 291, 1024 }, { 85, 134, 207, 1027 },
 };
 #define CLIFF_EDGES (sizeof(cliff_edges) / sizeof(cliff_edges[0]))
 
+static const u8 cliff_rocks[] = { 0, 3 };
+
 static void widescreen_salvage_cliffs(u8* data) {
     ModelVtx* vertices = *(ModelVtx**)(data + 0x40);
+    u8* parts = *(u8**)(data + MODEL_PARTS);
     f32 times = play_aspect_ratio() / (4.0f / 3.0f);
     s32 out = CLIFF_SHORT;
     u32 i;
@@ -3072,6 +3078,9 @@ static void widescreen_salvage_cliffs(u8* data) {
             return;
         }
     }
+    if (!bomb_field_in_rdram(parts)) {
+        return;
+    }
     if ((scene_zoomed > 0.0f) && !board_back_4x3() && (times > 1.0f)) {
         out += (s32)(CLIFF_SEEN * (times - 1.0f));
         out = (out > CLIFF_MOST) ? CLIFF_MOST : out;
@@ -3081,6 +3090,66 @@ static void widescreen_salvage_cliffs(u8* data) {
 
         v->ob[0] = cliff_edges[i].x + out;
         v->tc[0] = cliff_edges[i].s + out * CLIFF_TILE / CLIFF_TILE_ACROSS;
+    }
+    for (i = 0; i < sizeof(cliff_rocks); i++) {
+        u32* texture = *(u32**)(parts + cliff_rocks[i] * MODEL_PART_SIZE + MODEL_PART_TEXTURE);
+
+        if (bomb_field_in_rdram(texture)) {
+            tile_rope_tiles(texture, TILE_ROPE_CLAMP_S, 0);
+        }
+    }
+}
+
+// Deep Sea Salvage's light from the surface (file 0x4C000B), a sheet of shafts over its sea: a flat grid of ten columns
+// 161 wide by five rows, x -807 to 807, its texture wrapping, which the game sways by 34 and scrolls in copies it makes
+// each frame from these vertices. 4:3's sides are 592 out, and past about 1.7:1 the sheet's own ragged end came into
+// view. Its outer vertices (the left column's in 0 to 19, the right's in 20 to 39, each with its partner at the column's
+// inner side, vertex i's being i ^ 3) go out to the window's sides and SHAFT_SWAY more, the texture on at the sheet's own
+// rate. Found and moved as the cliffs are. At most SHAFT_MOST, 5 times 4:3's width.
+#define SHAFT_VERTICES 200
+#define SHAFT_ENDS 40
+#define SHAFT_EDGE 807
+#define SHAFT_INNER 646
+#define SHAFT_SEEN 600.0f
+#define SHAFT_SWAY 60
+#define SHAFT_MOST 3060
+#define SHAFT_TILE 512
+#define SHAFT_COLUMN_S 409
+
+// Whether the sheet's vertex i, of its first 40, is at its end.
+static s32 shaft_outer(s32 i) {
+    return (i < SHAFT_ENDS / 2) == ((i & 3) < 2);
+}
+
+static void widescreen_salvage_shafts(ModelVtx* vertices) {
+    f32 times = play_aspect_ratio() / (4.0f / 3.0f);
+    s32 out = SHAFT_EDGE;
+    s32 i;
+
+    for (i = 0; i < SHAFT_ENDS; i++) {
+        ModelVtx* v = &vertices[i];
+        s32 side = (i < SHAFT_ENDS / 2) ? -1 : 1;
+
+        if (!shaft_outer(i)) {
+            continue;
+        }
+        if ((v->ob[0] * side < SHAFT_EDGE) || (v->ob[0] * side > SHAFT_MOST) ||
+            (vertices[i ^ 3].ob[0] != side * SHAFT_INNER) || (vertices[i ^ 3].ob[1] != v->ob[1])) {
+            return;
+        }
+    }
+    if ((scene_zoomed > 0.0f) && !board_back_4x3() && (times > 1.0f)) {
+        out = (s32)(SHAFT_SEEN * times) + SHAFT_SWAY;
+        out = (out < SHAFT_EDGE) ? SHAFT_EDGE : (out > SHAFT_MOST) ? SHAFT_MOST : out;
+    }
+    for (i = 0; i < SHAFT_ENDS; i++) {
+        s32 side = (i < SHAFT_ENDS / 2) ? -1 : 1;
+
+        if (shaft_outer(i)) {
+            vertices[i].ob[0] = side * out;
+            vertices[i].tc[0] = ((side < 0) ? 0 : SHAFT_TILE) +
+                                side * (out - SHAFT_EDGE) * SHAFT_COLUMN_S / (SHAFT_EDGE - SHAFT_INNER);
+        }
     }
 }
 
@@ -3096,6 +3165,10 @@ void widescreen_model_queued(u8* data) {
     }
     if ((current_overlay == 0x3C) && (data != NULL) && (*(u16*)(data + 0x14) == CLIFF_VERTICES)) {
         widescreen_salvage_cliffs(data);
+        return;
+    }
+    if ((current_overlay == 0x3C) && (data != NULL) && (*(u16*)(data + 0x14) == SHAFT_VERTICES)) {
+        widescreen_salvage_shafts(*(ModelVtx**)(data + 0x40));
         return;
     }
     if ((current_overlay != 0x01) || (data == NULL) || (*(u16*)(data + 0x14) != HALL_VERTICES)) {
