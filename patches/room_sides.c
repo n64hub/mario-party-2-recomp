@@ -8,9 +8,13 @@
 // - The arena: its fence, pieced together from the fence at the picture's two sides and in its middle (fence_pieces);
 //   the silver rail at the fence's foot, which the picture cuts as it climbs outward, on up to the line where the
 //   floor ends; and the deep red floor below it.
-// - The vault: its dark wall; its floor, with the joints of its flags; the sacks the picture's sides cut, ended a
-//   little past them; and more of its coins, whole ones, along the wall and in heaps at the front.
-// Nothing is a mirror image of what is beside it. The sides darken outward, by their vertex colours, to nearly black.
+// - The vault: its wall, courses of stone that come out of the dark of the picture's upper corners (make_vault_wall);
+//   its floor, with the joints of its flags, which begins with the floor's colours at the picture's sides
+//   (make_vault_floor); the sacks, coins and rope the sides cut, ended a little past them in the same light; and more of
+//   its coins, whole ones, along the wall and in heaps at the front
+//   (n64hub/mario-party-trinity-recomp#1106).
+// Nothing is a mirror image of what is beside it but the ends of two of the vault's coins. The sides darken
+// outward, by their vertex colours, to nearly black.
 //
 // Both rooms draw the picture's front again over the 3D, in rectangles of their own as wide as the screen (the arena's
 // near rail, the vault's nearest coins), which a wide window would stretch: they're kept at the picture's own size
@@ -38,11 +42,15 @@ s32 widescreen_current_overlay(void);
 
 // How much of a side's light is left (of 255) this far past the picture. 53 is a 16:9 window's side, 107 a 21:9's and
 // 267 a 32:9's.
-static const struct {
+typedef struct {
     s16 out;
     u8 light;
-} falloff[] = {
+} Falloff;
+static const Falloff arena_falloff[] = {
     { 0, 255 }, { 20, 222 }, { 53, 140 }, { 107, 70 }, { 200, 30 }, { 400, 15 }, { TILE * REACH, 15 },
+};
+static const Falloff vault_falloff[] = {
+    { 0, 255 }, { 20, 240 }, { 53, 184 }, { 107, 104 }, { 200, 42 }, { 400, 18 }, { TILE * REACH, 18 },
 };
 
 // A picture's texels and palette, and a pixel's three colours.
@@ -320,22 +328,23 @@ static const struct {
 } coins[] = {
     { 47, 196, 16, 14 }, { 18, 203, 14, 12 }, { 51, 224, 15, 14 }, { 93, 229, 14, 11 }, // the heap at the front
     { 132, 54, 9, 9 },   { 152, 52, 11, 9 },  { 176, 55, 10, 8 },  { 196, 52, 10, 8 },  // along the wall
+    { 319, 117, 14, 7 }, { 319, 135, 11, 9 }, // the two its right side cuts in half
 };
 
 // Where they lie past the picture's sides, the nearer ones last: a coin, how far out its middle is, and its row. The
-// first at each side past the wall's row end the ones the side cuts.
-#define COINS_LAID 15
+// ones less than half their width out end a coin the side cuts.
+#define COINS_LAID 16
 static const struct {
     u8 coin;
     s16 out;
     u8 y;
 } laid[2][COINS_LAID] = {
     { { 5, 42, 53 }, { 7, 64, 54 }, { 4, 88, 52 }, { 6, 110, 55 }, { 5, 140, 53 }, { 1, 3, 160 }, { 1, 38, 148 },
-      { 3, 70, 166 }, { 0, 74, 198 }, { 1, 104, 207 }, { 3, 46, 212 }, { 2, 78, 225 }, { 3, 150, 226 }, { 3, 24, 231 },
-      { 0, 148, 205 } },
-    { { 6, 34, 54 }, { 4, 58, 53 }, { 5, 82, 55 }, { 7, 108, 52 }, { 6, 142, 54 }, { 1, 4, 117 }, { 1, 3, 135 },
-      { 1, 36, 142 }, { 3, 66, 160 }, { 0, 72, 200 }, { 2, 102, 210 }, { 1, 146, 212 }, { 2, 82, 226 }, { 3, 48, 230 },
-      { 3, 150, 228 } },
+      { 3, 70, 166 }, { 0, 74, 198 }, { 1, 104, 207 }, { 3, 46, 212 }, { 2, 78, 225 }, { 3, 108, 229 }, { 3, 24, 231 },
+      { 0, 104, 172 }, { 1, 18, 211 } },
+    { { 6, 34, 54 }, { 4, 58, 53 }, { 5, 82, 55 }, { 7, 108, 52 }, { 6, 142, 54 }, { 8, 0, 117 }, { 9, 0, 135 },
+      { 1, 36, 142 }, { 3, 66, 160 }, { 0, 72, 200 }, { 2, 102, 210 }, { 1, 106, 190 }, { 2, 82, 226 }, { 3, 48, 230 },
+      { 3, 108, 231 }, { 1, 100, 156 } },
 };
 
 // The sacks the sides cut: how far out each one's middle is, its row, and half its width and height.
@@ -347,81 +356,185 @@ static const struct {
     u8 half_h;
 } sacks[2][SACKS] = {
     { { 0, 88, 24, 35 }, { -6, 214, 24, 16 }, { 0, 0, 0, 0 } },
-    { { -3, 33, 8, 10 }, { -14, 82, 23, 40 }, { -10, 214, 32, 54 } },
+    { { -3, 33, 8, 10 }, { -14, 82, 23, 40 }, { -10, 214, 32, 58 } },
 };
 
-// Where the wall ends, and the rows the floor's flags begin at.
+// The coil of rope the left side cuts: its middle's row, half its width and height, and the rope's width.
+#define ROPE_Y 136
+#define ROPE_HALF_W 7
+#define ROPE_HALF_H 13
+#define ROPE_WIDE 4
+
+// Where the wall ends, and the rows the floor's flags begin at, with how wide they are. Every width is a part of TILE,
+// so that the last column of a side, which is drawn again and again, goes on from itself.
 #define WALL_ROWS 48
 static const u8 flags[] = { WALL_ROWS, 66, 92, 128, 176, SCREEN_H };
-// Out to here the wall goes over from the picture's left side to its own even dark; at the right a sack is before it.
-#define WALL_BLEND 24
-// The light of the room's crystals on the floor beside the picture: how far out it reaches, and how much of it (of 1)
-// there is at the picture's side from row to row, all of it between its second row and its third.
-#define GLOW_REACH 44
-static const s16 glow_rows[] = { 60, 124, 156, 226 };
+static const u8 flag_widths[] = { 31, 31, 62, 62, 62 };
+// The wall's courses of stone. The picture's upper corners are all but black, so the stone comes out of the dark from
+// WALL_DARK pixels past them to WALL_LIT, and it's darker toward the top. WALL_EDGE is the most light the wall has at the
+// picture's side.
+#define STONE_H 12
+#define STONE_W 31
+#define WALL_DARK 2
+#define WALL_LIT 40
+#define WALL_EDGE 20
 
-static f32 glow_at(s32 y) {
-    if ((y <= glow_rows[0]) || (y >= glow_rows[3])) {
-        return 0.0f;
-    }
-    if (y < glow_rows[1]) {
-        return (f32)(y - glow_rows[0]) / (glow_rows[1] - glow_rows[0]);
-    }
-    return (y <= glow_rows[2]) ? 1.0f : ((f32)(glow_rows[3] - y) / (glow_rows[3] - glow_rows[2]));
+// The floor's own colour down the room as the picture shows it nearest each side: a row, and a box of floor there. The
+// right side shows little of it, and has the left one's where a sack stands on its own.
+#define FLOOR_ROWS 5
+static const struct {
+    u8 row;
+    u8 of_left;
+    s16 x;
+    u8 y;
+    u8 w;
+    u8 h;
+} floors[2][FLOOR_ROWS] = {
+    { { 50, 1, 0, 48, 12, 5 }, { 120, 1, 7, 117, 5, 8 }, { 143, 1, 6, 139, 6, 9 }, { 182, 1, 0, 176, 5, 14 },
+      { 234, 1, 0, 230, 12, 9 } },
+    { { 50, 1, 0, 48, 12, 5 }, { 108, 0, 317, 146, 3, 9 }, { 150, 0, 317, 146, 3, 9 }, { 190, 1, 0, 176, 5, 14 },
+      { 234, 1, 0, 230, 12, 9 } },
+};
+
+// A wave of TILE pixels, of 1 to either side, `at` pixels along.
+static f32 wave(s32 at) {
+    f32 t = (f32)(at % TILE) / (TILE / 2) - 1.0f;
+
+    return 4.0f * t * (1.0f - ((t < 0.0f) ? -t : t));
 }
 
-static void make_vault(const Picture* p, s32 side) {
-    // The floor's own colour down the room, where the picture shows it at its left: a row, and the average there.
-    const u8 floor_rows[] = { WALL_ROWS, 120, 180, SCREEN_H };
-    Colour floor[4];
-    Colour lit;
-    Colour edge[SCREEN_H];
+static f32 clamped(f32 v) {
+    return (v < 0.0f) ? 0.0f : ((v > 1.0f) ? 1.0f : v);
+}
+
+static f32 smooth(f32 v) {
+    v = clamped(v);
+    return v * v * (3.0f - 2.0f * v);
+}
+
+// The light beside a joint this far off: a dark line, and the stone's edge past it lit.
+static f32 joint_light(f32 off) {
+    if (off < 0.0f) {
+        off = -off * 2.0f;
+    }
+    if (off < 1.5f) {
+        return 0.58f + 0.42f * clamped(off - 0.5f);
+    }
+    return 1.0f + 0.14f * clamped(3.0f - off);
+}
+
+// A box of the picture, by its own columns.
+static Colour box(const Picture* p, s32 x, s32 y, s32 width, s32 height) {
+    return average(p, 1, x, y, width, height);
+}
+
+static void make_vault_wall(const Picture* p, s32 side, const Colour* edge) {
+    // The wall where the picture has light on it, green on its left and brown on its right.
+    Colour stone = side ? box(p, 284, 8, 8, 14) : box(p, 22, 30, 8, 14);
     s32 x;
     s32 y;
     s32 i;
 
-    // (Its left side's columns, counted outward, are its last ones.)
-    floor[0] = average(p, 0, SCREEN_W - 12, 49, 12, 6);
-    floor[1] = average(p, 0, SCREEN_W - 6, 120, 6, 25);
-    floor[2] = average(p, 0, SCREEN_W - 18, 174, 16, 14);
-    floor[3] = average(p, 0, SCREEN_W - 12, 231, 10, 8);
-    lit = average(p, 0, SCREEN_W - 13, 136, 3, 14);
-    for (y = 0; y < SCREEN_H; y++) {
-        s32 top = (y < 2) ? 0 : ((y > SCREEN_H - 3) ? (SCREEN_H - 5) : (y - 2));
+    for (y = 0; y < WALL_ROWS; y++) {
+        s32 course = y / STONE_H;
+        f32 down = 0.5f + 0.5f * y / WALL_ROWS;
+        Colour dark = edge[y];
 
-        edge[y] = average(p, side, SCREEN_W - 3, top, 3, 5);
+        // A sack in front of the wall lends it no light.
+        for (i = 0; i < 3; i++) {
+            dark.c[i] = (dark.c[i] > WALL_EDGE) ? WALL_EDGE : dark.c[i];
+        }
+
+        for (x = 0; x < SIDE_W; x++) {
+            s32 along = x + TILE + course * 19 + (s32)(wave(y * 5 + course * 17) * 1.2f);
+            s32 number = (along / STONE_W) % 2 + course * 2;
+            f32 lit = smooth((f32)(x - WALL_DARK) / (WALL_LIT - WALL_DARK));
+            f32 tone = 0.86f + 0.04f * grain(number, side + 3);
+            Colour colour = stone;
+            f32 across = joint_light(along % STONE_W);
+            f32 under = joint_light(y % STONE_H + wave(x * 2 + course * 20) * 0.5f);
+
+            if (course == 0) {
+                under = 1.0f;
+            }
+            for (i = 0; i < 3; i++) {
+                colour.c[i] = (s32)(colour.c[i] * 1.5f * tone * down * ((across < under) ? across : under));
+            }
+            put_grained(side, x, y, between(dark, colour, lit), 1.0f);
+        }
     }
+}
 
-    for (y = 0; y < SCREEN_H; y++) {
-        Colour base;
+static void make_vault_floor(const Picture* p, s32 side) {
+    Colour floor[FLOOR_ROWS];
+    Colour even;
+    s32 x;
+    s32 y;
+    s32 i;
+
+    for (i = 0; i < FLOOR_ROWS; i++) {
+        floor[i] = box(p, floors[side][i].x, floors[side][i].y, floors[side][i].w, floors[side][i].h);
+    }
+    even = between(floor[0], floor[3], 0.5f);
+
+    for (y = WALL_ROWS; y < SCREEN_H; y++) {
+        Colour near;
         s32 row = 0;
 
-        if (y < WALL_ROWS) {
-            base = average(p, 0, SCREEN_W - 14, y, 14, 1);
-        } else {
-            for (i = 0; y >= floor_rows[i + 1]; i++) {
-            }
-            base = between(floor[i], floor[i + 1], (f32)(y - floor_rows[i]) / (floor_rows[i + 1] - floor_rows[i]));
-            while (y >= flags[row + 1]) {
-                row++;
-            }
+        for (i = 0; (i < FLOOR_ROWS - 2) && (y >= floors[side][i + 1].row); i++) {
         }
+        near = between(floor[i], floor[i + 1],
+                       smooth((f32)(y - floors[side][i].row) / (floors[side][i + 1].row - floors[side][i].row)));
         for (x = 0; x < SIDE_W; x++) {
-            f32 light = 1.0f;
-            f32 glow = (x < GLOW_REACH) ? (1.0f - (f32)x / GLOW_REACH) : 0.0f;
+            f32 bent = y + wave(x + 11) * 1.5f;
+            f32 light;
+            f32 down;
+            s32 along;
 
-            if (y < WALL_ROWS) {
-                put_grained(side, x, y, ((side == 0) && (x < WALL_BLEND)) ? between(edge[y], base, (f32)x / WALL_BLEND) : base, 1.0f);
-                continue;
+            for (row = 0; (row < 4) && (bent >= flags[row + 1]); row++) {
             }
-            // The flags grow towards the front, the joints between them leaning outward: a dark line, a lit one by it.
-            i = (x + SCREEN_W - (y - WALL_ROWS) * 2 / 9 + row * 23) % (34 + row * 9);
-            if ((i == 0) || ((row > 0) && (y == flags[row]))) {
-                light = 0.62f;
-            } else if ((i == 1) || ((row > 0) && (y == flags[row] + 1))) {
-                light = 1.18f;
+            // The joints between the flags lean outward toward the front, none of them quite straight.
+            along = x + TILE * 2 - (y - WALL_ROWS) * 2 / 9 + row * 23 + (s32)(wave(y * 3 + row * 29) * 1.5f);
+            light = joint_light(along % flag_widths[row]);
+            down = (row == 0) ? 1.0f : joint_light(bent - flags[row]);
+            if (down < light) {
+                light = down;
             }
-            put_grained(side, x, y, between(base, lit, glow * glow * glow_at(y)), light);
+            light *= 0.92f + 0.02f * grain((along / flag_widths[row]) % (TILE / flag_widths[row]) + row * 5, side + 7);
+            // No joint right at the picture's side, where it has none.
+            light = 1.0f + (light - 1.0f) * clamped(x / 5.0f);
+            put_grained(side, x, y, between(near, even, smooth(x / 90.0f) * 0.6f), light);
+        }
+    }
+}
+
+static void make_vault(const Picture* p, s32 side) {
+    Colour edge[SCREEN_H];
+    Colour rope = box(p, 2, 126, 2, 4);
+    s32 x;
+    s32 y;
+    s32 i;
+    s32 k;
+
+    for (y = 0; y < SCREEN_H; y++) {
+        s32 top = (y < 1) ? 0 : ((y > SCREEN_H - 2) ? (SCREEN_H - 3) : (y - 1));
+
+        edge[y] = average(p, side, SCREEN_W - 2, top, 2, 3);
+    }
+    make_vault_wall(p, side, edge);
+    make_vault_floor(p, side);
+
+    if (side == 0) {
+        for (y = -ROPE_HALF_H; y <= ROPE_HALF_H; y++) {
+            for (x = 0; x < ROPE_HALF_W; x++) {
+                f32 outer = (f32)(x * x) / (ROPE_HALF_W * ROPE_HALF_W) + (f32)(y * y) / (ROPE_HALF_H * ROPE_HALF_H);
+                f32 inner = (f32)(x * x) / ((ROPE_HALF_W - ROPE_WIDE) * (ROPE_HALF_W - ROPE_WIDE)) +
+                            (f32)(y * y) / ((ROPE_HALF_H - ROPE_WIDE) * (ROPE_HALF_H - ROPE_WIDE));
+
+                if ((outer <= 1.0f) && (inner >= 1.0f)) {
+                    put_grained(side, x, ROPE_Y + y, rope, 1.25f - 0.6f * outer);
+                }
+            }
         }
     }
 
@@ -439,13 +552,15 @@ static void make_vault(const Picture* p, s32 side) {
             start *= start;
             for (x = 0; x < SIDE_W; x++) {
                 f32 across = (f32)(x - sacks[side][i].out) / sacks[side][i].half_w;
+                f32 turned;
 
                 across = (across > 0.0f) ? (across * across) : 0.0f;
                 if (across >= up) {
                     break;
                 }
-                // Darker as it turns away from the room.
-                put_grained(side, x, y, edge[y], 1.0f - 0.8f * ((across > start) ? ((across - start) / (up - start)) : 0.0f));
+                // Darker as it turns away from the room, hardly at all beside the picture.
+                turned = (across > start) ? ((across - start) / (up - start)) : 0.0f;
+                put_grained(side, x, y, edge[y], 1.0f - 0.8f * turned * (0.4f + 0.6f * turned));
             }
         }
     }
@@ -454,15 +569,40 @@ static void make_vault(const Picture* p, s32 side) {
         s32 coin = laid[side][i].coin;
         s32 half_w = coins[coin].half_w;
         s32 half_h = coins[coin].half_h;
+        s32 out = laid[side][i].out;
+        f32 gain[3] = { 1.0f, 1.0f, 1.0f };
 
+        // One that ends a coin the side cuts is in that one's light.
+        if ((out > 0) && (out < half_w)) {
+            s32 rows = half_h / 2;
+            Colour beside = average(p, side, SCREEN_W - 3, laid[side][i].y - rows, 3, rows * 2);
+            Colour own = box(p, coins[coin].x + (side ? -out : (out - 2)), coins[coin].y - rows, 3, rows * 2);
+
+            for (k = 0; k < 3; k++) {
+                gain[k] = (own.c[k] > 0) ? ((f32)beside.c[k] / own.c[k]) : 1.0f;
+                gain[k] = (gain[k] < 0.6f) ? 0.6f : ((gain[k] > 1.4f) ? 1.4f : gain[k]);
+            }
+        }
         for (y = -half_h; y <= half_h; y++) {
             for (x = -half_w; x <= half_w; x++) {
-                s32 out = laid[side][i].out + (side ? x : -x);
+                s32 to_x = out + (side ? x : -x);
                 s32 to_y = laid[side][i].y + y;
 
-                if ((out >= 0) && (out < SIDE_W) && (to_y < SCREEN_H) && (coins[coin].y + y < SCREEN_H) &&
+                if ((to_x >= 0) && (to_x < SIDE_W) && (to_y < SCREEN_H) && (coins[coin].y + y < SCREEN_H) &&
                     (x * x * half_h * half_h + y * y * half_w * half_w <= half_w * half_w * half_h * half_h)) {
-                    put(side, out, to_y, colour_of(texel(p, 1, coins[coin].x + x, coins[coin].y + y)));
+                    s32 from_x = coins[coin].x + x;
+                    Colour colour;
+
+                    // The half the picture doesn't have is the other one's mirror image.
+                    if (from_x >= SCREEN_W) {
+                        from_x = (SCREEN_W - 1) * 2 - from_x;
+                    }
+                    colour = colour_of(texel(p, 1, from_x, coins[coin].y + y));
+
+                    for (k = 0; k < 3; k++) {
+                        colour.c[k] = (s32)(colour.c[k] * gain[k]);
+                    }
+                    put(side, to_x, to_y, colour);
                 }
             }
         }
@@ -489,7 +629,7 @@ static Gfx whole[64] __attribute__((aligned(8)));
 static Gfx lower[64] __attribute__((aligned(8)));
 static s32 vault = FALSE;
 
-static s32 light_at(s32 out) {
+static s32 light_at(const Falloff* falloff, s32 out) {
     s32 i = 0;
 
     while (out > falloff[i + 1].out) {
@@ -499,7 +639,7 @@ static s32 light_at(s32 out) {
            (falloff[i + 1].light - falloff[i].light) * (out - falloff[i].out) / (falloff[i + 1].out - falloff[i].out);
 }
 
-static void make_walls(void) {
+static void make_walls(const Falloff* falloff) {
     Gfx* list = walls;
     s32 side;
     s32 strip;
@@ -533,7 +673,7 @@ static void make_walls(void) {
                         // as its columns meet each other.
                         corner->v.tc[0] = (from + across + side) << 5;
                         corner->v.tc[1] = (j ? bottom : top) << 5;
-                        corner->v.cn[0] = corner->v.cn[1] = corner->v.cn[2] = light_at(out);
+                        corner->v.cn[0] = corner->v.cn[1] = corner->v.cn[2] = light_at(falloff, out);
                         corner->v.cn[3] = 0xFF;
                     }
                 }
@@ -567,7 +707,7 @@ Gfx* arena_sides(u8* texels, u16* palette) {
     Picture picture = { texels, palette };
 
     make_sides(&picture, make_arena);
-    make_walls();
+    make_walls(arena_falloff);
     vault = FALSE;
     return whole;
 }
@@ -576,7 +716,7 @@ Gfx* vault_sides(u8* texels, u16* palette) {
     Picture picture = { texels, palette };
 
     make_sides(&picture, make_vault);
-    make_walls();
+    make_walls(vault_falloff);
     vault = TRUE;
     return whole;
 }
