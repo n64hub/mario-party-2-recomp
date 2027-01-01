@@ -1,4 +1,4 @@
-#include "picture_sides.h"
+#include "room_sides.h"
 
 // Bumper Balloon Cars' (overlay 0x09) arena and Magnet Carta's (0x20) vault past 4:3's sides
 // (n64hub/mario-party-trinity-recomp#1036).
@@ -13,6 +13,7 @@
 //   (make_vault_floor); the sacks, coins and rope the sides cut, ended a little past them in the same light; and more of
 //   its coins, whole ones, along the wall and in heaps at the front
 //   (n64hub/mario-party-trinity-recomp#1106).
+// Dizzy Dancing's are painted and drawn by the same code (room_sides, dizzy_dancing_sides.c).
 // Nothing is a mirror image of what is beside it but the ends of two of the vault's coins. The sides darken
 // outward, by their vertex colours, to nearly black.
 //
@@ -24,12 +25,6 @@
 #define MAGNET_CARTA 0x20
 #define FRONT_ROWS 80
 
-// A side is painted this many pixels out, in columns of TILE; past it, its last column over again.
-#define TILE 62
-#define TILES 3
-#define SIDE_W (TILE * TILES)
-#define REACH 11
-
 // The sides are RGBA32, 1024 texels of which fill the texture memory: 64 by 16 a load, a texel all round for the filter.
 #define LOAD_ROWS 16
 #define STRIP_ROWS 14
@@ -40,71 +35,14 @@
 
 s32 widescreen_current_overlay(void);
 
-// How much of a side's light is left (of 255) this far past the picture. 53 is a 16:9 window's side, 107 a 21:9's and
-// 267 a 32:9's.
-typedef struct {
-    s16 out;
-    u8 light;
-} Falloff;
+u32 room_sides_painted[2][SCREEN_H][SIDE_W + 2] __attribute__((aligned(64)));
+
 static const Falloff arena_falloff[] = {
     { 0, 255 }, { 20, 222 }, { 53, 140 }, { 107, 70 }, { 200, 30 }, { 400, 15 }, { TILE * REACH, 15 },
 };
 static const Falloff vault_falloff[] = {
     { 0, 255 }, { 20, 240 }, { 53, 184 }, { 107, 104 }, { 200, 42 }, { 400, 18 }, { TILE * REACH, 18 },
 };
-
-// A picture's texels and palette, and a pixel's three colours.
-typedef struct {
-    u8* texels;
-    u16* palette;
-} Picture;
-
-typedef struct {
-    s32 c[3];
-} Colour;
-
-// Each side from the picture outward, a column of the picture's own first and one of its last column's start at its end,
-// for the filter.
-static u32 sides[2][SCREEN_H][SIDE_W + 2] __attribute__((aligned(64)));
-
-// A pixel of the picture, its column counted outward: from its right side for the left one, from its left for the right.
-static u16 texel(const Picture* p, s32 side, s32 column, s32 y) {
-    return p->palette[p->texels[y * SCREEN_W + (side ? column : (SCREEN_W - 1 - column))]];
-}
-
-static Colour colour_of(u16 texel) {
-    Colour o;
-    s32 i;
-
-    for (i = 0; i < 3; i++) {
-        s32 v = (texel >> (11 - 5 * i)) & 0x1F;
-
-        o.c[i] = (v << 3) | (v >> 2);
-    }
-    return o;
-}
-
-// The average of a box of the picture, its columns counted outward as texel's.
-static Colour average(const Picture* p, s32 side, s32 column, s32 y, s32 width, s32 height) {
-    Colour sum = { { 0, 0, 0 } };
-    s32 i;
-    s32 j;
-    s32 k;
-
-    for (j = y; j < y + height; j++) {
-        for (i = column; i < column + width; i++) {
-            Colour one = colour_of(texel(p, side, i, j));
-
-            for (k = 0; k < 3; k++) {
-                sum.c[k] += one.c[k];
-            }
-        }
-    }
-    for (k = 0; k < 3; k++) {
-        sum.c[k] /= width * height;
-    }
-    return sum;
-}
 
 static Colour between(Colour a, Colour b, f32 at) {
     s32 i;
@@ -123,19 +61,7 @@ static s32 grain(u32 x, u32 y) {
     return (h >> 16) & 7;
 }
 
-static void put(s32 side, s32 out, s32 y, Colour colour) {
-    u32 o = 0xFF;
-    s32 i;
-
-    for (i = 0; i < 3; i++) {
-        s32 v = colour.c[i];
-
-        o |= (u32)((v > 255) ? 255 : ((v < 0) ? 0 : v)) << (24 - 8 * i);
-    }
-    sides[side][y][out + 1] = o;
-}
-
-// The same with the pictures' grain, its light in 256ths.
+// put with the pictures' grain, its light in 256ths.
 static void put_grained(s32 side, s32 out, s32 y, Colour colour, f32 light) {
     s32 i;
 
@@ -614,10 +540,12 @@ static void make_sides(const Picture* p, void (*make_side)(const Picture*, s32))
     s32 y;
 
     for (side = 0; side < 2; side++) {
-        make_side(p, side);
         for (y = 0; y < SCREEN_H; y++) {
             put(side, -1, y, colour_of(texel(p, side, SCREEN_W - 1, y)));
-            sides[side][y][SIDE_W + 1] = sides[side][y][SIDE_W - TILE + 1];
+        }
+        make_side(p, side);
+        for (y = 0; y < SCREEN_H; y++) {
+            room_sides_painted[side][y][SIDE_W + 1] = room_sides_painted[side][y][SIDE_W - TILE + 1];
         }
     }
 }
@@ -639,7 +567,7 @@ static s32 light_at(const Falloff* falloff, s32 out) {
            (falloff[i + 1].light - falloff[i].light) * (out - falloff[i].out) / (falloff[i + 1].out - falloff[i].out);
 }
 
-static void make_walls(const Falloff* falloff) {
+static void make_walls(const Falloff* falloff, f32 zoom) {
     Gfx* list = walls;
     s32 side;
     s32 strip;
@@ -679,8 +607,8 @@ static void make_walls(const Falloff* falloff) {
                 }
                 if (tile < TILES) {
                     gDPPipeSync(list++);
-                    gDPLoadTextureTile(list++, sides[side], G_IM_FMT_RGBA, G_IM_SIZ_32b, SIDE_W + 2, SCREEN_H, from,
-                                       first, from + TILE + 1, last, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+                    gDPLoadTextureTile(list++, room_sides_painted[side], G_IM_FMT_RGBA, G_IM_SIZ_32b, SIDE_W + 2,
+                                       SCREEN_H, from, first, from + TILE + 1, last, 0, G_TX_NOMIRROR | G_TX_CLAMP,
                                        G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 }
                 gSPVertex(list++, v, (PARTS + 1) * 2, 0);
@@ -693,30 +621,33 @@ static void make_walls(const Falloff* falloff) {
 
     gSPEndDisplayList(list++);
 
-    list = picture_sides_begin(whole);
+    list = picture_sides_begin(whole, zoom);
     gSPDisplayList(list++, walls);
     picture_sides_end(list);
 
-    list = picture_sides_begin(lower);
+    list = picture_sides_begin(lower, zoom);
     gEXSetScissor(list++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, SCREEN_H - FRONT_ROWS, 0, SCREEN_H);
     gSPDisplayList(list++, walls);
     picture_sides_end(list);
 }
 
+Gfx* room_sides(const Picture* p, void (*make_side)(const Picture*, s32), const Falloff* falloff, f32 zoom) {
+    make_sides(p, make_side);
+    make_walls(falloff, zoom);
+    vault = FALSE;
+    return whole;
+}
+
 Gfx* arena_sides(u8* texels, u16* palette) {
     Picture picture = { texels, palette };
 
-    make_sides(&picture, make_arena);
-    make_walls(arena_falloff);
-    vault = FALSE;
-    return whole;
+    return room_sides(&picture, make_arena, arena_falloff, 1.0f);
 }
 
 Gfx* vault_sides(u8* texels, u16* palette) {
     Picture picture = { texels, palette };
 
-    make_sides(&picture, make_vault);
-    make_walls(vault_falloff);
+    room_sides(&picture, make_vault, vault_falloff, 1.0f);
     vault = TRUE;
     return whole;
 }

@@ -1,8 +1,8 @@
 #include "picture_sides.h"
 
 // The minigames whose room is one 320x240 picture behind the 3D, a CI8 sprite, and that go on past 4:3's sides in a
-// wide window with more of the same room: Lights Out (lights_out_walls.c), Archer-ival (archer_ival_sides.c), and
-// Bumper Balloon Cars and Magnet Carta (room_sides.c).
+// wide window with more of the same room: Lights Out (lights_out_walls.c), Archer-ival (archer_ival_sides.c), Bumper
+// Balloon Cars and Magnet Carta (room_sides.c), and, zoomed with its scene, Dizzy Dancing (dizzy_dancing_sides.c).
 // Without it the picture's first and last columns, carried out there (lib/mario-party-engine's
 // recomp_hud_front_pictures, widescreen.c's front_pictures), are flat bands of one colour a row.
 //
@@ -23,6 +23,7 @@ static const struct {
     { 0x15, lights_out_sides },
     { 0x17, archer_ival_sides },
     { 0x20, vault_sides },
+    { 0x36, dizzy_dancing_sides },
 };
 
 static Mtx projection;
@@ -34,8 +35,12 @@ static Gfx* (*make_sides)(u8* texels, u16* palette);
 static u32 made_from[4];
 static Gfx* sides = NULL;
 
-Gfx* picture_sides_begin(Gfx* list) {
-    guOrtho(&projection, 0, SCREEN_W, SCREEN_H, 0, -1, 1, PROJECTION_SCALE);
+Gfx* picture_sides_begin(Gfx* list, f32 zoom) {
+    f32 across = SCREEN_W / 2 / zoom;
+    f32 down = SCREEN_H / 2 / zoom;
+
+    guOrtho(&projection, SCREEN_W / 2 - across, SCREEN_W / 2 + across, SCREEN_H / 2 + down, SCREEN_H / 2 - down, -1, 1,
+            PROJECTION_SCALE);
     // The clip space's own box, so no change.
     guOrtho(&identity, -1, 1, -1, 1, 1, -1, 1.0f);
 

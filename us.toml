@@ -139,7 +139,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # scene's picture drawn over them (patches/widescreen.c, widescreen_scene_piece). Before any of it, and after the end's,
 # Bombs Away's sea (patches/sea_filter.c): sea_filter_sprite, given SprDisp's own arguments (gfx, sprite), and
 # sea_filter_sprite_drawn, given its gfx (s5). And the same for the rooms of Lights Out, Archer-ival, Bumper Balloon
-# Cars and Magnet Carta past 4:3's sides, drawn over the columns mp_hud_sprite_end carries there
+# Cars, Magnet Carta and Dizzy Dancing past 4:3's sides, drawn over the columns mp_hud_sprite_end carries there
 # (patches/picture_sides.c): picture_sides_sprite and picture_sides_sprite_drawn.
 [[patches.hook]]
 func = "SprDisp"
@@ -1184,15 +1184,17 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 # display list pointer in a0: zoomed with the scene the same way. The pointer is still in s5 once the function has
 # stored the list's end through it at 0x8010341C. Unzoomed, it stayed at its 4:3 size while the scene behind it was
 # zoomed, its top edge across the players at the bottom.
+# At 2D Backgrounds' Original dizzy_dancing_front (patches/dizzy_dancing_sides.c) keeps it at the scene's size: stretched
+# over the window, its corners were too wide and blue patches showed beside them.
 [[patches.hook]]
 func = "func_8010311C_2707FC_DizzyDancing"
 before_vram = 0x8010311C
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); void dizzy_dancing_front(uint8_t*, recomp_context*); recomp_context saved = *ctx; dizzy_dancing_front(rdram, ctx); *ctx = saved; }"
 
 [[patches.hook]]
 func = "func_8010311C_2707FC_DizzyDancing"
 before_vram = 0x80103420
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r21); void dizzy_dancing_front_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; dizzy_dancing_front_drawn(rdram, ctx); *ctx = saved; }"
 
 # Toad in the Box's stage, drawn over the 3D by func_801097C4_1EF974_ToadInTheBox in rectangles of its own, 40 lines at
 # a time, through the display list's pointer at 0x800FDBCC: the whole stage, then, as its lights blink, its top again.
