@@ -31,8 +31,21 @@ static const Piece rock_paper_mario[] = {
     { 277, 46, 43, 98, 355, 0, 1, 34, 114, 24, 126, 2, 1, 0 },
 };
 
+// Quick Draw Corks (0x3F): sky without its clouds, the ridge between two cacti, and sand.
+static const Piece desert_duel[] = {
+    FLAT(111, 0, 106, 76, -106, 0, -86, 4, 20, 8, 40),
+    FLAT(111, 0, 106, 76, 320, 0, 86, 4, 20, 8, 40),
+    FLAT(0, 70, 19, 46, -19, 70, -15, 22, 4, 7, 10),
+    FLAT(304, 70, 16, 46, 320, 70, 12, 28, 4, 7, 8),
+    FLAT(160, 144, 159, 96, -159, 144, -140, 3, 16, 5, 24),
+    FLAT(1, 144, 159, 96, 320, 144, 140, 3, 16, 5, 24),
+    FLAT(113, 110, 91, 39, -91, 112, -77, 5, 14, 3, 20),
+    FLAT(114, 110, 91, 39, 320, 112, 77, 5, 14, 3, 20),
+};
+
 #define DUEL(overlay, pieces, dark, dark_at) { overlay, pieces, sizeof(pieces) / sizeof(pieces[0]), dark, dark_at }
 static const DuelSides duels[] = {
+    DUEL(0x3F, desert_duel, 256, 0),
     DUEL(0x48, psychic_safari, 256, 0),
     DUEL(0x4A, rock_paper_mario, 0, 110),
 };
