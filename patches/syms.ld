@@ -46,3 +46,4 @@ recomp_background_colors = 0x8F0000A8;
 osDestroyThread_recomp = 0x8F0000AC;
 mp_netplay_turn_saved = 0x8F0000B0;
 mp_netplay_go_on = 0x8F0000B4;
+mp_hud_share = 0x8F0000B8;
