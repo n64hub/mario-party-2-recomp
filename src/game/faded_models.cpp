@@ -25,6 +25,12 @@
 // materials draw nothing in the first pass (the same blend, with no depth) and are as they were in the second. A part
 // with no faded material is drawn as it was, once.
 //
+// gEXPopDepth takes back the depth of those other materials too, which on the console stays: Bumper Balls' island is
+// one list, its sand, rocks and grass opaque and one material see-through, and without its depth the sea, drawn after
+// it, covered it, and a player who fell behind it showed through it (n64hub/mario-party-trinity-recomp#1059). So a
+// part that also has a material writing depth is drawn a third time, after gEXPopDepth: the depth of those materials
+// alone, the picture left as it was. What the part leaves in the depth buffer is then what the game's own draw does.
+//
 // Graphics' See-Through Models setting (src/game/config.cpp) turns it off: Original draws each part once, as the game
 // does.
 
@@ -48,6 +54,8 @@ namespace {
     constexpr uint32_t BLEND_KEEP = 0x0F5A0000;
     // What of a render mode is not the blender, its depth or memory read: anti-aliasing and coverage.
     constexpr uint32_t COVERAGE = 0x33C8;
+    // What of a render mode is its depth: compared, written, and how.
+    constexpr uint32_t DEPTH_BITS = Z_CMP | Z_UPD | ZMODE_MASK;
 
     // G_SETOTHERMODE_L of the whole render mode, G_DL (a call; 0xDE01 is a branch), G_ENDDL.
     constexpr uint32_t SET_RENDER_MODE = 0xE200001C;
@@ -67,8 +75,11 @@ namespace {
     constexpr gpr GFX_START = (gpr)(int32_t)0x800FDBD0;
     constexpr gpr GFX_SIZE = (gpr)(int32_t)0x8010116E;
 
-    enum class Pass { NONE, DEPTH, COLOUR };
+    // KEPT_DEPTH is the third: the depth of the materials that write it themselves.
+    enum class Pass { NONE, DEPTH, COLOUR, KEPT_DEPTH };
     Pass pass = Pass::NONE;
+    // Whether the part has such a material.
+    bool keeps_depth = false;
     uint32_t list = 0;
     uint32_t start = 0;
 
@@ -82,12 +93,13 @@ namespace {
     }
 
     // The number of commands of a list before its G_ENDDL, if it is one that can be copied: in RDRAM, calling no other
-    // list, and with a faded material. Otherwise 0.
+    // list, and with a faded material. Otherwise 0. Sets keeps_depth.
     int commands(uint8_t* rdram, uint32_t dl) {
         if ((k0(dl) & 0xFF800000u) != 0x80000000u) {
             return 0;
         }
         bool any = false;
+        keeps_depth = false;
         for (int i = 0; i < MAX_COMMANDS; i++) {
             gpr at = (gpr)(int32_t)(k0(dl) + i * 8);
             uint32_t w0 = (uint32_t)MEM_W(0, at);
@@ -98,8 +110,10 @@ namespace {
             if (op == OP_DL) {
                 return 0;
             }
-            if ((w0 == SET_RENDER_MODE) && faded((uint32_t)MEM_W(4, at))) {
-                any = true;
+            if (w0 == SET_RENDER_MODE) {
+                uint32_t mode = (uint32_t)MEM_W(4, at);
+                any |= faded(mode);
+                keeps_depth |= (mode & Z_UPD) != 0;
             }
         }
         return 0;
@@ -108,6 +122,10 @@ namespace {
     uint32_t pass_mode(uint32_t mode) {
         if (pass == Pass::DEPTH) {
             uint32_t depth = faded(mode) ? (Z_CMP | Z_UPD) : 0;
+            return BLEND_KEEP | FORCE_BL | IM_RD | depth | (mode & COVERAGE);
+        }
+        if (pass == Pass::KEPT_DEPTH) {
+            uint32_t depth = ((mode & Z_UPD) != 0) ? (mode & DEPTH_BITS) : 0;
             return BLEND_KEEP | FORCE_BL | IM_RD | depth | (mode & COVERAGE);
         }
         return mode;
@@ -119,8 +137,29 @@ namespace {
         to += 8;
     }
 
+    // The part's list's commands for this pass. Returns the last render mode the list itself sets.
+    uint32_t put_list(uint8_t* rdram, gpr& to) {
+        uint32_t last = 0;
+        for (int i = 0; ; i++) {
+            gpr from = (gpr)(int32_t)(k0(list) + i * 8);
+            uint32_t w0 = (uint32_t)MEM_W(0, from);
+            if ((w0 >> 24) == OP_ENDDL) {
+                return last;
+            }
+            uint32_t w1 = (uint32_t)MEM_W(4, from);
+            if (w0 == SET_RENDER_MODE) {
+                last = w1;
+                w1 = pass_mode(w1);
+            }
+            MEM_W(0, to) = (int32_t)w0;
+            MEM_W(4, to) = (int32_t)w1;
+            to += 8;
+        }
+    }
+
     // The part's G_DL, the last command func_800319EC_325EC wrote, replaced with its list's commands for this pass: the
-    // depth pass's after gEXEnable and gEXPushDepth, the colour pass's with gEXPopDepth after them.
+    // depth pass's after gEXEnable and gEXPushDepth, the colour pass's with gEXPopDepth after them,
+    // then, where the part has materials that write depth, the commands that write it again.
     bool copy(uint8_t* rdram) {
         uint32_t gfx = (uint32_t)MEM_W(0, GFX);
         if ((gfx < start + 8) || ((uint32_t)MEM_W(-8, (gpr)(int32_t)gfx) != CALL) ||
@@ -135,21 +174,19 @@ namespace {
             gEXPushDepth(&command);
             put(rdram, to, command);
         }
-        for (int i = 0; ; i++) {
-            gpr from = (gpr)(int32_t)(k0(list) + i * 8);
-            uint32_t w0 = (uint32_t)MEM_W(0, from);
-            if ((w0 >> 24) == OP_ENDDL) {
-                break;
-            }
-            uint32_t w1 = (uint32_t)MEM_W(4, from);
-            MEM_W(0, to) = (int32_t)w0;
-            MEM_W(4, to) = (int32_t)((w0 == SET_RENDER_MODE) ? pass_mode(w1) : w1);
-            to += 8;
-        }
+        put_list(rdram, to);
         if (pass == Pass::COLOUR) {
             GfxCommand command;
             gEXPopDepth(&command);
             put(rdram, to, command);
+            if (keeps_depth) {
+                // And the render mode left as the list leaves it, for a part that goes on with it.
+                pass = Pass::KEPT_DEPTH;
+                uint32_t last = put_list(rdram, to);
+                MEM_W(0, to) = (int32_t)SET_RENDER_MODE;
+                MEM_W(4, to) = (int32_t)last;
+                to += 8;
+            }
         }
         MEM_W(0, GFX) = (int32_t)to;
         return true;
@@ -177,11 +214,11 @@ extern "C" int mp2_faded_draw_begin(uint8_t* rdram, gpr model, int32_t node) {
     if (n == 0) {
         return 0;
     }
-    // Room for both passes' copies, the depth commands and what func_800319EC_325EC writes around them, which is a
+    // Room for the three passes' copies, the depth commands and what func_800319EC_325EC writes around them, which is a
     // few commands.
     start = (uint32_t)MEM_W(0, GFX);
     uint32_t end = (uint32_t)MEM_W(0, GFX_START) + ((uint32_t)MEM_HU(0, GFX_SIZE) << 6);
-    if ((start >= end) || (end - start < (uint32_t)(2 * n + DEPTH_COMMANDS + 64) * 8)) {
+    if ((start >= end) || (end - start < (uint32_t)(3 * n + DEPTH_COMMANDS + 64) * 8)) {
         return 0;
     }
     pass = Pass::DEPTH;
