@@ -210,9 +210,9 @@ static const Piece pieces[] = {
 #define PIECES ((s32)(sizeof(pieces) / sizeof(pieces[0])))
 
 // The lists the engine draws the pieces in, as many as it takes (PATCH_LISTS). A 32:9 window's
-// pieces took about 6100 commands, 16:9's about 1400, and the shade up to 700.
+// pieces take about 11900 commands, the painting being drawn three rows at a time, and the shade up to 700.
 #define LISTS 8
-#define COMMANDS 7680
+#define COMMANDS 14336
 
 static ScenePatch patches[PIECES];
 static Gfx lists[LISTS][COMMANDS];
