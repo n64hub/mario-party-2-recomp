@@ -927,7 +927,9 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
 //   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
 //   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
-//   drawn again over the 3D by func_8010311C_2707FC_DizzyDancing, is zoomed by its hooks in us.toml.
+//   drawn again over the 3D by func_8010311C_2707FC_DizzyDancing, is zoomed by its hooks in us.toml. Past 1.8 the
+//   box's gold edge and the parquet it stands on go on to the window's sides (dizzy_dancing_sides.c), so its scene is
+//   drawn to them (widest 0, as a pattern's) and no black is drawn beside it.
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 //   Its rock is a 3D wall, carried on up and out past 1.6 to the window's sides (widescreen_cave_wall), so its scene
 //   is drawn to them (widest 0, as a pattern's) and no black is drawn beside it.
@@ -1289,8 +1291,10 @@ void widescreen_overlay(s32 overlay) {
             widest = 0.0f;
         }
     }
-    if ((overlay == 0x38) && (scene_zoomed > 0.0f)) {
-        widest = 0.0f; // the cave's wall reaches the window's sides (widescreen_cave_wall)
+    if (((overlay == 0x36) || (overlay == 0x38)) && (scene_zoomed > 0.0f)) {
+        // The music box's floor and the cave's wall reach the window's sides (dizzy_dancing_sides.c,
+        // widescreen_cave_wall).
+        widest = 0.0f;
     }
     recomp_hud_sprite_zoom(NULL, 0.0f);
     recomp_hud_scene_zoom(scene_zoomed);

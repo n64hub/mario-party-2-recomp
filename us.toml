@@ -139,7 +139,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # scene's picture drawn over them (patches/widescreen.c, widescreen_scene_piece). Before any of it, and after the end's,
 # Bombs Away's sea (patches/sea_filter.c): sea_filter_sprite, given SprDisp's own arguments (gfx, sprite), and
 # sea_filter_sprite_drawn, given its gfx (s5). And the same for the rooms of Lights Out, Archer-ival, Bumper Balloon
-# Cars and Magnet Carta past 4:3's sides, drawn over the columns mp_hud_sprite_end carries there
+# Cars, Magnet Carta and Dizzy Dancing past 4:3's sides, drawn over the columns mp_hud_sprite_end carries there
 # (patches/picture_sides.c): picture_sides_sprite and picture_sides_sprite_drawn.
 [[patches.hook]]
 func = "SprDisp"

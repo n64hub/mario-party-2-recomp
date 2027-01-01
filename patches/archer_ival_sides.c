@@ -178,7 +178,7 @@ static void make_yard(u8* texels, u16* palette) {
 }
 
 static void make_list(void) {
-    Gfx* list = picture_sides_begin(sides);
+    Gfx* list = picture_sides_begin(sides, 1.0f);
     s32 side;
     s32 out;
     s32 down;

@@ -137,7 +137,7 @@ static void make_walls(void) {
     s32 strip;
     s32 i;
 
-    list = picture_sides_begin(list);
+    list = picture_sides_begin(list, 1.0f);
     for (side = 0; side < 2; side++) {
         for (strip = 0; strip < STRIPS; strip++) {
             Vtx* v = vertices[side][strip];
