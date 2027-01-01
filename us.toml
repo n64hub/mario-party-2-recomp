@@ -504,6 +504,14 @@ text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr
 # held at its 4:3 proportions, the crowd going on past it to the window's sides (held_scenes in patches/widescreen.c,
 # patches/scene_patches.c), by mp_hud_wide_strips_picture_start, and mp2_grab_bag_picture (src/game/grab_bag.cpp) tells
 # the engine where the camera has the picture, so its crowd moves with it.
+# The game stops at the first strip below the screen (960.0, in quarter pixels), but the crowd beside the strips above
+# is copied from the strips below them too, and as the camera closes in those are past the screen's bottom: it goes on
+# to 3840.0, short of the 4096 a rectangle's coordinates hold.
+[[patches.instruction]]
+func = "func_80104D8C_10E39C_GrabBag"
+vram = 0x80105028
+value = 0x3C014570 # lui $at, 0x4570
+
 # Toad Bandstand's jungle drawn smoothly in the frames between the game's as its opening shot pulls back
 # (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start and mp_hud_uncut_end). The jungle behind the stage is a grid
 # of texture rectangles the minigame draws in its own code through the display list's pointer at 0x800FDBCC:
