@@ -297,6 +297,7 @@ target_sources(MarioParty2Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/crane_game_wash.cpp
     ${CMAKE_SOURCE_DIR}/src/game/toad_bandstand_flower.cpp
     ${CMAKE_SOURCE_DIR}/src/game/rainbow_run_sky.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/grab_bag.cpp
     ${CMAKE_SOURCE_DIR}/src/game/sprite_fractions.cpp
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
 )
