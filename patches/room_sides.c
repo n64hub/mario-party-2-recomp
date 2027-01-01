@@ -15,9 +15,11 @@
 // Nothing is a mirror image of what is beside it. The sides darken outward, by their vertex colours, to nearly black.
 //
 // They're drawn as SprDisp ends the picture (us.toml's hooks on it), so everything the game draws after it is in front
-// of them, and over the columns the engine carries out from it there (recomp_hud_front_pictures). Magnet Carta draws
-// the picture's bottom rows again over the 3D, a 320x80 sprite, its sides carried out too: the same rows of the sides
-// are drawn again over those. At 4:3 all of it is outside the window.
+// of them, and over the columns the engine carries out from it there (recomp_hud_front_pictures). Both rooms draw the
+// picture's front again over the 3D, in rectangles of their own as wide as the screen (the arena's near rail, the
+// vault's nearest coins), which a wide window would stretch: they're kept at the picture's own size (room_sides_front).
+// Magnet Carta's are the picture's last 80 rows, so the same rows of the sides are drawn again beside them. At 4:3 all
+// of it is outside the window.
 
 #define BUMPER_BALLOON_CARS 0x09
 #define MAGNET_CARTA 0x20
@@ -482,9 +484,8 @@ static Gfx walls[COMMANDS] __attribute__((aligned(8)));
 static Mtx projection;
 static Mtx identity;
 static Vp viewport = { { { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 }, { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 } } };
-// The sprite being drawn, its data, where it is the room's picture, and whether it is the rows of it over the 3D.
+// The sprite being drawn, its data, where it is the room's picture.
 static u8* room = NULL;
-static s32 front = FALSE;
 // The picture the sides were made from: its room, texels, palette and a sum of its outer columns.
 static u32 made_from[4];
 
@@ -608,11 +609,19 @@ void room_sides_sprite(Gfx** gfx, u8* sprite) {
         return;
     }
     frame = *(u8**)data + *(s16*)(sprite + 0x90) * 12;
-    front = (overlay == MAGNET_CARTA) && (*(u16*)(frame + 6) == FRONT_ROWS);
-    if ((*(u16*)(frame + 4) == SCREEN_W) && ((*(u16*)(frame + 6) == SCREEN_H) || front) &&
-        (*(u16*)(data + 0x18) == 8) && (*(u8**)frame != NULL) && (*(u16**)(data + 0xC) != NULL)) {
+    if ((*(u16*)(frame + 4) == SCREEN_W) && (*(u16*)(frame + 6) == SCREEN_H) && (*(u16*)(data + 0x18) == 8) &&
+        (*(u8**)frame != NULL) && (*(u16**)(data + 0xC) != NULL)) {
         room = data;
     }
+}
+
+// The sides, from this row down.
+static void draw_walls(Gfx** gfx, s32 top) {
+    gEXEnable((*gfx)++);
+    gEXPushScissor((*gfx)++);
+    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, top, 0, SCREEN_H);
+    gSPDisplayList((*gfx)++, walls);
+    gEXPopScissor((*gfx)++);
 }
 
 // Its end, the picture drawn.
@@ -630,35 +639,38 @@ void room_sides_sprite_drawn(Gfx** gfx) {
     picture.palette = *(u16**)(room + 0xC);
     room = NULL;
 
-    if (front) {
-        // Only over the sides of the picture drawn before it.
-        if (made_from[0] != (u32)overlay) {
-            return;
-        }
-    } else {
-        for (y = 0; y < SCREEN_H; y++) {
-            for (x = 0; x < 4; x++) {
-                sum = (sum ^ texel(&picture, 0, SCREEN_W - 1 - x, y)) * 0x01000193;
-                sum = (sum ^ texel(&picture, 1, SCREEN_W - 1 - x, y)) * 0x01000193;
-            }
-        }
-        if ((made_from[0] != (u32)overlay) || (made_from[1] != (u32)picture.texels) ||
-            (made_from[2] != (u32)picture.palette) || (made_from[3] != sum)) {
-            make_sides(&picture, overlay);
-            make_walls();
-            made_from[0] = (u32)overlay;
-            made_from[1] = (u32)picture.texels;
-            made_from[2] = (u32)picture.palette;
-            made_from[3] = sum;
+    for (y = 0; y < SCREEN_H; y++) {
+        for (x = 0; x < 4; x++) {
+            sum = (sum ^ texel(&picture, 0, SCREEN_W - 1 - x, y)) * 0x01000193;
+            sum = (sum ^ texel(&picture, 1, SCREEN_W - 1 - x, y)) * 0x01000193;
         }
     }
+    if ((made_from[0] != (u32)overlay) || (made_from[1] != (u32)picture.texels) ||
+        (made_from[2] != (u32)picture.palette) || (made_from[3] != sum)) {
+        make_sides(&picture, overlay);
+        make_walls();
+        made_from[0] = (u32)overlay;
+        made_from[1] = (u32)picture.texels;
+        made_from[2] = (u32)picture.palette;
+        made_from[3] = sum;
+    }
 
-    gEXEnable((*gfx)++);
-    gEXPushScissor((*gfx)++);
-    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0,
-                  front ? (SCREEN_H - FRONT_ROWS) : 0, 0, SCREEN_H);
-    gSPDisplayList((*gfx)++, walls);
-    gEXPopScissor((*gfx)++);
+    draw_walls(gfx, 0);
     // The sides filled the texture memory the picture's palette was loaded into.
     gDPLoadTLUT_pal256((*gfx)++, picture.palette);
+}
+
+// The rooms' rectangles over the 3D (func_80102AFC_11BC0C_BumperBalloonCars, func_80102AF8_1C6EA8_MagnetCarta: us.toml's
+// hooks at their start and once they've written their list): at the picture's own size, not as wide as the window.
+void room_sides_front(Gfx** gfx) {
+    gEXEnable((*gfx)++);
+    gEXSetRectAspect((*gfx)++, G_EX_ASPECT_ADJUST);
+}
+
+void room_sides_front_drawn(Gfx** gfx) {
+    gEXSetRectAspect((*gfx)++, G_EX_ASPECT_AUTO);
+    // Beside the vault's, the sides of the picture drawn before them.
+    if ((widescreen_current_overlay() == MAGNET_CARTA) && (made_from[0] == MAGNET_CARTA)) {
+        draw_walls(gfx, SCREEN_H - FRONT_ROWS);
+    }
 }

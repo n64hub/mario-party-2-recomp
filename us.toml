@@ -141,7 +141,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # sea_filter_sprite_drawn, given its gfx (s5). And the same for Lights Out's room past 4:3's sides, drawn over the
 # columns mp_hud_sprite_end carries there (patches/lights_out_walls.c): lights_out_sprite and lights_out_sprite_drawn;
 # and for Bumper Balloon Cars' arena and Magnet Carta's vault (patches/room_sides.c): room_sides_sprite and
-# room_sides_sprite_drawn.
+# room_sides_sprite_drawn, with what both draw over the 3D below (room_sides_front).
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800849D4
@@ -1212,6 +1212,30 @@ text = "{ void widescreen_toad_box_column(uint8_t*, recomp_context*); recomp_con
 func = "func_80109568_1EF718_ToadInTheBox"
 before_vram = 0x80109784
 text = "{ void widescreen_toad_box_sides(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; ctx->r5 = ctx->r3; widescreen_toad_box_sides(rdram, ctx); gpr w1 = ctx->r2; *ctx = saved; ctx->r3 = w1; }"
+
+# The near rail of Bumper Balloon Cars' arena and the nearest coins of Magnet Carta's vault, drawn over the 3D in
+# rectangles as wide as the screen, kept at the picture's own size (patches/room_sides.c): each function's start, given
+# the list's pointer (a0), and once its list is written, the pointer kept in s5 and in s4. The game's registers are kept
+# around the calls.
+[[patches.hook]]
+func = "func_80102AFC_11BC0C_BumperBalloonCars"
+before_vram = 0x80102AFC
+text = "{ void room_sides_front(uint8_t*, recomp_context*); recomp_context saved = *ctx; room_sides_front(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102AFC_11BC0C_BumperBalloonCars"
+before_vram = 0x80102E08
+text = "{ void room_sides_front_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; room_sides_front_drawn(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102AF8_1C6EA8_MagnetCarta"
+before_vram = 0x80102AF8
+text = "{ void room_sides_front(uint8_t*, recomp_context*); recomp_context saved = *ctx; room_sides_front(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102AF8_1C6EA8_MagnetCarta"
+before_vram = 0x80102DF8
+text = "{ void room_sides_front_drawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r20; room_sides_front_drawn(rdram, ctx); *ctx = saved; }"
 
 # Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill, and the
 # scene further where the bank ends short of them (patches/widescreen.c, widescreen_lumberjacks_bank): in the function

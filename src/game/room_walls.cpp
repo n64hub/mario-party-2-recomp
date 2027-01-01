@@ -11,7 +11,9 @@
 // The faces go into the model's file as the game reads it, before Hu3DModelCreate builds it, so they are the room's own:
 // the game's pipeline transforms, textures and clips them with the rest. They join the object that holds the walls (its
 // face list, FAC1, is a range per object: the later objects' ranges move up), with a vertex of their own per corner, as
-// the file has it. The file grows, so the memory it is read into is made larger first (DataDecode asks for a size, and
+// the file has it. A corner names a material (MAT1), and that names the corner's colour (COL1), so each colour they
+// bring has a material of its own; the built model keeps a material's number in a byte, so a colour is brought once.
+// The file grows, so the memory it is read into is made larger first (DataDecode asks for a size, and
 // only these two files get more), and DataRead's return hands the file over to be rewritten (the hooks, us.toml).
 //
 // At 4:3 none of it is in view. It is added in every window and for every player of an online game alike, so the memory
@@ -67,10 +69,11 @@ namespace {
             { WALL_X, 1.0f }, { 1861, 0.72f }, { 2424, 0.45f }, { 3376, 0.25f }, { 4978, 0.14f }, { 7792, 0.08f },
         };
 
-        // The room's own wall is lighter at its foot.
+        // The room's own wall is grey at its front edge, darker at its foot.
         auto wall = [](float x, float y, float z, float s, float light) {
-            const float grey = (y > 0.0f) ? 0x6B : 0xDD;
-            return shade({ x, y, z, grey, grey, grey, s, (WALL_TOP - y) * 0.0022918f }, light);
+            const bool top = y > 0.0f;
+            return shade({ x, y, z, top ? 119.0f : 77.0f, top ? 119.0f : 92.0f, top ? 119.0f : 89.0f, s,
+                (WALL_TOP - y) * 0.0022918f }, light);
         };
         const float turn_s = WALL_END_S + (FRONT - WALL_END) * 0.000998f;
         quad(faces, wall(WALL_X, WALL_TOP, FRONT, turn_s, 1), wall(WALL_X, WALL_TOP, WALL_END, WALL_END_S, 1),
@@ -84,10 +87,10 @@ namespace {
                 wall(b.x, FLOOR_Y, FRONT, b_s, b.light), wall(b.x, WALL_TOP, FRONT, b_s, b.light));
         }
 
-        // The room's own floor runs from grey at the front to light at the back along this edge.
+        // The room's own floor runs from light at the front to dark at the back along this edge.
         auto floor = [](float x, float z, float light) {
-            const float grey = 0x77 + (0xDD - 0x77) * (FLOOR_FRONT - z) / (FLOOR_FRONT - FLOOR_BACK);
-            return shade({ x, FLOOR_Y, z, grey, grey, grey, FLOOR_S + (x - FLOOR_X) * 0.0023056f,
+            const float back = (FLOOR_FRONT - z) / (FLOOR_FRONT - FLOOR_BACK);
+            return shade({ x, FLOOR_Y, z, 221 - 144 * back, 221 - 129 * back, 221 - 132 * back, FLOOR_S + (x - FLOOR_X) * 0.0023056f,
                 (FLOOR_FRONT - z) * 0.001658f }, light);
         };
         for (size_t i = 0; i + 1 < std::size(COLUMNS); i++) {
@@ -103,32 +106,39 @@ namespace {
     void cave_side(Faces& faces, bool left) {
         // The rim of the room's rock, as the file has it: the arch's top, its shoulder, the waist, the foot, and the
         // ground's front corner. The pictures run on across each edge (whole textures apart from the file's numbers).
-        constexpr float ROCK = 0xB2;
-        constexpr Corner TOP = { 0, 1600, 595, ROCK, ROCK, ROCK, 2.0f, -0.2767f };
-        constexpr Corner SHOULDER = { 1092, 1061, 595, ROCK, ROCK, ROCK, 0.0f, 0.0045f };
-        constexpr Corner WAIST = { 1002, 289, 244, ROCK, ROCK, ROCK, 1.8348f, 1.1920f };
-        constexpr Corner FOOT = { 1009, -130, -74, ROCK, ROCK, ROCK, 1.9955f, 2.0f };
+        // The rim lies in a dark blue shadow, the left one's deeper than the right one's.
+        struct Tone {
+            float r, g, b;
+        };
+        constexpr Tone ARCH = { 46, 45, 104 };
+        const Tone rim = left ? Tone{ 0, 0, 54 } : ARCH;
+        const Corner TOP = { 0, 1600, 595, ARCH.r, ARCH.g, ARCH.b, 2.0f, -0.2767f };
+        const Corner SHOULDER = { 1092, 1061, 595, rim.r, rim.g, rim.b, 0.0f, 0.0045f };
+        const Corner WAIST = { 1002, 289, 244, rim.r, rim.g, rim.b, 1.8348f, 1.1920f };
+        const Corner FOOT = { 1009, -130, -74, rim.r, rim.g, rim.b, 1.9955f, 2.0f };
         constexpr float GROUND_X = 1002, GROUND_Y = -124, GROUND_FRONT = 595;
 
-        // The rock outward of it, four corners a column, uneven and in the room's own browns.
+        // The rock outward of it, four corners a column, uneven: the room's browns come up out of the shadow, and go back.
         struct Row {
-            float dx, y, z, r, g, b;
+            float dx, y, z;
+            Tone tone;
         };
         struct RockColumn {
             Column at;
             Row rows[4];
         };
+        constexpr Tone UMBER = { 116, 66, 39 }, RUST = { 154, 104, 72 }, EARTH = { 110, 75, 40 }, DUSK = { 84, 60, 84 };
         constexpr RockColumn COLUMNS[] = {
-            { { 1403, 0.66f }, { { 0, 1763, 522, 0x9E, 0x6A, 0x46 }, { -50, 1124, 410, 0xA4, 0x80, 0x62 },
-                { 37, 335, 186, ROCK, ROCK, ROCK }, { -25, -139, 87, 0x74, 0x42, 0x27 } } },
-            { { 1838, 0.42f }, { { 0, 1863, 410, ROCK, ROCK, ROCK }, { -50, 1018, 286, 0x9E, 0x6A, 0x46 },
-                { 37, 410, 236, 0xA4, 0x80, 0x62 }, { -25, -139, 137, ROCK, ROCK, ROCK } } },
-            { { 2546, 0.24f }, { { 0, 1863, 373, 0xA4, 0x80, 0x62 }, { -50, 1155, 323, ROCK, ROCK, ROCK },
-                { 37, 298, 186, 0x9E, 0x6A, 0x46 }, { -25, -139, 112, 0xA4, 0x80, 0x62 } } },
-            { { 3601, 0.13f }, { { 0, 1863, 373, ROCK, ROCK, ROCK }, { -50, 1068, 273, 0xA4, 0x80, 0x62 },
-                { 37, 373, 211, ROCK, ROCK, ROCK }, { -25, -139, 112, ROCK, ROCK, ROCK } } },
-            { { 5215, 0.07f }, { { 0, 1863, 373, ROCK, ROCK, ROCK }, { -50, 1068, 273, ROCK, ROCK, ROCK },
-                { 37, 373, 211, ROCK, ROCK, ROCK }, { -25, -139, 112, ROCK, ROCK, ROCK } } },
+            { { 1403, 0.80f }, { { 0, 1763, 522, EARTH }, { -50, 1124, 410, UMBER }, { 37, 335, 186, RUST },
+                { -25, -139, 87, DUSK } } },
+            { { 1838, 0.52f }, { { 0, 1863, 410, UMBER }, { -50, 1018, 286, RUST }, { 37, 410, 236, UMBER },
+                { -25, -139, 137, EARTH } } },
+            { { 2546, 0.28f }, { { 0, 1863, 373, EARTH }, { -50, 1155, 323, UMBER }, { 37, 298, 186, RUST },
+                { -25, -139, 112, UMBER } } },
+            { { 3601, 0.14f }, { { 0, 1863, 373, UMBER }, { -50, 1068, 273, EARTH }, { 37, 373, 211, UMBER },
+                { -25, -139, 112, UMBER } } },
+            { { 5215, 0.07f }, { { 0, 1863, 373, UMBER }, { -50, 1068, 273, UMBER }, { 37, 373, 211, UMBER },
+                { -25, -139, 112, UMBER } } },
         };
         auto rock = [&](const RockColumn& column, int row) {
             constexpr float LEFT_X[] = { -56, 75, -87, 0, 0 };
@@ -138,7 +148,7 @@ namespace {
             const float y = r.y + (left ? LEFT_Y[row] : 0.0f);
             const float out = x - SHOULDER.x;
             const float down = SHOULDER.y - y;
-            return shade({ x, y, r.z, r.r, r.g, r.b, out * -0.00185f + down * 0.00129f + (left ? 0.15f : 0.0f),
+            return shade({ x, y, r.z, r.tone.r, r.tone.g, r.tone.b, out * -0.00185f + down * 0.00129f + (left ? 0.15f : 0.0f),
                 out * 0.00129f + down * 0.00185f + (left ? 0.2f : 0.0f) }, column.at.light);
         };
         const RockColumn& first = COLUMNS[0];
@@ -155,11 +165,11 @@ namespace {
             }
         }
 
-        // The ground: the room's own is white at the front and rock-coloured at the back along this edge.
+        // The ground: the room's own is pale blue at the front and nearly black at the back along this edge.
         auto ground = [&](float x, bool front, float light) {
             const float z = front ? GROUND_FRONT : FOOT.z;
-            const float grey = front ? 0xFF : ROCK;
-            return shade({ x, front ? GROUND_Y : FOOT.y, z, grey, grey, grey, 2.0f + (x - GROUND_X) * 0.001996f,
+            const Tone tone = front ? Tone{ 128, 127, 254 } : Tone{ 0, 0, 54 };
+            return shade({ x, front ? GROUND_Y : FOOT.y, z, tone.r, tone.g, tone.b, 2.0f + (x - GROUND_X) * 0.001996f,
                 2.0f - (GROUND_FRONT - z) * 0.0013146f }, light);
         };
         for (size_t i = 0; i < std::size(COLUMNS); i++) {
@@ -201,6 +211,7 @@ namespace {
     constexpr uint32_t FORM = 0x464F524D; // "FORM"
     constexpr uint32_t OBJ1 = 0x4F424A31;
     constexpr uint32_t COL1 = 0x434F4C31;
+    constexpr uint32_t MAT1 = 0x4D415431;
     constexpr uint32_t VTX1 = 0x56545831;
     constexpr uint32_t FAC1 = 0x46414331;
     constexpr size_t CHUNKS = 0x34;  // past the file's own header
@@ -210,6 +221,8 @@ namespace {
     constexpr size_t FACE_TAIL = 5;  // material, texture and the end mark
     constexpr size_t VERTEX_BYTES = 9;
     constexpr size_t COLOUR_BYTES = 4;
+    constexpr size_t MATERIAL_BYTES = 12;
+    constexpr uint32_t MATERIALS_MOST = 127;
 
     using Bytes = std::vector<uint8_t>;
 
@@ -306,15 +319,31 @@ namespace {
         return found;
     }
 
+    // A corner's colour among those brought, added if it is new.
+    uint32_t colour_number(std::vector<uint32_t>& brought, const Corner& c) {
+        const uint32_t rgba = ((uint32_t)nearest(c.r) << 24) | ((uint32_t)nearest(c.g) << 16) |
+            ((uint32_t)nearest(c.b) << 8) | 0xFF;
+        for (size_t i = 0; i < brought.size(); i++) {
+            if (brought[i] == rgba) {
+                return (uint32_t)i;
+            }
+        }
+        brought.push_back(rgba);
+        return (uint32_t)brought.size() - 1;
+    }
+
     bool build_on(Bytes& file, const Room& room) {
         const Faces faces = both_sides(room.side);
         const size_t colours = find_chunk(file, COL1);
+        const size_t materials = find_chunk(file, MAT1);
         const size_t vertices = find_chunk(file, VTX1);
         const size_t list = find_chunk(file, FAC1);
-        if ((colours == 0) || (vertices == 0) || (list == 0) || !grow_object(file, room, (int)faces.size())) {
+        if ((colours == 0) || (materials == 0) || (vertices == 0) || (list == 0) ||
+            !grow_object(file, room, (int)faces.size())) {
             return false;
         }
         const uint32_t first_colour = read(file, colours + 8, 2);
+        const uint32_t first_material = read(file, materials + 8, 2);
         const uint32_t first_vertex = read(file, vertices + 8, 2);
 
         // Past the object's last face, whose material and texture the new ones take.
@@ -325,31 +354,41 @@ namespace {
         const uint32_t look = read(file, list + 8 + at - FACE_TAIL, 4);
         const uint32_t end = read(file, list + 8 + at - 1, 1);
 
-        Bytes new_faces, new_vertices, new_colours;
+        Bytes new_faces, new_vertices, new_colours, new_materials;
+        std::vector<uint32_t> brought; // the colours, each once
         int corners = 0;
         for (const Face& face : faces) {
             append(new_faces, 1, (face.count == 4) ? QUAD : TRIANGLE);
             for (int i = 0; i < face.count; i++, corners++) {
                 const Corner& c = face.corners[i];
                 append(new_faces, 2, first_vertex + corners);
-                append(new_faces, 2, first_colour + corners);
+                append(new_faces, 2, first_material + colour_number(brought, c));
                 append(new_faces, c.s);
                 append(new_faces, c.t);
                 append(new_vertices, 2, (uint32_t)nearest(c.x));
                 append(new_vertices, 2, (uint32_t)nearest(c.y));
                 append(new_vertices, 2, (uint32_t)nearest(c.z));
                 append(new_vertices, 3, 0x00007F); // its normal: toward the viewer
-                append(new_colours, 1, (uint32_t)nearest(c.r));
-                append(new_colours, 1, (uint32_t)nearest(c.g));
-                append(new_colours, 1, (uint32_t)nearest(c.b));
-                append(new_colours, 1, 0xFF);
             }
             append(new_faces, 4, look);
             append(new_faces, 1, end);
         }
+        for (size_t i = 0; i < brought.size(); i++) {
+            append(new_colours, 4, brought[i]);
+            // As the room's own: a kind, its colour, and the same three numbers in each.
+            append(new_materials, 2, 4);
+            append(new_materials, 2, first_colour + (uint32_t)i);
+            append(new_materials, 2, 4);
+            append(new_materials, 50.0f);
+            append(new_materials, 2, 3);
+        }
+        if (first_material + brought.size() > MATERIALS_MOST) {
+            return false;
+        }
         insert(file, FAC1, at, new_faces, (int)faces.size());
         insert(file, VTX1, 8 + first_vertex * VERTEX_BYTES, new_vertices, corners);
-        insert(file, COL1, 2 + first_colour * COLOUR_BYTES, new_colours, corners);
+        insert(file, COL1, 2 + first_colour * COLOUR_BYTES, new_colours, (int)brought.size());
+        insert(file, MAT1, 2 + first_material * MATERIAL_BYTES, new_materials, (int)brought.size());
         write(file, 4, 4, (uint32_t)file.size() - 8);
         return true;
     }
@@ -363,11 +402,11 @@ namespace {
         return nullptr;
     }
 
-    // What the file grows by, with room for the three chunks' fillers.
+    // The most the file grows by: a colour and a material for every corner, and the four chunks' fillers.
     uint32_t added_bytes(const Room& room) {
-        size_t bytes = 3;
+        size_t bytes = 4;
         for (const Face& face : both_sides(room.side)) {
-            bytes += face_bytes(face.count) + face.count * (VERTEX_BYTES + COLOUR_BYTES);
+            bytes += face_bytes(face.count) + face.count * (VERTEX_BYTES + COLOUR_BYTES + MATERIAL_BYTES);
         }
         return (uint32_t)((bytes + 1) & ~(size_t)1);
     }
