@@ -12,8 +12,9 @@
 
 // Whether an overlay is a duel whose picture is carried on past its sides.
 s32 duel_sides_overlay(s32 overlay);
-// Paints both sides of an overlay's picture: `canvas` holds the picture itself (RGBA8888) in its middle already.
-void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W]);
+// Paints both sides of an overlay's picture, `reach` pixels out: `canvas` holds the picture itself (RGBA8888) in its
+// middle already.
+void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W], s32 reach);
 
 // How far along background.c draws the overlay's map, on a map DUEL_CANVAS_W wide: DUEL_SIDE where the window shows
 // something past its sides, 0 where it doesn't or the overlay isn't a duel (duel_sides.c).

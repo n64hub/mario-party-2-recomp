@@ -395,9 +395,10 @@ static f32 top_edge(void) {
 // scenes whose 3D stands on the picture, which zoomed would move out from under it: the minigames (0x01-0x3C), the
 // ranking after them (0x3D), the boards and their duels (0x3E-0x4A; the duels' pictures go on past their sides,
 // duel_sides.c) and Rules Land's board (0x4C); and the boot's logos (0x57) and the title and its opening (0x62), whose
-// curtains, logo and PRESS START are laid out on 4:3. A scene
-// zoomed whole, its 3D with its picture (widescreen.c's zoomed_scenes: minigames, Last 5 Turns (0x40), and past ZOOM_KEPT_LAST a board's ending, 0x4F and 0x50, a Bowser Space, 0x53, and Mini-Game Coaster's
-// worlds, 0x64-0x6C, whose maps zoomed alone slid out from under the 3D standing on them), has its map zoomed as much
+// curtains, logo and PRESS START are laid out on 4:3. A scene zoomed whole, its 3D with its picture (widescreen.c's
+// zoomed_scenes: minigames, Last 5 Turns (0x40), and past ZOOM_KEPT_LAST a board's ending, 0x4F and 0x50, a Bowser
+// Space, 0x53, and Mini-Game Coaster's worlds, 0x64-0x6C, whose maps zoomed alone slid out from under the 3D standing
+// on them), has its map zoomed as much
 // as its 3D is (widescreen_scene_zoom), up to its widest, about the line it is (widescreen_scene_centre). A sprite that is
 // a piece of the map's picture is zoomed with it (widescreen_map_sprites: Mystery Land's opening).
 #define ZOOM_KEPT_LAST 0x4C

@@ -35,6 +35,8 @@ static u32 canvas[DUEL_MAP_H][DUEL_CANVAS_W] __attribute__((aligned(16)));
 static u32 tile_keys[MAP_ROWS][MAP_COLUMNS];
 static s32 canvas_overlay = -1;
 static s32 changed;
+// How far out the sides are painted.
+static s32 painted;
 
 // How many tiles' width of each side the window shows.
 static s32 side_tiles(void) {
@@ -133,6 +135,8 @@ void duel_sides_draw(Gfx** gfx, s32 see_through) {
     // with the one past it, it goes over into the side as every other does. Not where it is see-through: over itself it
     // would stand out.
     s32 over = see_through ? 0 : 1;
+    // Only as far out as the window shows, and the column past it (draw_columns): a wide side takes several times as long.
+    s32 reach = (tiles * TILE_WIDTH + 1 < DUEL_SIDE) ? (tiles * TILE_WIDTH + 1) : DUEL_SIDE;
 
     for (y = 0; y < MAP_ROWS; y++) {
         for (x = 0; x < MAP_COLUMNS; x++) {
@@ -141,9 +145,10 @@ void duel_sides_draw(Gfx** gfx, s32 see_through) {
             }
         }
     }
-    if (changed) {
+    if (changed || (painted < reach)) {
         changed = FALSE;
-        duel_sides_paint(canvas_overlay, canvas);
+        painted = reach;
+        duel_sides_paint(canvas_overlay, canvas, reach);
     }
     gDPSetTextureImage((*gfx)++, G_IM_FMT_RGBA, G_IM_SIZ_32b, DUEL_CANVAS_W, canvas);
     for (i = 0; i < tiles; i++) {

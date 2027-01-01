@@ -174,7 +174,7 @@ static u32 matched(u32 pixel, s32 y, s32 from_near, s32 match, s32 match_row) {
     return to;
 }
 
-static void paint(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p) {
+static void paint(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p, s32 reach) {
     s32 n, i, y;
 
     for (n = 0; n < p->count; n++) {
@@ -184,6 +184,9 @@ static void paint(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p) {
         // It starts whole where it meets the picture itself.
         s32 soft_near = ((meets >= 0) && (meets < DUEL_MAP_W)) ? 0 : p->soft_x;
 
+        if ((to + p->width <= -reach) || (to >= DUEL_MAP_W + reach)) {
+            continue;
+        }
         if (p->match > 0) {
             meet(canvas, p, meets, left ? (p->x + p->width) : (p->x - 1), left ? (p->width - 1) : 0);
         }
@@ -192,7 +195,7 @@ static void paint(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p) {
             s32 from_near = left ? (p->width - 1 - i) : i;
             s32 across = soft_at(from_near, soft_near) * soft_at(p->width - 1 - from_near, p->soft_x) >> 8;
 
-            if ((x < -DUEL_SIDE) || (x >= DUEL_MAP_W + DUEL_SIDE) || ((x >= 0) && (x < DUEL_MAP_W))) {
+            if ((x < -reach) || (x >= DUEL_MAP_W + reach) || ((x >= 0) && (x < DUEL_MAP_W))) {
                 continue;
             }
             for (y = 0; y < DUEL_MAP_H; y++) {
@@ -218,7 +221,7 @@ static void paint(u32 (*canvas)[DUEL_CANVAS_W], const Piece* p) {
 #define PLANKS_MATCH 24
 
 // The planks on one side, outward from the map (`way` -1 or 1), so that the second plank's width is taken from the first.
-static void lay_planks(u32 (*canvas)[DUEL_CANVAS_W], const Planks* planks, s32 way) {
+static void lay_planks(u32 (*canvas)[DUEL_CANVAS_W], const Planks* planks, s32 way, s32 reach) {
     s32 apart = (way < 0) ? planks->left : planks->right;
     s32 edge = DUEL_SIDE + ((way < 0) ? 0 : (DUEL_MAP_W - 1));
     s32 x, y;
@@ -232,16 +235,16 @@ static void lay_planks(u32 (*canvas)[DUEL_CANVAS_W], const Planks* planks, s32 w
     for (y = planks->top; y < DUEL_MAP_H; y++) {
         s32 wide = apart * (y - planks->level) / (DUEL_MAP_H - 1 - planks->level);
 
-        for (x = 1; x <= DUEL_SIDE; x++) {
+        for (x = 1; x <= reach; x++) {
             canvas[y][edge + way * x] = matched(canvas[y][edge + way * (x - wide)], y, x - 1, PLANKS_MATCH, 0);
         }
     }
 }
 
-static void darken(u32 (*canvas)[DUEL_CANVAS_W], s32 dark, s32 dark_at) {
+static void darken(u32 (*canvas)[DUEL_CANVAS_W], s32 dark, s32 dark_at, s32 reach) {
     s32 x, y, shift;
 
-    for (x = 0; x < DUEL_SIDE; x++) {
+    for (x = 0; x < reach; x++) {
         s32 t = (x + 1 >= dark_at) ? 256 : ((x + 1) * 256 / dark_at);
         // Smoothly in and out: 3t^2 - 2t^3.
         s32 keep = 256 - (((256 - dark) * ((t * t * (768 - 2 * t)) >> 16)) >> 8);
@@ -264,7 +267,7 @@ static void darken(u32 (*canvas)[DUEL_CANVAS_W], s32 dark, s32 dark_at) {
     }
 }
 
-void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W]) {
+void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W], s32 reach) {
     const DuelSides* duel = duel_of(overlay);
     s32 i, y;
 
@@ -278,13 +281,13 @@ void duel_sides_paint(s32 overlay, u32 (*canvas)[DUEL_CANVAS_W]) {
         }
     }
     for (i = 0; i < duel->count; i++) {
-        paint(canvas, &duel->pieces[i]);
+        paint(canvas, &duel->pieces[i], reach);
     }
     if (duel->planks.left > 0) {
-        lay_planks(canvas, &duel->planks, -1);
-        lay_planks(canvas, &duel->planks, 1);
+        lay_planks(canvas, &duel->planks, -1, reach);
+        lay_planks(canvas, &duel->planks, 1, reach);
     }
     if (duel->dark_at > 0) {
-        darken(canvas, duel->dark, duel->dark_at);
+        darken(canvas, duel->dark, duel->dark_at, reach);
     }
 }
