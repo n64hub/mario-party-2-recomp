@@ -1863,3 +1863,16 @@ text = "{ void duel_relics_out(uint8_t*, recomp_context*); recomp_context c = *c
 func = "func_80104DF4_2AAF94_DesertDuel"
 before_vram = 0x80104ED8
 text = "{ void duel_weed_rolls(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; c.r5 = ctx->r17; duel_weed_rolls(rdram, &c); }"
+
+# Skateboard Scamper: the two kinds of blocks that rise and sink in the floor, each just hidden for good 500 units behind
+# the players (s0: the block, its model's slot first in the list at +0x40): shown again in a window wider than 4:3, which
+# still has its place in view (patches/widescreen.c).
+[[patches.hook]]
+func = "func_801057C8_235118_SkateboardScamper"
+before_vram = 0x80105920
+text = "{ void scamper_block_passed(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = MEM_H(0, (gpr)(int32_t)MEM_W(0x40, ctx->r16)); scamper_block_passed(rdram, &c); }"
+
+[[patches.hook]]
+func = "func_80105984_2352D4_SkateboardScamper"
+before_vram = 0x80105ADC
+text = "{ void scamper_block_passed(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = MEM_H(0, (gpr)(int32_t)MEM_W(0x40, ctx->r16)); scamper_block_passed(rdram, &c); }"

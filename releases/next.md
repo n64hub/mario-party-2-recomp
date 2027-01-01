@@ -1,0 +1,2 @@
+- **Skateboard Scamper's hall goes on to the window's sides.** In a wide window the left of the picture was black from READY until two seconds after GO!, the right of it at the finish, and the floor had black holes where the moving blocks had gone by. Both end walls and the brick under the floor now go on past the picture's edge, and the blocks stay in place until they are out of sight.
+- **Everyone needs this version to play together online**, as with every release that changes the game's own code.
