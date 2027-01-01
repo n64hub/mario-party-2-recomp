@@ -110,6 +110,7 @@ static s32 scene_centre = SCREEN_HEIGHT / 2;
 // The window's own shape, for what only draws (a picture's sides, the HUD); what stays in the game's memory reads
 // play_aspect_ratio (frame_facts.c's: the match's agreed shape in online play, the window's out of one).
 f32 mp_aspect_ratio(void);
+f32 mp_hud_share(void);
 f32 play_aspect_ratio(void);
 // A stage model widened for the shape the game plays by (lib/mario-party-engine's board_back.c), its scale in x: its
 // vertices stay in the game's memory, so every window of a match widens it alike.
@@ -817,6 +818,10 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         if (scene_split_cut && (bottom == (SCREEN_HEIGHT - OVERSCAN) * 4)) {
             bottom = SCREEN_HEIGHT * 4;
         }
+        // Its edges inside the screen where they land whether RT64 fits its pass or not, for the HUD placement
+        // (camera_view_hud_share): as the winner's view of Shell Shocked grew, the one beside it stopped 24 pixels of
+        // 1280 short of the line between them for one step of the game (n64hub/mario-party-trinity-recomp#978).
+        camera_view_hud_share(mp_hud_share());
         camera_view_split_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
         return;
     }
