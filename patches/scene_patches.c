@@ -197,8 +197,9 @@ static const PatchedScene patched_scenes[] = {
 };
 
 // The lists the engine draws the blocks in, a picture's in one of them in turn, as many and as long as it takes them:
-// three commands a copy, a 32:9 window's at most, Balloon Burst's (about 18,600).
-#define PATCH_COMMANDS 20480
+// three commands a copy, a 32:9 window's at most, Balloon Burst's (over 20,480: with that many, its lowest rows weren't
+// drawn).
+#define PATCH_COMMANDS 40960
 static Gfx patch_lists[8][PATCH_COMMANDS];
 
 // The scene overlay starting, held at its 4:3 size in a wider window (widescreen.c's widescreen_overlay): its picture's
