@@ -43,9 +43,22 @@ static const Piece desert_duel[] = {
     FLAT(114, 110, 91, 39, 320, 112, 77, 5, 14, 3, 20),
 };
 
-#define DUEL(overlay, pieces, dark, dark_at) { overlay, pieces, sizeof(pieces) / sizeof(pieces[0]), dark, dark_at }
+// Saber Swipes (0x42): sky beside the cloud, and the sea with a post of the dock; the dock itself is its planks.
+static const Piece pirate_duel[] = {
+    FLAT(128, 0, 190, 72, -190, 0, -170, 2, 20, 8, 20),
+    FLAT(128, 0, 190, 72, 320, 0, 170, 2, 20, 8, 20),
+    FLAT(301, 64, 18, 48, -18, 64, -14, 23, 4, 7, 8),
+    FLAT(301, 64, 18, 48, 320, 64, 14, 23, 4, 7, 8),
+    FLAT(0, 112, 53, 39, -53, 112, -53, 7, 0, 0, 16),
+    FLAT(256, 112, 64, 39, 320, 112, 64, 5, 0, 0, 20),
+};
+
+#define DUEL_PLANKS(overlay, pieces, dark, dark_at, top, level, left, right) \
+    { overlay, pieces, sizeof(pieces) / sizeof(pieces[0]), dark, dark_at, { top, level, left, right } }
+#define DUEL(overlay, pieces, dark, dark_at) DUEL_PLANKS(overlay, pieces, dark, dark_at, 0, 0, 0, 0)
 static const DuelSides duels[] = {
     DUEL(0x3F, desert_duel, 256, 0),
+    DUEL_PLANKS(0x42, pirate_duel, 256, 0, 151, 99, 184, 192),
     DUEL(0x48, psychic_safari, 256, 0),
     DUEL(0x4A, rock_paper_mario, 0, 110),
 };
