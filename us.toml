@@ -1170,7 +1170,8 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 
 # Mallet-Go-Round's ruins, drawn in rectangles of its own by the function an object of the minigame's draws with
 # (func_8007A27C_7AE7C at 0x80102AA4), through the display list's pointer at 0x800FDBCC, every path out of it through
-# 0x801050A4: held at 4:3 the same way, its walls and bushes going on to the window's sides.
+# 0x801050A4: held at 4:3 the same way, its walls and bushes going on to the window's sides. It is 318 pixels wide, and
+# the engine puts a scene's pieces beside a narrower picture than the screen only where mp_hud_patches_picture names it.
 [[patches.hook]]
 func = "func_80104BC8_108388_MalletGoRound"
 before_vram = 0x80104BC8
@@ -1179,7 +1180,7 @@ text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture
 [[patches.hook]]
 func = "func_80104BC8_108388_MalletGoRound"
 before_vram = 0x801050A4
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+text = "{ void mp_hud_patches_picture(uint8_t*, float, float, float, float); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_patches_picture(rdram, 240.0f, 0.0f, 0.0f, 1.0f); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 # Dizzy Dancing's music box front, the picture's rows 160 to 240 drawn again over the 3D (the players at the clouds'
 # near edge go behind it) by func_8010311C_2707FC_DizzyDancing in rectangles of its own, 4 rows each, through the

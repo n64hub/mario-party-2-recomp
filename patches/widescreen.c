@@ -996,6 +996,11 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 //   3D, go on with it (widescreen_salvage_cliffs); the submarines stop where they do at 4:3.
 static const u8 held_scenes[] = { 0x03, 0x05, 0x06, 0x07, 0x0A, 0x0D, 0x1B, 0x3C };
 
+// Mallet-Go-Round's picture is 318 pixels by 238 from the screen's top left, black in the two rows under it and the two
+// columns at its right: beside sides that reach the window's bottom that was a black line. Held at this width over its
+// height, zoomed 1.02 times about the middle, it ends at the screen's bottom.
+#define MALLET_GO_ROUND_WIDEST 1.36f
+
 // Toad in the Box's floor, a checker in perspective, from its row 188 at the picture's sides (above, the curtains' hems)
 // to the screen's bottom: for each row, in sixteenths of a pixel, where the square its first pixel is in ends and how
 // wide the squares are there, and where the one its last pixel is in starts and how wide those are, for the engine to
@@ -1278,7 +1283,7 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(held_scenes); i++) {
         if (held_scenes[i] == overlay) {
             if (recomp_bg_zoom_2d()) {
-                scene_zoomed = 4.0f / 3.0f;
+                scene_zoomed = (overlay == 0x06) ? MALLET_GO_ROUND_WIDEST : 4.0f / 3.0f;
             } else {
                 widest = 4.0f / 3.0f;
             }
