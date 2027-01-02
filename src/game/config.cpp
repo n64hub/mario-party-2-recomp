@@ -133,7 +133,7 @@ void marioparty2::init_config() {
         bg_zoom_2d_option,
         "2D Backgrounds",
         "How a 2D picture of the screen's size, behind a menu, a board's opening or a results screen, is shown in "
-        "widescreen, and the minigames played on such a picture (Looney Lumberjacks' river bank, Coffin Congestion's room "
+        "widescreen, and the minigames played on such a picture (Looney Lumberjacks' river bank, Toad Bandstand's stage "
         "and others), zoomed with the players on it, and Rainbow Run's sky, zoomed behind its 3D. A minigame's or a "
         "board's own picture, the logos and the title "
         "are otherwise left as they are."
