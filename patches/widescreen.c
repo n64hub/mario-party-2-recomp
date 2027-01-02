@@ -896,15 +896,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   the cabin at its right, and nothing past them; 2.0, where the players' feet still show at the bottom. The bank is
 //   scaled as the minigame opens, so it is zoomed by its own hook (widescreen_lumberjacks_bank), which zooms the scene
 //   further where the winners' close-up leaves the bank short of the screen's sides, a 4:3 window's too.
-// - 0x03, Coffin Congestion: the stone room, the barred arch and the two lamps on its back wall (their flickering glow
-//   three 3D quads in front of them, which a stretch left behind toward the arch); 2.0, the lower row of coffins' feet
-//   cut, what is in them still in view.
-// - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, drawn in rectangles of
-//   its own by func_80107608_1045E8_GiveMeABrake and zoomed by its hooks in us.toml; 1.45, as its ring of carts
-//   fills the screen's height and the train runs past its top.
-// - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks, drawn in rectangles
-//   of its own by func_80104BC8_108388_MalletGoRound and zoomed by its hooks in us.toml; 1.7, where the player with the
-//   mallet below them is still in view.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
 // - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
 //   picture (file 0x2D0003) func_8007A7FC_7B3FC draws in its own rectangles, which the engine's mp_hud_picture_start
@@ -977,6 +968,16 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 // window's sides at its own, blocks of the picture drawn again past its sides out to the window's by a table of the
 // scene's (scene_patches.c, rakin_em_in.c): the engine's recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1
 // times, and recomp_hud_scene_patches. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
+// - 0x03, Coffin Congestion: the stone room, the barred arch and the two lamps on its back wall, their flickering glow
+//   three 3D quads in front of them; a wall of the room's stones goes on into shadow. Zoomed 1.33 times in a 16:9 window
+//   it lost the lamps' tops, the arch's top and the lower coffins' feet, and it was black past 2.0
+//   (n64hub/mario-party-trinity-recomp#1145, as the next two).
+// - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, drawn in rectangles of its own by
+//   func_80107608_1045E8_GiveMeABrake (us.toml's hooks). Zoomed to 1.45, as its ring of carts fills the screen's height,
+//   it lost the fence's top and the cactus at the bottom, with black beside it in a 16:9 window.
+// - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks, drawn in rectangles
+//   of its own by func_80104BC8_108388_MalletGoRound (us.toml's hooks). Zoomed to 1.7 it lost the ruins' top and the
+//   stairs and the bush at the bottom, with a thin line of black beside it in a 16:9 window.
 // - 0x07, Grab Bag: the six-sided ring in a crowd of Shy Guys, drawn in rectangles of its own
 //   (func_80104D8C_10E39C_GrabBag, us.toml), its front rows again over the players.
 // - 0x0A, Rakin' 'em In (rakin_em_in.c): the trees' leaves, the hedge and the grass go on. Zoomed to 1.6 it lost the
@@ -993,7 +994,7 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off. Zoomed 1.6 times it lost the clouds and the timer's
 //   row of the sky at the top and the sea floor at the bottom, and was black past 1.6 (#1035). The cliffs at its sides,
 //   3D, go on with it (widescreen_salvage_cliffs); the submarines stop where they do at 4:3.
-static const u8 held_scenes[] = { 0x07, 0x0A, 0x0D, 0x1B, 0x3C };
+static const u8 held_scenes[] = { 0x03, 0x05, 0x06, 0x07, 0x0A, 0x0D, 0x1B, 0x3C };
 
 // Toad in the Box's floor, a checker in perspective, from its row 188 at the picture's sides (above, the curtains' hems)
 // to the screen's bottom: for each row, in sixteenths of a pixel, where the square its first pixel is in ends and how
@@ -1061,7 +1062,6 @@ static const s32 toad_box_floor[SCREEN_HEIGHT - TOAD_BOX_FLOOR_TOP][4] = {
 static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x03, 2.0f },  { 0x05, 1.45f }, { 0x06, 1.7f },
     { 0x18, 2.0f },  { 0x1D, 1.55f }, { 0x24, 1.5f },
     { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },
     { 0x40, 2.0f },  { 0x4F, 2.0f },  { 0x50, 2.0f },  { 0x53, 2.0f },
@@ -1226,7 +1226,7 @@ static void cake_items_reset(void);
 static void sphinx_reset(void);
 void widescreen_honeycomb_line(void);
 
-// The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (stage_curtains.c): a picture
+// The scenes drawn at 4:3 whole, with dark blue stage curtains over the window's sides past it (stage_curtains.c): a picture
 // made for 4:3, ending at its sides, with nothing at its top or bottom a zoom can cut. At 2D Backgrounds' Original the
 // sides are black.
 // - 0x04, Hammer Slammer (the space tower the players hit to launch their rockets): its space, planets and a comet, the

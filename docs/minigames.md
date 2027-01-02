@@ -20,7 +20,7 @@ issues.
     black past it, a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
     on still show. Where the picture's sides are a pattern (a brick wall, a parquet), it goes on past N to the window's
     sides instead of black, and the cell says so. At 2D Backgrounds' Original it is drawn at 4:3.
-  - *curtains: why*: drawn at 4:3 whole, with red stage curtains pulled back over the window's sides past it, at any
+  - *curtains: why*: drawn at 4:3 whole, with dark blue stage curtains pulled back over the window's sides past it, at any
     width (`patches/stage_curtains.c`). At 2D Backgrounds' Original the sides are black.
   - *4:3: why*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
     which a stretch would distort and the 3D stands on.
@@ -34,10 +34,10 @@ issues.
 |---|---|---|---|
 | Bowser Slots (0x01) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
 | Roll Out the Barrels (0x02) | narrower: 2.1 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Out+the+Barrels%22) |
-| Coffin Congestion (0x03) | zoomed to 2.0: the lamps' tops, the lower coffins' feet | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Coffin+Congestion%22) |
+| Coffin Congestion (0x03) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Coffin+Congestion%22) |
 | Hammer Slammer (0x04) | curtains: its painted space ends at 4:3's sides, drawn whole | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
-| Give Me a Brake! (0x05) | zoomed to 1.45: desert past the ring of carts | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Give+Me+a+Brake%21%22) |
-| Mallet-Go-Round (0x06) | zoomed to 1.7: ruins above the blocks, below the mallet | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mallet-Go-Round%22) |
+| Give Me a Brake! (0x05) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Give+Me+a+Brake%21%22) |
+| Mallet-Go-Round (0x06) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mallet-Go-Round%22) |
 | Grab Bag (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
 | Lava Tile Isle (0x08) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lava+Tile+Isle%22) |
 | Bumper Balloon Cars (0x09) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balloon+Cars%22) |

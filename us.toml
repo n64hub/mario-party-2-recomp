@@ -1145,15 +1145,16 @@ func = "func_80105E50_249760_ShyGuySays"
 before_vram = 0x80105FB8
 text = "{ void widescreen_shy_guy_clouds(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int16_t)ctx->r19; widescreen_shy_guy_clouds(rdram, ctx); *ctx = saved; }"
 
-# Hammer Slammer's red stage curtains at a wide window's sides (patches/stage_curtains.c), over the 3D and the items and
+# Hammer Slammer's stage curtains at a wide window's sides (patches/stage_curtains.c), over the 3D and the items and
 # under the sprites in front, which this function draws: a0 is the address of the display list's pointer.
 [[patches.hook]]
 func = "SprLayerHook"
 before_vram = 0x80081824
 text = "{ void stage_curtains_draw(uint8_t*, recomp_context*); recomp_context saved = *ctx; stage_curtains_draw(rdram, ctx); *ctx = saved; }"
 
-# Give Me a Brake!'s desert, drawn over the 3D in the function's own rectangles, zoomed with the scene to a wide window's
-# sides at 2D Backgrounds' Zoom to Fill (zoomed_scenes in patches/widescreen.c): the engine's mp_hud_zoomed_picture_start
+# Give Me a Brake!'s desert, drawn over the 3D in the function's own rectangles, held whole at 4:3 at
+# 2D Backgrounds' Zoom to Fill, its dirt going on to a wide window's sides (held_scenes in patches/widescreen.c,
+# patches/scene_patches.c): the engine's mp_hud_zoomed_picture_start
 # and mp_hud_zoomed_picture_end around the code that draws it, which writes the game's display list (0x800FDBCC).
 [[patches.hook]]
 func = "func_80107608_1045E8_GiveMeABrake"
@@ -1167,8 +1168,7 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 
 # Mallet-Go-Round's ruins, drawn in rectangles of its own by the function an object of the minigame's draws with
 # (func_8007A27C_7AE7C at 0x80102AA4), through the display list's pointer at 0x800FDBCC, every path out of it through
-# 0x801050A4: zoomed with the scene the same way. Unzoomed, they stayed 4:3 while the 3D on them, the block stacks and
-# the players, was zoomed.
+# 0x801050A4: held at 4:3 the same way, its walls and bushes going on to the window's sides.
 [[patches.hook]]
 func = "func_80104BC8_108388_MalletGoRound"
 before_vram = 0x80104BC8

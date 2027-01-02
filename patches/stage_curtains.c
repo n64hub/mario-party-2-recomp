@@ -1,18 +1,20 @@
-// The red stage curtains at a wide window's sides in Hammer Slammer (overlay 0x04). Its picture is made for 4:3: the
-// tower's light is at the screen's top and the seesaw and the player at its bottom, so nothing of it can be cut to fill
-// a wider window, and its painted space ends at the screen's sides. It is drawn at 4:3 whole (widescreen.c's
+// The dark blue stage curtains at a wide window's sides in Hammer Slammer (overlay 0x04). Its picture is made for 4:3:
+// the tower's light is at the screen's top and the seesaw and the player at its bottom, so nothing of it can be cut to
+// fill a wider window, and its painted space ends at the screen's sides. It is drawn at 4:3 whole (widescreen.c's
 // curtain_scenes), and the window's sides past it are two curtains pulled back, the same as at the sides of Mario Party
 // 3's Winner's Wheel (its patches/game_guy_curtains.c): a darker one hanging straight behind, its inner edge over the
 // picture's side by a few pixels (so no seam shows between them), and a brighter one in front, gathered at a tie and
 // flaring out under it.
 //
-// Their cloth is the game's own, a stage's red curtain and its gold trim (CURTAIN_FILE's textures CLOTH_BMP, 32x32
-// texels, and TRIM_BMP, 32x16, 16 colours each), read from the player's ROM as the minigame starts. The cloth is one
-// fold, nearly as dark where it is light as where it is dark, so its light and dark are drawn apart to FOLD_DARK and
-// FOLD_LIGHT, as bright as Mario Party 3's. A pleat is one texture wide, every other one mirrored, and a wider window
-// shows more pleats, never wider ones: they hang out to FAR pixels past 4:3 on each side, a 48:9 window's. The front
-// curtain's hem is the trim, its points down, cut out around them so the curtain behind, which hangs on past the
-// screen's bottom, shows there.
+// Their cloth is the game's own, a stage's curtain and its gold trim (CURTAIN_FILE's textures CLOTH_BMP, 32x32 texels,
+// and TRIM_BMP, 32x16, 16 colours each), read from the player's ROM as the minigame starts. The cloth is one fold,
+// nearly as dark where it is light as where it is dark, so its light and dark are drawn apart to fold_dark and
+// fold_light: red in the file, here the midnight blue of the picture's space, and the trim's gold dimmed to go with it,
+// so the eye stays on the tower (red and bright, they stood out of the picture: Mario Party Trinity #1145). They cast a
+// soft shadow on the picture along their inner edge, and grow darker out to the window's sides. A pleat is one texture
+// wide, every other one mirrored, and a wider window shows more pleats, never wider ones: they hang out to FAR pixels
+// past 4:3 on each side, a 48:9 window's. The front curtain's hem is the trim, its points down, cut out around them so
+// the curtain behind, which hangs on past the screen's bottom, shows there.
 //
 // us.toml's hook at the start of SprLayerHook draws them. The game draws a frame's 3D first, with the items in their
 // frames over it, then calls that function for the sprites in front (the countdown, FINISH), then the text windows and
@@ -42,9 +44,7 @@ void HuMemMemoryFreePerm(void* data);
 #define TRIM_BMP 17
 #define CLOTH 32 // texels across, and down with the trim under the cloth
 #define TRIM 16  // the trim's rows
-#define FOLD_DARK 50
-#define FOLD_LIGHT 200
-#define FOLD_SHINE 25 // the green and blue of the cloth where it is lightest
+#define TRIM_BRIGHT 180 // how bright the trim's own colours are drawn, out of 255
 #define COLORS 16
 
 // The mesh's vertices are in sixteenths of a pixel.
@@ -63,14 +63,25 @@ void HuMemMemoryFreePerm(void* data);
 #define TIE 152.0f
 #define SIDES 2
 #define COLUMNS ((BACK_PLEATS + 1) + (FRONT_PLEATS + 1))
-// The commands of a side's pleats (a load of vertices and fourteen quads each, two triangles a command), and those
-// around them.
-#define COMMANDS (SIDES * (BACK_PLEATS + FRONT_PLEATS) * ROWS + 96)
+// A side's shadow on the picture: how many pixels in from the curtains' inner edge it reaches, and how dark it is at the
+// edge, out of 255. And the dark over the curtains: where it starts and is darkest, in pixels past 4:3's side, and how
+// dark that is.
+#define SHADOW 20.0f
+#define SHADOW_ALPHA 150
+#define DARK_FROM 4.0f
+#define DARK_TO 90.0f
+#define DARK_ALPHA 90
+#define SHADE_COLUMNS 3
+// The commands of a side's pleats, its shadow's and its dark's (a load of vertices and fourteen quads each, two
+// triangles a command), and those around them.
+#define COMMANDS (SIDES * (BACK_PLEATS + FRONT_PLEATS + (SHADE_COLUMNS - 1) * 2) * ROWS + 112)
 
 static s32 hung; // whether the scene playing has the curtains, and the sides are theirs and not black
 static s32 sewn; // whether the mesh and the lists are made
 static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
 static Vtx mesh[SIDES][COLUMNS][ROWS];
+static Vtx shadow[SIDES][SHADE_COLUMNS][ROWS];
+static Vtx dark[SIDES][SHADE_COLUMNS][ROWS];
 static Gfx draw[COMMANDS];
 static Gfx restore[16];
 static Mtx projection;
@@ -116,6 +127,14 @@ static const u8* texel(const u8* bmp, const u8* pal, s32 i) {
     return pal + 4 + ((index < be16(pal + 2)) ? index : 0) * 4;
 }
 
+// The cloth's colours where its fold is darkest and lightest.
+static const u8 fold_dark[3] = { 10, 14, 44 };
+static const u8 fold_light[3] = { 46, 64, 150 };
+
+static s32 fold(s32 channel, f32 lit) {
+    return fold_dark[channel] + (s32)((f32)(fold_light[channel] - fold_dark[channel]) * lit);
+}
+
 // The curtains' texture from the game's file, its colours 16-bit: the cloth's first row, its light and dark drawn apart,
 // down to the trim, which is upside down.
 static void read_cloth(void) {
@@ -129,22 +148,20 @@ static void read_cloth(void) {
         return;
     }
     if (texture(data, CLOTH_BMP, CLOTH, &bmp, &pal)) {
-        s32 dark = 255;
-        s32 light = 0;
+        s32 darkest = 255;
+        s32 lightest = 0;
 
         for (x = 0; x < CLOTH; x++) {
             s32 red = texel(bmp, pal, x)[0];
 
-            dark = (red < dark) ? red : dark;
-            light = (red > light) ? red : light;
+            darkest = (red < darkest) ? red : darkest;
+            lightest = (red > lightest) ? red : lightest;
         }
         for (x = 0; x < CLOTH; x++) {
-            f32 lit = (light > dark) ? ((f32)(texel(bmp, pal, x)[0] - dark) / (f32)(light - dark)) : 1.0f;
-            s32 red = FOLD_DARK + (s32)((FOLD_LIGHT - FOLD_DARK) * lit);
-            s32 shine = (s32)(FOLD_SHINE * lit * lit);
+            f32 lit = (lightest > darkest) ? ((f32)(texel(bmp, pal, x)[0] - darkest) / (f32)(lightest - darkest)) : 1.0f;
 
             for (y = 0; y < CLOTH - TRIM; y++) {
-                cloth[y * CLOTH + x] = GPACK_RGBA5551(red, shine, shine, 1);
+                cloth[y * CLOTH + x] = GPACK_RGBA5551(fold(0, lit), fold(1, lit), fold(2, lit), 1);
             }
         }
     }
@@ -152,8 +169,11 @@ static void read_cloth(void) {
         for (y = 0; y < TRIM; y++) {
             for (x = 0; x < CLOTH; x++) {
                 const u8* c = texel(bmp, pal, (TRIM - 1 - y) * CLOTH + x);
+                s32 red = c[0] * TRIM_BRIGHT / 255;
+                s32 green = c[1] * TRIM_BRIGHT / 255;
+                s32 blue = c[2] * TRIM_BRIGHT / 255;
 
-                cloth[(CLOTH - TRIM + y) * CLOTH + x] = GPACK_RGBA5551(c[0], c[1], c[2], c[3] >> 7);
+                cloth[(CLOTH - TRIM + y) * CLOTH + x] = GPACK_RGBA5551(red, green, blue, c[3] >> 7);
             }
         }
     }
@@ -228,6 +248,42 @@ static void sew_curtain(s32 side, Vtx (*columns)[ROWS], s32 pleats, void (*shape
     }
 }
 
+// A point of the shadow or the dark: black, as dark as its alpha.
+static void shade_vertex(Vtx* v, s32 side, f32 out, s32 y, s32 alpha) {
+    v->v.ob[0] = (s16)((side == 0) ? (-out * UNIT) : ((SCREEN_W + out) * UNIT));
+    v->v.ob[1] = y * UNIT;
+    v->v.ob[2] = 0;
+    v->v.flag = 0;
+    v->v.tc[0] = v->v.tc[1] = 0;
+    v->v.cn[0] = v->v.cn[1] = v->v.cn[2] = 0;
+    v->v.cn[3] = alpha;
+}
+
+// A side's shadow, from the curtains' inner edge in over the picture, quicker near the edge, and the dark over them.
+static void sew_shades(s32 side) {
+    static const u8 shadow_alpha[SHADE_COLUMNS] = { SHADOW_ALPHA, SHADOW_ALPHA * 3 / 10, 0 };
+    static const u8 dark_alpha[SHADE_COLUMNS] = { 0, DARK_ALPHA, DARK_ALPHA };
+    static const f32 dark_at[SHADE_COLUMNS] = { DARK_FROM, DARK_TO, FAR };
+    s32 column;
+    s32 row;
+
+    for (row = 0; row < ROWS; row++) {
+        s32 y = (row < ROWS - 1) ? (row * 16) : SCREEN_H;
+        f32 edge;
+        f32 front_edge;
+        f32 width;
+
+        back_shape((f32)y, &edge, &width);
+        front_shape((f32)y, &front_edge, &width);
+        edge = (front_edge < edge) ? front_edge : edge;
+        for (column = 0; column < SHADE_COLUMNS; column++) {
+            shade_vertex(&shadow[side][column][row], side,
+                         edge - SHADOW * (f32)column / (f32)(SHADE_COLUMNS - 1), y, shadow_alpha[column]);
+            shade_vertex(&dark[side][column][row], side, dark_at[column], y, dark_alpha[column]);
+        }
+    }
+}
+
 static Gfx* draw_curtain(Gfx* gfx, Vtx (*columns)[ROWS], s32 pleats) {
     s32 pleat;
     s32 row;
@@ -251,6 +307,7 @@ static void sew(void) {
     for (side = 0; side < SIDES; side++) {
         sew_curtain(side, mesh[side], BACK_PLEATS, back_shape, back_light, sizeof(back_light));
         sew_curtain(side, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS, front_shape, front_light, sizeof(front_light));
+        sew_shades(side);
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 4; j++) {
@@ -290,6 +347,12 @@ static void sew(void) {
     gDPSetTextureConvert(gfx++, G_TC_FILT);
     gDPSetCombineKey(gfx++, G_CK_NONE);
     gDPSetAlphaCompare(gfx++, G_AC_NONE);
+    gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
+    for (side = 0; side < SIDES; side++) {
+        gfx = draw_curtain(gfx, shadow[side], SHADE_COLUMNS - 1);
+    }
+    gDPPipeSync(gfx++);
     gDPSetRenderMode(gfx++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
     gDPSetCombineMode(gfx++, G_CC_MODULATERGBA, G_CC_MODULATERGBA);
     gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
@@ -298,6 +361,12 @@ static void sew(void) {
     for (side = 0; side < SIDES; side++) {
         gfx = draw_curtain(gfx, mesh[side], BACK_PLEATS);
         gfx = draw_curtain(gfx, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS);
+    }
+    gDPPipeSync(gfx++);
+    gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
+    for (side = 0; side < SIDES; side++) {
+        gfx = draw_curtain(gfx, dark[side], SHADE_COLUMNS - 1);
     }
     gDPPipeSync(gfx++);
     gEXPopCombineMode(gfx++);
