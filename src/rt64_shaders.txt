@@ -155,6 +155,11 @@ c81049d9 00980c3f fc1197ff fffffe38 0ccb540e
 005049d9 00888c3f fc327e64 fffff7fb 0800000c
 # Missed by plays of chrome main 5578228.
 00553038 00888c3f fc127e24 fffff3f9 0b33320e
+# Missed by plays of chrome main 92a48e2.
+0c084025 00800cff fcffffff fffcf279 04cb540b
+0c084025 00800cff fcffffff fffcf279 0ccb540b
+0c084001 00800cff fcffffff fffcf279 04cb540b
+0c084001 00800cff fcffffff fffcf279 0ccb540b
 section RulesBoard
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
 00404241 00000cff fcffffff fffdf2f9 0ccb540b
@@ -207,6 +212,8 @@ section RulesBoard
 00553078 00888c3f fc127e24 fffff3f9 088a000e
 # Recorded by tools/record_shaders.sh --add at main 48f1a5c.
 00404241 00808cff fcff97ff ff2cfe7f 04cb540b
+# Missed by plays of firefox main 92a48e2.
+0f0a4000 00880cff fc127e24 fffff9fc 0ccb5408
 section WesternLand
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
 00404241 00000cff fcffffff fffdf2f9 0ccb540b
