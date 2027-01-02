@@ -51,3 +51,4 @@ recomp_hud_scene_patches = 0x8F0000BC;
 recomp_hud_scene_shade = 0x8F0000C0;
 recomp_hud_picture_sides = 0x8F0000C4;
 recomp_hud_scene_soft_patches = 0x8F0000C8;
+recomp_background_colors_full = 0x8F0000CC;
